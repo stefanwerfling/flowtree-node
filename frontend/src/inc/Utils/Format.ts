@@ -1,0 +1,66 @@
+/**
+ * Formatting of dates and durations.
+ */
+export class Format {
+
+    /**
+     * Unix ms as local date time.
+     * @param {number|null|undefined} ms
+     * @returns {string}
+     */
+    public static dateTime(ms: number | null | undefined): string {
+        if (ms === null || ms === undefined || ms <= 0) {
+            return '-';
+        }
+
+        return new Date(ms).toLocaleString();
+    }
+
+    /**
+     * Seconds as a short duration (e.g. 2d 3h 4m).
+     * @param {number} seconds
+     * @returns {string}
+     */
+    public static duration(seconds: number): string {
+        let rest = Math.max(0, Math.floor(seconds));
+        const days = Math.floor(rest / 86400);
+        rest -= days * 86400;
+        const hours = Math.floor(rest / 3600);
+        rest -= hours * 3600;
+        const minutes = Math.floor(rest / 60);
+        const secs = rest - (minutes * 60);
+        const parts: string[] = [];
+
+        if (days > 0) {
+            parts.push(`${days}d`);
+        }
+
+        if (hours > 0) {
+            parts.push(`${hours}h`);
+        }
+
+        if (minutes > 0) {
+            parts.push(`${minutes}m`);
+        }
+
+        if (parts.length === 0 || secs > 0) {
+            parts.push(`${secs}s`);
+        }
+
+        return parts.join(' ');
+    }
+
+    /**
+     * Milliseconds as a short duration.
+     * @param {number} ms
+     * @returns {string}
+     */
+    public static ms(ms: number): string {
+        if (ms < 1000) {
+            return `${Math.round(ms)} ms`;
+        }
+
+        return Format.duration(ms / 1000);
+    }
+
+}

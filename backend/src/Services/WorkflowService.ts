@@ -1,0 +1,270 @@
+import {DBHelper} from '@stefanwerfling/figtree';
+import {
+    type AnyEntryHandler,
+    flattenSchemaErrors,
+    Ports,
+    type PortDefinition,
+    ProcessStatus,
+    StoreException,
+    type WorkflowDefinition,
+    WorkflowCompiler
+} from '@stefanwerfling/flowtree';
+import type {
+    EntryPortsResponse,
+    EntryTypeInfo,
+    PortInfo,
+    WorkflowSaveResponse,
+    WorkflowSummary,
+    WorkflowVersion
+} from 'flowtree-node-schemas';
+import {StatusCodes} from 'figtree-schemas';
+import type {SchemaErrors} from 'vts';
+import {ProcessEntity} from '../Db/Entities/ProcessEntity.js';
+import {WorkflowDefinitionEntity} from '../Db/Entities/WorkflowDefinitionEntity.js';
+import {EngineService} from './EngineService.js';
+import {EventHub} from './EventHub.js';
+
+/**
+ * Process states that count as "not ended" in the lists.
+ */
+const OPEN = [ProcessStatus.new, ProcessStatus.running, ProcessStatus.waiting, ProcessStatus.failed];
+
+/**
+ * Port list for the API.
+ * @param {readonly PortDefinition[]} ports
+ * @returns {PortInfo[]}
+ */
+const portInfo = (ports: readonly PortDefinition[]): PortInfo[] => ports.map((p: PortDefinition): PortInfo => p.label === undefined ? {name: p.name} : {name: p.name, label: p.label});
+
+/**
+ * Ports of a handler for a config (handlers may throw for an empty config).
+ * @param {AnyEntryHandler} handler
+ * @param {unknown} config
+ * @returns {{inputs: PortInfo[]; outputs: PortInfo[]}}
+ */
+const portsOf = (handler: AnyEntryHandler, config: unknown): {inputs: PortInfo[]; outputs: PortInfo[];} => {
+    let outputs: PortInfo[] = [];
+    let inputs: PortInfo[] = handler.start === true ? [] : [{name: Ports.IN}];
+
+    try {
+        outputs = portInfo(handler.outputs(config));
+    } catch {
+        // dynamic ports need a valid config
+    }
+
+    try {
+        if (handler.inputs !== undefined) {
+            inputs = portInfo(handler.inputs(config));
+        }
+    } catch {
+        // see above
+    }
+
+    return {inputs: inputs, outputs: outputs};
+};
+
+/**
+ * Workflow definitions: immutable versions in MariaDB, compiled with the handlers of this node.
+ */
+export class WorkflowService {
+
+    /**
+     * All workflows with their latest version.
+     * @returns {Promise<WorkflowSummary[]>}
+     */
+    public static async list(): Promise<WorkflowSummary[]> {
+        const definitions = await DBHelper.getRepository(WorkflowDefinitionEntity);
+        const latest = await definitions.createQueryBuilder('d')
+        .select('d.workflow_id', 'id')
+        .addSelect('MAX(d.version)', 'version')
+        .addSelect('COUNT(*)', 'versions')
+        .groupBy('d.workflow_id')
+        .getRawMany<{id: string; version: string | number; versions: string | number;}>();
+
+        const open = await WorkflowService._openCounts('workflow_id');
+        const result: WorkflowSummary[] = [];
+
+        for (const row of latest) {
+            // eslint-disable-next-line no-await-in-loop -- one row per workflow, list views are small
+            const def = await definitions.findOne({where: {workflowId: row.id, version: Number(row.version)}});
+
+            if (def !== null) {
+                const parsed = JSON.parse(def.definition) as WorkflowDefinition;
+                const summary: WorkflowSummary = {
+                    id: def.workflowId,
+                    version: def.version,
+                    name: def.name,
+                    tenant: def.tenant,
+                    versions: Number(row.versions),
+                    processes: open.get(def.workflowId) ?? 0,
+                    updated: def.created
+                };
+
+                if (parsed.description !== undefined) {
+                    summary.description = parsed.description;
+                }
+
+                result.push(summary);
+            }
+        }
+
+        return result.sort((a: WorkflowSummary, b: WorkflowSummary): number => a.name.localeCompare(b.name));
+    }
+
+    /**
+     * A version (latest without) and the version list.
+     * @param {string} id
+     * @param {number} version
+     * @returns {Promise<{definition: WorkflowDefinition | null; versions: WorkflowVersion[]}>}
+     */
+    public static async get(id: string, version?: number): Promise<{definition: WorkflowDefinition | null; versions: WorkflowVersion[];}> {
+        const definitions = await DBHelper.getRepository(WorkflowDefinitionEntity);
+        const rows = await definitions.find({
+            where: {workflowId: id},
+            select: {version: true, hash: true, created: true, createdBy: true},
+            order: {version: 'DESC'}
+        });
+        const open = await WorkflowService._openCounts('version', id);
+        const versions = rows.map((r: WorkflowDefinitionEntity): WorkflowVersion => ({
+            version: r.version,
+            hash: r.hash,
+            created: r.created,
+            createdBy: r.createdBy,
+            processes: open.get(String(r.version)) ?? 0
+        }));
+
+        return {definition: await EngineService.getInstance().getStore().loadDefinition(id, version), versions: versions};
+    }
+
+    /**
+     * Compile and store as the next version.
+     * @param {WorkflowDefinition} definition
+     * @param {string|null} user
+     * @param {boolean} validateOnly
+     * @returns {Promise<WorkflowSaveResponse>}
+     */
+    public static async save(definition: WorkflowDefinition, user: string | null, validateOnly: boolean = false): Promise<WorkflowSaveResponse> {
+        const engine = EngineService.getInstance();
+        const store = engine.getStore();
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            // eslint-disable-next-line no-await-in-loop -- retry on a concurrent save of the same workflow
+            const latest = await store.loadDefinition(definition.id);
+            const def: WorkflowDefinition = {...definition, version: (latest?.version ?? 0) + 1};
+            const compiled = WorkflowCompiler.compile(def, engine.getHandlers());
+
+            if (!compiled.ok) {
+                return {statusCode: StatusCodes.OK, ok: false, errors: [...compiled.errors], warnings: [...compiled.warnings]};
+            }
+
+            if (validateOnly) {
+                return {statusCode: StatusCodes.OK, ok: true, hash: compiled.workflow.hash, errors: [], warnings: [...compiled.warnings]};
+            }
+
+            try {
+                // eslint-disable-next-line no-await-in-loop -- see above
+                await store.saveDefinition(def, {createdBy: user}, compiled.workflow.hash);
+            } catch (e) {
+                if (e instanceof StoreException && e.getCode() === StoreException.CONFLICT) {
+                    continue;
+                }
+
+                throw e;
+            }
+
+            EventHub.workflow(def.id, def.version);
+
+            return {statusCode: StatusCodes.OK, ok: true, version: def.version, hash: compiled.workflow.hash, errors: [], warnings: [...compiled.warnings]};
+        }
+
+        throw new Error(`workflow "${definition.id}" is saved concurrently, try again`);
+    }
+
+    /**
+     * Entry types of this node (latest handler version per type).
+     * @returns {EntryTypeInfo[]}
+     */
+    public static entryTypes(): EntryTypeInfo[] {
+        const registry = EngineService.getInstance().getHandlers();
+        const types = new Set(registry.list().map((h: AnyEntryHandler): string => h.type));
+        const result: EntryTypeInfo[] = [];
+
+        for (const type of types) {
+            const handler = registry.get(type);
+
+            if (handler !== null) {
+                const info: EntryTypeInfo = {
+                    type: handler.type,
+                    version: handler.version,
+                    versions: registry.versions(type),
+                    start: handler.start === true,
+                    join: handler.join !== undefined,
+                    ...portsOf(handler, {}),
+                    credentials: (handler.credentials ?? []).map((c) => ({name: c.name, type: c.type, required: c.required === true}))
+                };
+
+                if (handler.category !== undefined) {
+                    info.category = handler.category;
+                }
+
+                if (handler.description !== undefined) {
+                    info.description = handler.description;
+                }
+
+                if (handler.configSchema !== undefined) {
+                    info.configSchema = handler.configSchema.describe();
+                }
+
+                result.push(info);
+            }
+        }
+
+        return result.sort((a: EntryTypeInfo, b: EntryTypeInfo): number => a.type.localeCompare(b.type));
+    }
+
+    /**
+     * Ports of an entry for a config (and the config errors).
+     * @param {string} type
+     * @param {number} version
+     * @param {unknown} config
+     * @returns {EntryPortsResponse}
+     */
+    public static ports(type: string, version: number, config: unknown): EntryPortsResponse {
+        const handler = EngineService.getInstance().getHandlers().get(type, version);
+
+        if (handler === null) {
+            return {statusCode: StatusCodes.OK, inputs: [], outputs: [], errors: [{path: 'type', message: `unknown entry type "${type}" version ${version}`}]};
+        }
+
+        const errors: SchemaErrors = [];
+
+        if (handler.configSchema !== undefined && !handler.configSchema.validate(config, errors)) {
+            return {statusCode: StatusCodes.OK, ...portsOf(handler, {}), errors: flattenSchemaErrors(errors)};
+        }
+
+        return {statusCode: StatusCodes.OK, ...portsOf(handler, config), errors: []};
+    }
+
+    /**
+     * Not ended processes grouped by a column.
+     * @param {string} column workflow_id or version
+     * @param {string} workflow restrict to one workflow
+     * @returns {Promise<Map<string, number>>}
+     */
+    protected static async _openCounts(column: 'workflow_id' | 'version', workflow?: string): Promise<Map<string, number>> {
+        const query = (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
+        .select(`p.${column}`, 'k')
+        .addSelect('COUNT(*)', 'n')
+        .where('p.status IN (:...open)', {open: OPEN})
+        .groupBy(`p.${column}`);
+
+        if (workflow !== undefined) {
+            query.andWhere('p.workflow_id = :workflow', {workflow: workflow});
+        }
+
+        const rows = await query.getRawMany<{k: string | number; n: string | number;}>();
+
+        return new Map(rows.map((r): [string, number] => [String(r.k), Number(r.n)]));
+    }
+
+}

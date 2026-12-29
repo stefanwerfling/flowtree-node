@@ -1,0 +1,41 @@
+import {CreateTableDbSetupState0000000000001, DBLoader, DbSetupState} from '@stefanwerfling/figtree';
+import {CredentialEntity} from './Entities/CredentialEntity.js';
+import {ProcessEntity} from './Entities/ProcessEntity.js';
+import {ProcessTokenEntity} from './Entities/ProcessTokenEntity.js';
+import {UserEntity} from './Entities/UserEntity.js';
+import {WorkflowDefinitionEntity} from './Entities/WorkflowDefinitionEntity.js';
+import {
+    CreateTableCredential1767000000005,
+    CreateTableProcess1767000000003,
+    CreateTableProcessToken1767000000004,
+    CreateTableUser1767000000001,
+    CreateTableWorkflowDefinition1767000000002
+} from './Migrations/index.js';
+
+/**
+ * Entity / migration class.
+ */
+ 
+type EntityClass = new (...args: any[]) => any;
+
+/**
+ * Entities and migrations of flowtree-node.
+ */
+export class FlowtreeNodeDBLoader extends DBLoader {
+
+    public static override async loadEntities(): Promise<EntityClass[]> {
+        return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity];
+    }
+
+    public static override loadMigrations(): EntityClass[] {
+        return [
+            CreateTableDbSetupState0000000000001,
+            CreateTableUser1767000000001,
+            CreateTableWorkflowDefinition1767000000002,
+            CreateTableProcess1767000000003,
+            CreateTableProcessToken1767000000004,
+            CreateTableCredential1767000000005
+        ];
+    }
+
+}

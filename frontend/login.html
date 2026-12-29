@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>FlowTree Node - Login</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="assets/plugins/fontawesome-free/css/all.min.css">
+  <!-- AdminLTE 4 theme style -->
+  <link rel="stylesheet" href="assets/css/adminlte.min.css">
+  <!-- flowtree-node -->
+  <link rel="stylesheet" href="flowtree.css">
+
+  <!-- jQuery -->
+  <script src="assets/plugins/jquery/jquery.min.js"></script>
+  <!-- jQuery UI -->
+  <script src="assets/plugins/jquery-ui/jquery-ui.min.js"></script>
+  <!-- Bootstrap 5 bundle (incl. Popper) -->
+  <script src="assets/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+  <script src="dist/login.js" defer></script>
+</head>
+<body class="login-page bg-body-secondary">
+
+<div class="login-box">
+  <div class="card card-outline card-primary">
+    <div class="card-header text-center">
+      <span class="h1"><i class="fas fa-project-diagram"></i> <b>FlowTree</b> Node</span>
+    </div>
+    <div class="card-body">
+      <p class="login-box-msg">Sign in to start your session</p>
+
+      <div class="alert alert-danger d-none" role="alert" id="login_error"></div>
+
+      <form method="post" id="login_form" autocomplete="on">
+        <div class="input-group mb-3">
+          <input type="text" class="form-control" placeholder="User name" id="input_username" autocomplete="username" autofocus>
+          <div class="input-group-text">
+            <span class="fas fa-user"></span>
+          </div>
+        </div>
+        <div class="input-group mb-3">
+          <input type="password" class="form-control" placeholder="Password" id="input_password" autocomplete="current-password">
+          <div class="input-group-text">
+            <span class="fas fa-lock"></span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-8">
+          </div>
+          <div class="col-4 d-grid">
+            <button type="submit" class="btn btn-primary" id="btnsignin">Sign In</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

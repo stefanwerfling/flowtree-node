@@ -1,0 +1,363 @@
+import {InputType2, Input2, ModalDialogType2, NavTab2, Select2, type SelectOption2, Textarea2} from 'bambooo';
+import {
+    EntryBreakpoint,
+    EntryOnError,
+    type EntrySettings,
+    type PlacementHint,
+    type RecordCredentialRef
+} from '@stefanwerfling/flowtree/schemas';
+import {type CredentialEntry, type EntryTypeInfo, Right} from 'flowtree-node-schemas';
+import {Credential as CredentialApi} from '../Api/Credential';
+import {FormDialog} from '../Dialogs/FormDialog';
+import {Session} from '../Session';
+import {Html} from '../Utils/Html';
+import {JsonText} from '../Utils/JsonText';
+import {ConfigSchemaForm} from './Config/ConfigSchemaForm';
+import type {EntryNodeData} from './EntryNodeMeta';
+
+/**
+ * Save handler of the entry dialog: label + entry data. Return false to keep the dialog open.
+ */
+export type EntryDialogSaveFn = (label: string, data: EntryNodeData) => Promise<boolean>;
+
+/**
+ * Parameter dialog of an entry: config form (from configSchema), settings, credential references.
+ */
+export class EntryDialog {
+
+    /**
+     * Credentials (loaded once per page view).
+     * @protected
+     */
+    protected static _credentials: Promise<CredentialEntry[]> | null = null;
+
+    /**
+     * Forget the cached credential list.
+     */
+    public static resetCredentials(): void {
+        EntryDialog._credentials = null;
+    }
+
+    /**
+     * Open the dialog.
+     * @param {string} entryId
+     * @param {string} label
+     * @param {EntryNodeData} data
+     * @param {EntryTypeInfo|undefined} info
+     * @param {boolean} readOnly
+     * @param {EntryDialogSaveFn} onSave
+     */
+    public static async open(
+        entryId: string,
+        label: string,
+        data: EntryNodeData,
+        info: EntryTypeInfo | undefined,
+        readOnly: boolean,
+        onSave: EntryDialogSaveFn
+    ): Promise<void> {
+        const credentials = await EntryDialog._loadCredentials(info);
+        const title = jQuery('<span/>').append(Html.icon('fa-sliders'), ' ', Html.text(label === '' ? data.type : label), ' ', Html.muted(`(${data.type})`));
+        const dialog = new FormDialog({title: title, size: ModalDialogType2.xlarge, readOnly: readOnly});
+        const body = dialog.getBody();
+
+        const head = jQuery('<div class="mb-3"/>').appendTo(body);
+        head.append(Html.muted('Entry id: '), Html.code(entryId));
+
+        if (info === undefined) {
+            head.append(jQuery('<div class="alert alert-warning mt-2"/>').text(`The entry type "${data.type}" is not available on this node: config and ports are not checked here.`));
+        } else if (info.description !== undefined) {
+            head.append(jQuery('<div class="form-text"/>').text(info.description));
+        }
+
+        const tabs = new NavTab2();
+        tabs.appendTo(body);
+
+        // parameters ---------------------------------------------------------------------------------------------
+        const paramTab = tabs.addTab('Parameters');
+        const configForm = new ConfigSchemaForm(info?.configSchema, data.config, readOnly);
+        paramTab.body.append(configForm.getElement());
+
+        // general / settings -------------------------------------------------------------------------------------
+        const settingsTab = tabs.addTab('Settings');
+        const settings: EntrySettings = data.settings ?? {};
+        const nameInput = new Input2({value: label, placeholder: data.type, readOnly: readOnly});
+        const versionSelect = EntryDialog._versionSelect(data, info, readOnly);
+        const onError = EntryDialog._enumSelect(Object.values(EntryOnError), settings.onError, 'default (stop)', readOnly);
+        const breakpoint = EntryDialog._enumSelect(Object.values(EntryBreakpoint), settings.breakpoint ?? undefined, 'none', readOnly);
+        const timeout = EntryDialog._numberInput(settings.timeout, 'ms per execution', readOnly);
+        const deadline = EntryDialog._numberInput(settings.deadline, 'unix seconds', readOnly);
+        const retryMax = EntryDialog._numberInput(settings.retry?.max, 'retries (0 = off)', readOnly);
+        const retryDelay = EntryDialog._numberInput(settings.retry?.delay, 'ms before the first retry', readOnly);
+        const retryBackoff = EntryDialog._numberInput(settings.retry?.backoff, 'factor per retry (>= 1)', readOnly);
+        const placement = new Textarea2({rows: 3, value: JsonText.format(settings.placement), readOnly: readOnly, class: 'ft-mono', placeholder: '{"mode": "prefer-local"}'});
+        const entryMeta = new Textarea2({rows: 3, value: JsonText.format(data.meta), readOnly: readOnly, class: 'ft-mono'});
+
+        const row = (labelText: string, content: JQuery, help?: string): void => {
+            const group = jQuery('<div class="mb-3"/>').appendTo(settingsTab.body);
+            group.append(jQuery('<label class="form-label"/>').text(labelText), content);
+
+            if (help !== undefined) {
+                group.append(jQuery('<div class="form-text"/>').text(help));
+            }
+        };
+
+        row('Label', nameInput.getElement());
+        row('Handler version', versionSelect.getElement(), 'Version of the entry handler the config is written for.');
+        row('On error', onError.getElement(), '"port": an error leaves through the error port instead of stopping the token.');
+        row('Timeout (ms)', timeout.getElement());
+        row('Deadline (unix seconds)', deadline.getElement());
+        row('Retry max', retryMax.getElement());
+        row('Retry delay (ms)', retryDelay.getElement());
+        row('Retry backoff', retryBackoff.getElement());
+        row('Breakpoint', breakpoint.getElement());
+        row('Placement (JSON)', placement.getElement(), 'Router hint: mode local-only | prefer-local | least-loaded | any | pinned | label, node, labels.');
+        row('Entry meta (JSON)', entryMeta.getElement());
+
+        // credentials --------------------------------------------------------------------------------------------
+        const credSelects = new Map<string, {type: string; get: () => string;}>();
+        const slots = info?.credentials ?? [];
+
+        if (slots.length > 0 || (data.credentials !== undefined && Object.keys(data.credentials).length > 0)) {
+            const credTab = tabs.addTab('Credentials');
+            const names = new Set<string>([...slots.map((s): string => s.name), ...Object.keys(data.credentials ?? {})]);
+
+            for (const name of names) {
+                const slot = slots.find((s): boolean => s.name === name);
+                const type = slot?.type ?? data.credentials?.[name]?.type ?? '';
+                const current = data.credentials?.[name]?.id ?? '';
+                const group = jQuery('<div class="mb-3"/>').appendTo(credTab.body);
+                const labelEl = jQuery('<label class="form-label"/>').text(`${name} (${type})`).appendTo(group);
+
+                if (slot?.required === true) {
+                    labelEl.append(jQuery('<span class="text-danger"/>').text(' *'));
+                }
+
+                if (credentials === null) {
+                    const input = new Input2({value: current, placeholder: 'credential id', readOnly: readOnly});
+                    group.append(input.getElement());
+                    credSelects.set(name, {type: type, get: (): string => input.getValue().trim()});
+                } else {
+                    const select = EntryDialog._credentialSelect(credentials, type, current, readOnly);
+                    group.append(select.getElement());
+                    credSelects.set(name, {type: type, get: (): string => select.getSelectedValue()});
+                }
+
+                if (slot === undefined) {
+                    group.append(jQuery('<div class="form-text text-warning"/>').text('This slot is not declared by the entry type.'));
+                }
+            }
+        }
+
+        dialog.setOnSave(async(): Promise<boolean> => {
+            const result: EntryNodeData = {
+                ...structuredClone(data),
+                typeVersion: Number(versionSelect.getSelectedValue()),
+                config: configForm.getValue()
+            };
+
+            const newSettings: EntrySettings = {...structuredClone(settings)};
+            EntryDialog._setOrDelete(newSettings, 'onError', onError.getSelectedValue() === '' ? undefined : onError.getSelectedValue() as EntryOnError);
+            EntryDialog._setOrDelete(newSettings, 'breakpoint', breakpoint.getSelectedValue() === '' ? undefined : breakpoint.getSelectedValue() as EntryBreakpoint);
+            EntryDialog._setOrDelete(newSettings, 'timeout', EntryDialog._readNumber(timeout, 'timeout'));
+            EntryDialog._setOrDelete(newSettings, 'deadline', EntryDialog._readNumber(deadline, 'deadline'));
+
+            const max = EntryDialog._readNumber(retryMax, 'retry max');
+            const delay = EntryDialog._readNumber(retryDelay, 'retry delay');
+            const backoff = EntryDialog._readNumber(retryBackoff, 'retry backoff');
+
+            if (max === undefined && delay === undefined && backoff === undefined) {
+                delete newSettings.retry;
+            } else {
+                newSettings.retry = {max: max ?? 0, delay: delay ?? 0};
+
+                if (backoff !== undefined) {
+                    newSettings.retry.backoff = backoff;
+                }
+            }
+
+            const placementText = placement.getValue().trim();
+            EntryDialog._setOrDelete(newSettings, 'placement', placementText === '' ? undefined : JsonText.parseObject(placementText, 'placement') as PlacementHint);
+
+            if (Object.keys(newSettings).length > 0) {
+                result.settings = newSettings;
+            } else {
+                delete result.settings;
+            }
+
+            const metaText = entryMeta.getValue().trim();
+
+            if (metaText === '') {
+                delete result.meta;
+            } else {
+                result.meta = JsonText.parseObject(metaText, 'entry meta');
+            }
+
+            const refs: RecordCredentialRef = {};
+
+            for (const [name, sel] of credSelects) {
+                const id = sel.get();
+
+                if (id !== '') {
+                    refs[name] = {id: id, type: sel.type};
+                }
+            }
+
+            if (Object.keys(refs).length > 0) {
+                result.credentials = refs;
+            } else {
+                delete result.credentials;
+            }
+
+            return onSave(nameInput.getValue().trim(), result);
+        });
+
+        dialog.open();
+    }
+
+    /**
+     * Credentials when the user may read them, else null (id input).
+     * @param {EntryTypeInfo|undefined} info
+     * @returns {Promise<CredentialEntry[]|null>}
+     * @protected
+     */
+    protected static async _loadCredentials(info: EntryTypeInfo | undefined): Promise<CredentialEntry[] | null> {
+        if (!Session.hasRight(Right.credential_read) || (info !== undefined && info.credentials.length === 0)) {
+            return null;
+        }
+
+        EntryDialog._credentials ??= CredentialApi.list();
+
+        try {
+            return await EntryDialog._credentials;
+        } catch (e) {
+            console.error(e);
+            EntryDialog._credentials = null;
+
+            return null;
+        }
+    }
+
+    /**
+     * Credential select (filtered by type).
+     * @param {CredentialEntry[]} list
+     * @param {string} type
+     * @param {string} current
+     * @param {boolean} readOnly
+     * @returns {Select2}
+     * @protected
+     */
+    protected static _credentialSelect(list: CredentialEntry[], type: string, current: string, readOnly: boolean): Select2 {
+        const options: SelectOption2[] = [{key: '', value: '- none -'}];
+
+        for (const cred of list) {
+            if (type === '' || cred.type === type) {
+                options.push({key: cred.id, value: `${cred.name} (${cred.id})`});
+            }
+        }
+
+        if (current !== '' && !options.some((o): boolean => o.key === current)) {
+            options.push({key: current, value: `${current} (missing or other type)`});
+        }
+
+        const select = new Select2({values: options, readOnly: readOnly});
+        select.setSelectedValue(current);
+
+        return select;
+    }
+
+    /**
+     * Handler version select.
+     * @param {EntryNodeData} data
+     * @param {EntryTypeInfo|undefined} info
+     * @param {boolean} readOnly
+     * @returns {Select2}
+     * @protected
+     */
+    protected static _versionSelect(data: EntryNodeData, info: EntryTypeInfo | undefined, readOnly: boolean): Select2 {
+        const versions = new Set<number>([...info?.versions ?? [], data.typeVersion]);
+        const options = [...versions].sort((a, b): number => a - b).map((v: number): SelectOption2 => ({
+            key: `${v}`,
+            value: v === info?.version ? `${v} (latest)` : `${v}`
+        }));
+        const select = new Select2({values: options, readOnly: readOnly});
+        select.setSelectedValue(`${data.typeVersion}`);
+
+        return select;
+    }
+
+    /**
+     * Select of enum values with an empty choice.
+     * @param {string[]} values
+     * @param {string|undefined} current
+     * @param {string} emptyLabel
+     * @param {boolean} readOnly
+     * @returns {Select2}
+     * @protected
+     */
+    protected static _enumSelect(values: string[], current: string | undefined, emptyLabel: string, readOnly: boolean): Select2 {
+        const select = new Select2({
+            values: [{key: '', value: emptyLabel}, ...values.map((v: string): SelectOption2 => ({key: v, value: v}))],
+            readOnly: readOnly
+        });
+
+        select.setSelectedValue(current ?? '');
+
+        return select;
+    }
+
+    /**
+     * Number input.
+     * @param {number|undefined|null} value
+     * @param {string} placeholder
+     * @param {boolean} readOnly
+     * @returns {Input2}
+     * @protected
+     */
+    protected static _numberInput(value: number | undefined | null, placeholder: string, readOnly: boolean): Input2 {
+        return new Input2({
+            type: InputType2.number,
+            value: value === undefined || value === null ? '' : `${value}`,
+            placeholder: placeholder,
+            readOnly: readOnly
+        });
+    }
+
+    /**
+     * Read a number input (empty: undefined).
+     * @param {Input2} input
+     * @param {string} field
+     * @returns {number|undefined}
+     * @protected
+     */
+    protected static _readNumber(input: Input2, field: string): number | undefined {
+        const text = input.getValue().trim();
+
+        if (text === '') {
+            return undefined;
+        }
+
+        const num = Number(text);
+
+        if (Number.isNaN(num)) {
+            throw new Error(`${field}: "${text}" is not a number`);
+        }
+
+        return num;
+    }
+
+    /**
+     * Set a key or delete it for undefined.
+     * @param {EntrySettings} target
+     * @param {K} key
+     * @param {EntrySettings[K]|undefined} value
+     * @protected
+     */
+    protected static _setOrDelete<K extends keyof EntrySettings>(target: EntrySettings, key: K, value: EntrySettings[K] | undefined): void {
+        if (value === undefined) {
+            delete target[key];
+        } else {
+            target[key] = value;
+        }
+    }
+
+}

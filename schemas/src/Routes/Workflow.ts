@@ -1,0 +1,114 @@
+import {SchemaCompileIssueData, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {SchemaDefaultReturn} from 'figtree-schemas';
+import {type ExtractSchemaResultType, Vts} from 'vts';
+
+export const SchemaWorkflowSummary = Vts.object({
+    id: Vts.string({description: 'Workflow id'}),
+    version: Vts.number({description: 'Latest version'}),
+    name: Vts.string({description: 'Name'}),
+    description: Vts.optional(Vts.string({description: 'Description'})),
+    tenant: Vts.or([Vts.string(), Vts.null()], {description: 'Tenant'}),
+    versions: Vts.number({description: 'Stored versions'}),
+    processes: Vts.number({description: 'Processes not ended'}),
+    updated: Vts.number({description: 'Unix ms of the latest version'})
+}, {description: 'Workflow in the list'});
+
+export type WorkflowSummary = ExtractSchemaResultType<typeof SchemaWorkflowSummary>;
+
+export const SchemaWorkflowListResponse = SchemaDefaultReturn.extend({
+    list: Vts.array(SchemaWorkflowSummary)
+}, {description: 'Workflows'});
+
+export type WorkflowListResponse = ExtractSchemaResultType<typeof SchemaWorkflowListResponse>;
+
+export const SchemaWorkflowGetRequest = Vts.object({
+    id: Vts.string({description: 'Workflow id'}),
+    version: Vts.optional(Vts.number({description: 'Version, latest without'}))
+}, {description: 'Load a workflow version'});
+
+export type WorkflowGetRequest = ExtractSchemaResultType<typeof SchemaWorkflowGetRequest>;
+
+export const SchemaWorkflowVersion = Vts.object({
+    version: Vts.number({description: 'Version'}),
+    hash: Vts.string({description: 'Hash'}),
+    created: Vts.number({description: 'Unix ms'}),
+    createdBy: Vts.or([Vts.string(), Vts.null()], {description: 'User name'}),
+    processes: Vts.number({description: 'Processes on this version not ended'})
+}, {description: 'Stored version'});
+
+export type WorkflowVersion = ExtractSchemaResultType<typeof SchemaWorkflowVersion>;
+
+export const SchemaWorkflowGetResponse = SchemaDefaultReturn.extend({
+    definition: Vts.optional(SchemaWorkflowDefinition),
+    versions: Vts.array(SchemaWorkflowVersion)
+}, {description: 'Workflow version'});
+
+export type WorkflowGetResponse = ExtractSchemaResultType<typeof SchemaWorkflowGetResponse>;
+
+export const SchemaWorkflowSaveRequest = Vts.object({
+    definition: SchemaWorkflowDefinition,
+    validateOnly: Vts.optional(Vts.boolean({description: 'Only compile, do not store'}))
+}, {description: 'Store a definition as a new version (the version field is set by the server)'});
+
+export type WorkflowSaveRequest = ExtractSchemaResultType<typeof SchemaWorkflowSaveRequest>;
+
+export const SchemaWorkflowSaveResponse = SchemaDefaultReturn.extend({
+    ok: Vts.boolean({description: 'Compiled (and stored)'}),
+    version: Vts.optional(Vts.number({description: 'Stored version'})),
+    hash: Vts.optional(Vts.string({description: 'Hash'})),
+    errors: Vts.array(SchemaCompileIssueData),
+    warnings: Vts.array(SchemaCompileIssueData)
+}, {description: 'Compile result'});
+
+export type WorkflowSaveResponse = ExtractSchemaResultType<typeof SchemaWorkflowSaveResponse>;
+
+export const SchemaPortInfo = Vts.object({
+    name: Vts.string({description: 'Port'}),
+    label: Vts.optional(Vts.string({description: 'Label'}))
+}, {description: 'Port'});
+
+export type PortInfo = ExtractSchemaResultType<typeof SchemaPortInfo>;
+
+export const SchemaEntryTypeCredential = Vts.object({
+    name: Vts.string({description: 'Credential slot'}),
+    type: Vts.string({description: 'Credential type'}),
+    required: Vts.boolean({description: 'Required'})
+}, {description: 'Credential slot of an entry type'});
+
+export const SchemaEntryTypeInfo = Vts.object({
+    type: Vts.string({description: 'Entry type'}),
+    version: Vts.number({description: 'Handler version'}),
+    versions: Vts.array(Vts.number({description: 'Version'})),
+    category: Vts.optional(Vts.string({description: 'Category'})),
+    description: Vts.optional(Vts.string({description: 'Description'})),
+    start: Vts.boolean({description: 'Trigger / start entry'}),
+    join: Vts.boolean({description: 'Join entry (collects tokens)'}),
+    inputs: Vts.array(SchemaPortInfo),
+    outputs: Vts.array(SchemaPortInfo),
+    credentials: Vts.array(SchemaEntryTypeCredential),
+    configSchema: Vts.optional(Vts.unknown({description: 'vts schema description (Schema.describe()) of the config'}))
+}, {description: 'Entry type (handler) available on this node; ports for the default config'});
+
+export type EntryTypeInfo = ExtractSchemaResultType<typeof SchemaEntryTypeInfo>;
+
+export const SchemaEntryTypeListResponse = SchemaDefaultReturn.extend({
+    list: Vts.array(SchemaEntryTypeInfo)
+}, {description: 'Entry types'});
+
+export type EntryTypeListResponse = ExtractSchemaResultType<typeof SchemaEntryTypeListResponse>;
+
+export const SchemaEntryPortsRequest = Vts.object({
+    type: Vts.string({description: 'Entry type'}),
+    version: Vts.number({description: 'Handler version'}),
+    config: Vts.unknown({description: 'Config'})
+}, {description: 'Ports of an entry for a config (e.g. Switch cases)'});
+
+export type EntryPortsRequest = ExtractSchemaResultType<typeof SchemaEntryPortsRequest>;
+
+export const SchemaEntryPortsResponse = SchemaDefaultReturn.extend({
+    inputs: Vts.array(SchemaPortInfo),
+    outputs: Vts.array(SchemaPortInfo),
+    errors: Vts.array(SchemaCompileIssueData)
+}, {description: 'Ports and config errors'});
+
+export type EntryPortsResponse = ExtractSchemaResultType<typeof SchemaEntryPortsResponse>;

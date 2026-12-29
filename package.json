@@ -1,0 +1,41 @@
+{
+  "name": "flowtree-node",
+  "version": "0.1.0",
+  "description": "FlowTree node - workflow server (figtree) with process store, cluster queue, credential vault, API and web UI",
+  "private": true,
+  "type": "module",
+  "author": "Stefan Werfling",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stefanwerfling/flowtree-node.git"
+  },
+  "workspaces": [
+    "schemas",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "compile": "npm run compile -w schemas && npm run compile -w backend && npm run build -w frontend",
+    "build": "npm run build -w schemas && npm run build -w backend && npm run build -w frontend",
+    "lint": "eslint 'schemas/src/**/*.ts' 'backend/src/**/*.ts' 'backend/tests/**/*.ts' 'frontend/src/**/*.ts'",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm test -w backend",
+    "test:integration": "npm run test:integration -w backend",
+    "start": "npm start -w backend"
+  },
+  "overrides": {
+    "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.1",
+    "@types/node": "^22.15.18",
+    "@typescript-eslint/eslint-plugin": "^8.21.0",
+    "@typescript-eslint/parser": "^8.21.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-prefer-arrow": "^1.2.3",
+    "globals": "^17.15.1",
+    "typescript": "^6.0.3"
+  }
+}

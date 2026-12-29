@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+flowtree-node is the server around the flowtree engine (`../flowtree`, core library) on the figtree backend framework
+(`../figtree`). UI libraries: bambooo (`../bambooo`, jQuery/AdminLTE, v2 components) and jsNGraph (`../jsNGraph`,
+graph editor, `jsngraph/workflow`). Never write the name of the discontinued PHP predecessor of flowtree anywhere —
+say "the PHP original" / "format 1".
+
+## Structure
+
+npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `backend/` (figtree
+app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor). Design of the engine side:
+`../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
+
+Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,
+`RedisLease`, `RedisExecutionQueue`, `VaultCrypto`, `VaultCredentialProvider`), `Services/` (`EngineService` owns the
+ProcessEngine, `TickJob`, `EventHub` + `EventBridgeService` = ClusterEvents → WebSocket, `UserService`,
+`WorkflowService`, `CredentialService`), `Routes/` (figtree `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
+(`/ws/v1/events`), `Application/` (app wiring, first-admin hook).
+
+## Commands
+
+```bash
+npm run build             # schemas → backend → frontend
+npm run lint              # from the root (eslint.config.js, figtree style: no newline at EOF)
+npm run typecheck
+npm test                  # backend unit tests (vitest)
+npm run test:integration  # Docker MariaDB 3392 + Redis 6392 (scripts/test-integration.sh); never use 3306/6379 for tests
+```
+
+## Rules
+
+- Dependencies are pinned git commits (flowtree, figtree, figtree-schemas, bambooo, jsngraph, vts); one vts for all
+  (root `overrides`). Update pins deliberately and together.
+- The frontend imports flowtree only via `@stefanwerfling/flowtree/schemas` (the main index is Node only).
+- API changes start in `schemas/`; backend and frontend use the same schemas (response validation in the UI).
+- Tables come from migrations (`synchronize: false`); a schema change = a new migration class.
+- Credential values never leave the node: write-only in the API, never logged, decrypted only in `resolve()`.
+- figtree CLI args use `--name=value`.
+- Commit only when asked; branch first on main. Code, comments and docs in English.

@@ -1,0 +1,78 @@
+/* flowtree-node frontend */
+.app-content-header { display: none; }
+.app-content { padding-top: 1rem; }
+.card { margin-bottom: 1rem; }
+.card > .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(var(--bs-body-bg-rgb), 0.6);
+    border-radius: inherit;
+}
+.modal-content { position: relative; }
+.modal-content > .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(var(--bs-body-bg-rgb), 0.6);
+}
+.select2-container--open { z-index: 1060; }
+.app-sidebar .user-panel { display: flex; align-items: center; padding: 0.75rem 1rem; cursor: pointer; }
+.app-sidebar .user-panel .image img { width: 2.1rem; height: 2.1rem; object-fit: cover; }
+.app-sidebar .user-panel .info { padding-left: 0.6rem; }
+
+.ft-toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+.ft-version-select { width: auto; min-width: 12rem; max-width: 28rem; display: inline-block; }
+.ft-mono { font-family: var(--bs-font-monospace); font-size: 0.85rem; }
+.ft-json {
+    font-family: var(--bs-font-monospace);
+    font-size: 0.8rem;
+    background: var(--bs-tertiary-bg);
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    overflow: auto;
+    white-space: pre;
+    margin-bottom: 0;
+}
+.ft-small { font-size: 0.85rem; }
+
+.ft-editor {
+    height: calc(100vh - 260px);
+    min-height: 420px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+.ft-editor-small { height: 55vh; min-height: 320px; }
+
+.ft-palette { height: calc(100vh - 260px); min-height: 420px; display: flex; flex-direction: column; }
+.ft-palette-list { overflow-y: auto; flex: 1 1 auto; }
+.ft-palette-category {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+    margin: 0.6rem 0 0.2rem;
+    font-weight: 600;
+}
+.ft-palette-item {
+    padding: 0.3rem 0.5rem;
+    margin-bottom: 0.2rem;
+    border: 1px solid var(--bs-border-color);
+    border-left-width: 4px;
+    border-radius: 0.25rem;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    font-size: 0.85rem;
+    background: var(--bs-body-bg);
+}
+.ft-palette-item:hover { background: var(--bs-tertiary-bg); }
+
+.ft-issues { margin-top: 0.5rem; max-height: 200px; overflow-y: auto; }
+.ft-config-nested { border-left: 3px solid var(--bs-border-color); padding-left: 0.75rem; }

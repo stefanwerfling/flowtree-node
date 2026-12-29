@@ -1,0 +1,128 @@
+import type {EntryTypeInfo} from 'flowtree-node-schemas';
+import {Html} from '../Utils/Html';
+import {EntryTypeCatalog} from './EntryTypeCatalog';
+
+/**
+ * Called on pointerdown of a palette item (the host starts the jsNGraph drag).
+ */
+export type PaletteDragFn = (type: string, event: PointerEvent) => void;
+
+/**
+ * Called on a double click of a palette item (add at the view centre).
+ */
+export type PaletteAddFn = (type: string) => void;
+
+/**
+ * Palette of the entry types, grouped by category, with a filter.
+ */
+export class Palette {
+
+    /**
+     * Element.
+     * @protected
+     */
+    protected _element: JQuery;
+
+    /**
+     * Item list.
+     * @protected
+     */
+    protected _list: JQuery;
+
+    /**
+     * Constructor.
+     * @param {EntryTypeCatalog} _catalog
+     * @param {PaletteDragFn} _onDrag
+     * @param {PaletteAddFn} _onAdd
+     */
+    public constructor(
+        protected readonly _catalog: EntryTypeCatalog,
+        protected readonly _onDrag: PaletteDragFn,
+        protected readonly _onAdd: PaletteAddFn
+    ) {
+        this._element = jQuery('<div class="ft-palette"/>');
+
+        const filter = jQuery('<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter entry types"/>').appendTo(this._element);
+        this._list = jQuery('<div class="ft-palette-list"/>').appendTo(this._element);
+
+        filter.on('input', (): void => {
+            this._render(String(filter.val() ?? '').trim().toLowerCase());
+        });
+
+        this._render('');
+    }
+
+    /**
+     * Element.
+     * @returns {JQuery}
+     */
+    public getElement(): JQuery {
+        return this._element;
+    }
+
+    /**
+     * Render the (filtered) items.
+     * @param {string} filter
+     * @protected
+     */
+    protected _render(filter: string): void {
+        this._list.empty();
+
+        const groups = new Map<string, EntryTypeInfo[]>();
+
+        for (const info of this._catalog.list()) {
+            const text = `${info.type} ${info.category ?? ''} ${info.description ?? ''}`.toLowerCase();
+
+            if (filter !== '' && !text.includes(filter)) {
+                continue;
+            }
+
+            const category = info.start ? 'trigger' : info.category ?? 'other';
+            const list = groups.get(category) ?? [];
+            list.push(info);
+            groups.set(category, list);
+        }
+
+        const categories = [...groups.keys()].sort((a: string, b: string): number => {
+            if (a === 'trigger') {
+                return -1;
+            }
+
+            if (b === 'trigger') {
+                return 1;
+            }
+
+            return a.localeCompare(b);
+        });
+
+        for (const category of categories) {
+            Html.text(category, 'div', 'ft-palette-category').appendTo(this._list);
+
+            for (const info of groups.get(category) ?? []) {
+                const color = EntryTypeCatalog.colorOf(info.category ?? 'other', false);
+                const item = jQuery('<div class="ft-palette-item"/>')
+                .attr('title', `${info.description ?? info.type} (drag into the editor, double click adds it)`)
+                .css('border-left-color', color)
+                .append(Html.icon(EntryTypeCatalog.iconOf(info.type, info.category ?? 'other', info.start)).css('color', color), ' ', Html.text(info.type))
+                .appendTo(this._list);
+
+                item.on('pointerdown', (event: JQuery.TriggeredEvent): void => {
+                    const original = event.originalEvent;
+
+                    if (original instanceof PointerEvent && original.button === 0) {
+                        this._onDrag(info.type, original);
+                    }
+                });
+
+                item.on('dblclick', (): void => {
+                    this._onAdd(info.type);
+                });
+            }
+        }
+
+        if (categories.length === 0) {
+            Html.text('No entry type found.', 'div', 'text-muted small').appendTo(this._list);
+        }
+    }
+
+}

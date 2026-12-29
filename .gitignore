@@ -1,0 +1,14 @@
+/node_modules/
+/.idea/
+/.env
+/config.json
+/.cache/
+
+/schemas/dist/
+/backend/dist/
+/backend/node_modules/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/assets/
+/logs/
+/backend/logs/

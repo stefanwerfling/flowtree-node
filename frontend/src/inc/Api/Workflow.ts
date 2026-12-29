@@ -1,0 +1,71 @@
+import type {WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {StatusCodes} from 'figtree-schemas';
+import {
+    type EntryPortsResponse,
+    type EntryTypeInfo,
+    SchemaEntryPortsResponse,
+    SchemaEntryTypeListResponse,
+    SchemaWorkflowGetResponse,
+    SchemaWorkflowListResponse,
+    SchemaWorkflowSaveResponse,
+    type WorkflowGetResponse,
+    type WorkflowSaveResponse,
+    type WorkflowSummary
+} from 'flowtree-node-schemas';
+import {ApiCall} from './ApiCall';
+
+/**
+ * Workflow API (workflow/*).
+ */
+export class Workflow {
+
+    /**
+     * All workflows (latest version each).
+     * @returns {Promise<WorkflowSummary[]>}
+     */
+    public static async list(): Promise<WorkflowSummary[]> {
+        return (await ApiCall.get('workflow/list', SchemaWorkflowListResponse)).list;
+    }
+
+    /**
+     * A workflow version and the version list. NOT_FOUND is accepted: the definition is missing then.
+     * @param {string} id
+     * @param {number} [version] latest without
+     * @returns {Promise<WorkflowGetResponse>}
+     */
+    public static async get(id: string, version?: number): Promise<WorkflowGetResponse> {
+        const body = version === undefined ? {id: id} : {id: id, version: version};
+
+        return ApiCall.post('workflow/get', body, SchemaWorkflowGetResponse, [StatusCodes.OK, StatusCodes.NOT_FOUND]);
+    }
+
+    /**
+     * Compile and store a definition as the next version (validateOnly: compile only).
+     * @param {WorkflowDefinition} definition
+     * @param {boolean} validateOnly
+     * @returns {Promise<WorkflowSaveResponse>}
+     */
+    public static async save(definition: WorkflowDefinition, validateOnly: boolean): Promise<WorkflowSaveResponse> {
+        return ApiCall.post('workflow/save', {definition: definition, validateOnly: validateOnly}, SchemaWorkflowSaveResponse);
+    }
+
+    /**
+     * Entry types of this node.
+     * @returns {Promise<EntryTypeInfo[]>}
+     */
+    public static async entryTypes(): Promise<EntryTypeInfo[]> {
+        return (await ApiCall.get('workflow/entrytypes', SchemaEntryTypeListResponse)).list;
+    }
+
+    /**
+     * Ports of an entry for a config.
+     * @param {string} type
+     * @param {number} version
+     * @param {unknown} config
+     * @returns {Promise<EntryPortsResponse>}
+     */
+    public static async ports(type: string, version: number, config: unknown): Promise<EntryPortsResponse> {
+        return ApiCall.post('workflow/ports', {type: type, version: version, config: config}, SchemaEntryPortsResponse);
+    }
+
+}

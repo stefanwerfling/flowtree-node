@@ -1,0 +1,32 @@
+{
+    "logging": {
+        "dirname": "./logs",
+        "level": "info"
+    },
+    "db": {
+        "mysql": {
+            "host": "127.0.0.1",
+            "port": 3306,
+            "username": "root",
+            "password": "flowtree",
+            "database": "flowtree"
+        },
+        "redis": {
+            "url": "redis://127.0.0.1:6379"
+        }
+    },
+    "httpserver": {
+        "port": 3000,
+        "publicdir": "../frontend",
+        "session": {
+            "secret": "change-me-to-a-long-random-string",
+            "cookie_name": "flowtree.sid"
+        }
+    },
+    "flowtree": {
+        "node_id": "node-1",
+        "vault_key": "change-me: 64 hex chars (32 bytes) or a long passphrase",
+        "concurrency": 4,
+        "tick_cron": "*/5 * * * * *"
+    }
+}
