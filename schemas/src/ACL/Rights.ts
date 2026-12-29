@@ -21,7 +21,8 @@ export enum Right {
     credential_read = 'credential_read',
     credential_write = 'credential_write',
     user_admin = 'user_admin',
-    node_read = 'node_read'
+    node_read = 'node_read',
+    peer_admin = 'peer_admin'
 }
 
 /**

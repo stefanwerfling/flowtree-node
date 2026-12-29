@@ -20,6 +20,7 @@ import {PasswordDialog} from './Dialogs/PasswordDialog';
 import {Nav} from './Nav';
 import type {BasePage} from './Pages/BasePage';
 import {Credentials as CredentialsPage} from './Pages/Credentials';
+import {Peers as PeersPage} from './Pages/Peers';
 import {Dashboard as DashboardPage} from './Pages/Dashboard';
 import {Processes as ProcessesPage} from './Pages/Processes';
 import {Users as UsersPage} from './Pages/Users';
@@ -106,6 +107,13 @@ export class PageLoader {
             icon: 'fa-solid fa-key',
             aclRight: Right.credential_read,
             ref: CredentialsPage
+        },
+        {
+            name: PeersPage.NAME,
+            title: new LangTextV2({text: 'Peers'}),
+            icon: 'fa-solid fa-network-wired',
+            aclRight: Right.node_read,
+            ref: PeersPage
         },
         {
             name: UsersPage.NAME,

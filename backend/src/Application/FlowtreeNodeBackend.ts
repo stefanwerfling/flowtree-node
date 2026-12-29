@@ -7,6 +7,7 @@ import {FlowtreeNodeDBLoader} from '../Db/FlowtreeNodeDBLoader.js';
 import {FlowtreeNodeRouteLoader} from '../Routes/FlowtreeNodeRouteLoader.js';
 import {EngineService} from '../Services/EngineService.js';
 import {EventBridgeService} from '../Services/EventBridgeService.js';
+import {FederationHelloJob} from '../Services/FederationHelloJob.js';
 import {TickJob} from '../Services/TickJob.js';
 import {FlowtreeNodeWsLoader} from '../Ws/FlowtreeNodeWsLoader.js';
 import {AdminSetupHook} from './AdminSetupHook.js';
@@ -51,6 +52,7 @@ export class FlowtreeNodeBackend extends BackendApp<DefaultArgs, FlowtreeNodeCon
         this._serviceManager.add(http, ['http']);
         this._serviceManager.add(new EventBridgeService(http), ['http']);
         this._serviceManager.add(new TickJob(), ['cron']);
+        this._serviceManager.add(new FederationHelloJob(), ['cron']);
     }
 
 }

@@ -15,12 +15,16 @@ import {
 } from '@stefanwerfling/flowtree';
 import {ServiceImportance, ServiceStatus} from 'figtree-schemas';
 import {FlowtreeNodeConfig} from '../Config/FlowtreeNodeConfig.js';
+import {Federation, type FederationEvent} from '../Federation/Federation.js';
+import {HttpFederationTransport} from '../Federation/HttpFederationTransport.js';
+import {NODE_VERSION} from '../Version.js';
 import {MariaDbProcessStore} from '../Engine/MariaDbProcessStore.js';
 import {RedisExecutionQueue} from '../Engine/RedisExecutionQueue.js';
 import {RedisLease} from '../Engine/RedisLease.js';
 import {VaultCredentialProvider} from '../Engine/VaultCredentialProvider.js';
 import {VaultCrypto} from '../Engine/VaultCrypto.js';
 import {EventHub} from './EventHub.js';
+import {PeerService} from './PeerService.js';
 
 /**
  * Worker roles that consume the execution queue (all roles when the process is not a cluster worker).
@@ -35,6 +39,11 @@ export const ENGINE_WORKER_ROLES = ['worker'];
 export class EngineService extends ServiceAbstract {
 
     public static readonly NAME = 'flowtree-engine';
+
+    /**
+     * Federation announcements / cancels for every worker.
+     */
+    public static readonly CHANNEL_FEDERATION = 'flowtree:federation';
 
     protected static _instance: EngineService | null = null;
 
@@ -53,6 +62,13 @@ export class EngineService extends ServiceAbstract {
     protected _consumer: Consumer | null = null;
 
     protected _nodeId: string = hostname();
+
+    protected _federation: Federation | null = null;
+
+    /**
+     * Load 0..1 of this node (updated by the federation hello job).
+     */
+    protected _load: number = 0;
 
     /**
      * Constructor.
@@ -114,6 +130,37 @@ export class EngineService extends ServiceAbstract {
         await this._vault.reload();
         await ClusterEvents.on(EventHub.CHANNEL_CREDENTIALS, async(): Promise<void> => this._vault?.reload());
 
+        const federation = options.federation ?? {};
+
+        if (federation.enabled !== false) {
+            const peers = PeerService.getInstance();
+
+            await peers.reload();
+            await ClusterEvents.on(PeerService.CHANNEL, async(): Promise<void> => peers.reload());
+
+            this._federation = new Federation({
+                self: this._nodeId,
+                version: NODE_VERSION,
+                peers: peers,
+                handlers: this._handlers,
+                credentials: this._vault,
+                transport: new HttpFederationTransport(this._nodeId, federation.timeout_ms ?? 10_000),
+                complete: async(result): Promise<boolean> => this.getEngine().complete(result),
+                broadcast: (event: FederationEvent): void => ClusterEvents.emitSafe(EngineService.CHANNEL_FEDERATION, event),
+                labels: federation.labels ?? {},
+                load: (): number => this._load,
+                staleMs: federation.stale_ms ?? 60_000,
+                maxRunning: federation.max_running ?? 16
+            });
+
+            const fed = this._federation;
+
+            await ClusterEvents.on(EngineService.CHANNEL_FEDERATION, (message: unknown): void => {
+                // own node only (cluster store), the receiving route validated the content
+                fed.apply(message as FederationEvent);
+            });
+        }
+
         this._engine = new ProcessEngine({
             store: this._store,
             queue: this._queue,
@@ -121,7 +168,12 @@ export class EngineService extends ServiceAbstract {
             runtime: {
                 handlers: this._handlers,
                 nodeId: this._nodeId,
-                credentials: this._vault
+                credentials: this._vault,
+                ...this._federation === null ? {} : {
+                    router: this._federation.router,
+                    capabilities: this._federation.router,
+                    remote: this._federation.executor
+                }
             }
         });
 
@@ -155,6 +207,22 @@ export class EngineService extends ServiceAbstract {
 
     public getQueue(): RedisExecutionQueue {
         return this._need(this._queue);
+    }
+
+    /**
+     * Federation, null when disabled (flowtree.federation.enabled = false).
+     * @returns {Federation|null}
+     */
+    public getFederation(): Federation | null {
+        return this._federation;
+    }
+
+    /**
+     * Set the load of this node (0..1).
+     * @param {number} load
+     */
+    public setLoad(load: number): void {
+        this._load = Math.min(1, Math.max(0, Number.isFinite(load) ? load : 1));
     }
 
     public getVault(): VaultCredentialProvider {

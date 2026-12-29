@@ -1,4 +1,4 @@
-import {DBHelper} from '@stefanwerfling/figtree';
+import {DBHelper, VtsSchemaCompiler} from '@stefanwerfling/figtree';
 import {
     type AnyEntryHandler,
     flattenSchemaErrors,
@@ -238,7 +238,7 @@ export class WorkflowService {
 
         const errors: SchemaErrors = [];
 
-        if (handler.configSchema !== undefined && !handler.configSchema.validate(config, errors)) {
+        if (handler.configSchema !== undefined && !VtsSchemaCompiler.validate(handler.configSchema, config, errors)) {
             return {statusCode: StatusCodes.OK, ...portsOf(handler, {}), errors: flattenSchemaErrors(errors)};
         }
 

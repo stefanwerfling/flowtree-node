@@ -2,6 +2,17 @@ import {Config, ConfigBackend} from '@stefanwerfling/figtree';
 import {type ConfigBackendOptions, SchemaConfigBackendOptions} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
+export const SchemaFederationOptions = Vts.object({
+    enabled: Vts.optional(Vts.boolean({description: 'Route steps to peers and accept steps of peers, default true'})),
+    labels: Vts.optional(Vts.object2(Vts.string(), Vts.string(), {description: 'Labels of this node (placement mode label)'})),
+    hello_cron: Vts.optional(Vts.string({description: 'Cron of the hello to the peers, default every 15 seconds'})),
+    stale_ms: Vts.optional(Vts.number({description: 'A peer not seen for this long gets no steps, default 60000'})),
+    timeout_ms: Vts.optional(Vts.number({description: 'Timeout of a request to a peer, default 10000'})),
+    max_running: Vts.optional(Vts.number({description: 'Steps of peers running at the same time per worker, default 16'}))
+}, {description: 'Federation with other nodes'});
+
+export type FederationConfigOptions = ExtractSchemaResultType<typeof SchemaFederationOptions>;
+
 export const SchemaFlowtreeOptions = Vts.object({
     node_id: Vts.optional(Vts.string({description: 'Node id (owner of processes), default the host name'})),
     vault_key: Vts.optional(Vts.string({description: 'Vault key: 32 bytes hex/base64 or a passphrase (env FLOWTREE_VAULT_KEY)'})),
@@ -10,7 +21,8 @@ export const SchemaFlowtreeOptions = Vts.object({
     concurrency: Vts.optional(Vts.number({description: 'Jobs per worker at the same time, default 4'})),
     tick_cron: Vts.optional(Vts.string({description: 'Cron of the wake-up tick, default every 5 seconds'})),
     lease_ms: Vts.optional(Vts.number({description: 'Process lease, default 60000'})),
-    admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'}))
+    admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'})),
+    federation: Vts.optional(SchemaFederationOptions)
 }, {description: 'flowtree-node options'});
 
 export type FlowtreeOptions = ExtractSchemaResultType<typeof SchemaFlowtreeOptions>;

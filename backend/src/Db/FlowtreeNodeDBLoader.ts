@@ -1,11 +1,13 @@
 import {CreateTableDbSetupState0000000000001, DBLoader, DbSetupState} from '@stefanwerfling/figtree';
 import {CredentialEntity} from './Entities/CredentialEntity.js';
+import {PeerEntity} from './Entities/PeerEntity.js';
 import {ProcessEntity} from './Entities/ProcessEntity.js';
 import {ProcessTokenEntity} from './Entities/ProcessTokenEntity.js';
 import {UserEntity} from './Entities/UserEntity.js';
 import {WorkflowDefinitionEntity} from './Entities/WorkflowDefinitionEntity.js';
 import {
     CreateTableCredential1767000000005,
+    CreateTablePeer1767000000006,
     CreateTableProcess1767000000003,
     CreateTableProcessToken1767000000004,
     CreateTableUser1767000000001,
@@ -24,7 +26,7 @@ type EntityClass = new (...args: any[]) => any;
 export class FlowtreeNodeDBLoader extends DBLoader {
 
     public static override async loadEntities(): Promise<EntityClass[]> {
-        return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity];
+        return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity, PeerEntity];
     }
 
     public static override loadMigrations(): EntityClass[] {
@@ -34,7 +36,8 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTableWorkflowDefinition1767000000002,
             CreateTableProcess1767000000003,
             CreateTableProcessToken1767000000004,
-            CreateTableCredential1767000000005
+            CreateTableCredential1767000000005,
+            CreateTablePeer1767000000006
         ];
     }
 

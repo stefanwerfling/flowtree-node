@@ -14,7 +14,7 @@ app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor). Design of th
 Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,
 `RedisLease`, `RedisExecutionQueue`, `VaultCrypto`, `VaultCredentialProvider`), `Services/` (`EngineService` owns the
 ProcessEngine, `TickJob`, `EventHub` + `EventBridgeService` = ClusterEvents → WebSocket, `UserService`,
-`WorkflowService`, `CredentialService`), `Routes/` (figtree `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
+`WorkflowService`, `CredentialService`), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Routes/` (figtree `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
 (`/ws/v1/events`), `Application/` (app wiring, first-admin hook).
 
 ## Commands
@@ -34,6 +34,10 @@ npm run test:integration  # Docker MariaDB 3392 + Redis 6392 (scripts/test-integ
 - The frontend imports flowtree only via `@stefanwerfling/flowtree/schemas` (the main index is Node only).
 - API changes start in `schemas/`; backend and frontend use the same schemas (response validation in the UI).
 - Tables come from migrations (`synchronize: false`); a schema change = a new migration class.
-- Credential values never leave the node: write-only in the API, never logged, decrypted only in `resolve()`.
+- Credential values never leave the node: write-only in the API, never logged, decrypted only in `resolve()`. Same
+  for peer keys (write-only, encrypted, AAD `#peer/<id>/<in|out>`).
+- Validation: figtree routes compile schemas (`VtsSchemaCompiler`); own checks use `VtsSchemaCompiler.validate()`
+  (backend) or vts `SchemaCompiler.validate()` (frontend), never `schema.validate()` directly.
+- Federation routes answer with their own HTTP status (`HandlerResultType.handled`): figtree would send 200 / 204.
 - figtree CLI args use `--name=value`.
 - Commit only when asked; branch first on main. Code, comments and docs in English.

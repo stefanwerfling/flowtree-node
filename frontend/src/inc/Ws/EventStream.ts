@@ -1,4 +1,5 @@
 import {type EventSubscribe, type NodeEvent, SchemaNodeEvent, WS_EVENTS_PATH} from 'flowtree-node-schemas';
+import {SchemaCompiler} from 'vts';
 
 /**
  * Event handler.
@@ -167,7 +168,7 @@ export class EventStream {
             return;
         }
 
-        if (SchemaNodeEvent.validate(event, [])) {
+        if (SchemaCompiler.validate(SchemaNodeEvent, event, [])) {
             this._onEvent(event);
         }
     }

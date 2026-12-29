@@ -16,6 +16,8 @@ import {RedisLease} from '../../src/Engine/RedisLease.js';
 import {VaultCredentialProvider} from '../../src/Engine/VaultCredentialProvider.js';
 import {VaultCrypto} from '../../src/Engine/VaultCrypto.js';
 import {CredentialEntity} from '../../src/Db/Entities/CredentialEntity.js';
+import {PeerEntity} from '../../src/Db/Entities/PeerEntity.js';
+import {PeerService} from '../../src/Services/PeerService.js';
 import {UserService} from '../../src/Services/UserService.js';
 import {connectRedis, setupDatabase, SKIP_INTEGRATION, testNamespace, waitFor} from '../helpers/env.js';
 
@@ -171,6 +173,37 @@ describe.skipIf(SKIP_INTEGRATION)('flowtree-node backend on MariaDB + Redis', ()
         await expect(vault.resolve({id: 'smtp', type: 'smtp'}, {...scope, tenant: 't2'})).rejects.toThrow('not allowed for tenant');
         await expect(vault.resolve({id: 'none', type: 'smtp'}, scope)).rejects.toThrow('unknown');
         expect(audit).toEqual([true, false, false]);
+    });
+
+    it('stores peers with encrypted keys per direction', async() => {
+        const peers = new PeerService(VaultCrypto.fromSecret('integration key'));
+        const keyIn = 'i'.repeat(43);
+        const keyOut = 'o'.repeat(43);
+
+        await expect(peers.save({id: 'self', url: 'https://x', enabled: true, entryTypes: null, tlsInsecure: false}, 'self')).rejects.toThrow('own peer');
+        await expect(peers.save({id: 'n2', url: 'ftp://x', enabled: true, entryTypes: null, tlsInsecure: false}, 'self')).rejects.toThrow('http or https');
+        await expect(peers.save({id: 'n2', url: 'https://x', enabled: true, entryTypes: null, tlsInsecure: false, keyIn: 'short'}, 'self')).rejects.toThrow('at least');
+        await peers.save({id: 'n2', url: 'https://node-2:3000/', enabled: true, entryTypes: ['Upper', ' Upper', ''], tlsInsecure: false, keyIn: keyIn, keyOut: keyOut}, 'self');
+        await peers.reload();
+
+        expect(peers.peer('n2')).toEqual({id: 'n2', url: 'https://node-2:3000', enabled: true, entryTypes: ['Upper'], tlsInsecure: false, keyIn: keyIn, keyOut: keyOut});
+        expect(peers.keyIn('n2')).toBe(keyIn);
+
+        const row = await (await DBHelper.getRepository(PeerEntity)).findOneOrFail({where: {id: 'n2'}});
+
+        expect(row.keyInEnc).not.toContain(keyIn);
+        expect(row.keyInEnc).not.toBe(row.keyOutEnc);
+
+        // keys are kept when not sent, disabling hides the incoming key
+        await peers.save({id: 'n2', url: 'https://node-2:3000', enabled: false, entryTypes: null, tlsInsecure: true}, 'self');
+        await peers.reload();
+        expect(peers.peer('n2')?.keyOut).toBe(keyOut);
+        expect(peers.keyIn('n2')).toBeNull();
+        expect((await peers.list())[0]).toMatchObject({id: 'n2', enabled: false, hasKeyIn: true, hasKeyOut: true, entryTypes: null});
+
+        await peers.delete('n2');
+        await peers.reload();
+        expect(peers.peers()).toEqual([]);
     });
 
     it('creates the first admin, logs in and protects the last admin', async() => {
