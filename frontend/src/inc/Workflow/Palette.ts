@@ -71,7 +71,7 @@ export class Palette {
         const groups = new Map<string, EntryTypeInfo[]>();
 
         for (const info of this._catalog.list()) {
-            const text = `${info.type} ${info.category ?? ''} ${info.description ?? ''}`.toLowerCase();
+            const text = `${info.type} ${info.category ?? ''} ${info.description ?? ''} ${info.plugin ?? ''}`.toLowerCase();
 
             if (filter !== '' && !text.includes(filter)) {
                 continue;
@@ -101,7 +101,7 @@ export class Palette {
             for (const info of groups.get(category) ?? []) {
                 const color = EntryTypeCatalog.colorOf(info.category ?? 'other', false);
                 const item = jQuery('<div class="ft-palette-item"/>')
-                .attr('title', `${info.description ?? info.type} (drag into the editor, double click adds it)`)
+                .attr('title', `${info.description ?? info.type}${info.plugin === undefined ? '' : ` — plugin ${info.plugin}`} (drag into the editor, double click adds it)`)
                 .css('border-left-color', color)
                 .append(Html.icon(EntryTypeCatalog.iconOf(info.type, info.category ?? 'other', info.start)).css('color', color), ' ', Html.text(info.type))
                 .appendTo(this._list);

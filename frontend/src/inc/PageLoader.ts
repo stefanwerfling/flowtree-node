@@ -21,6 +21,7 @@ import {Nav} from './Nav';
 import type {BasePage} from './Pages/BasePage';
 import {Credentials as CredentialsPage} from './Pages/Credentials';
 import {Peers as PeersPage} from './Pages/Peers';
+import {Plugins as PluginsPage} from './Pages/Plugins';
 import {Dashboard as DashboardPage} from './Pages/Dashboard';
 import {Processes as ProcessesPage} from './Pages/Processes';
 import {Users as UsersPage} from './Pages/Users';
@@ -114,6 +115,13 @@ export class PageLoader {
             icon: 'fa-solid fa-network-wired',
             aclRight: Right.node_read,
             ref: PeersPage
+        },
+        {
+            name: PluginsPage.NAME,
+            title: new LangTextV2({text: 'Plugins'}),
+            icon: 'fa-solid fa-puzzle-piece',
+            aclRight: Right.node_read,
+            ref: PluginsPage
         },
         {
             name: UsersPage.NAME,

@@ -81,6 +81,7 @@ export const SchemaEntryTypeInfo = Vts.object({
     versions: Vts.array(Vts.number({description: 'Version'})),
     category: Vts.optional(Vts.string({description: 'Category'})),
     description: Vts.optional(Vts.string({description: 'Description'})),
+    plugin: Vts.optional(Vts.string({description: 'Plugin package that brings the type, none for the basic entries'})),
     start: Vts.boolean({description: 'Trigger / start entry'}),
     join: Vts.boolean({description: 'Join entry (collects tokens)'}),
     inputs: Vts.array(SchemaPortInfo),

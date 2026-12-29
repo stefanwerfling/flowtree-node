@@ -23,6 +23,7 @@ import {RedisExecutionQueue} from '../Engine/RedisExecutionQueue.js';
 import {RedisLease} from '../Engine/RedisLease.js';
 import {VaultCredentialProvider} from '../Engine/VaultCredentialProvider.js';
 import {VaultCrypto} from '../Engine/VaultCrypto.js';
+import {EntryPluginService} from './EntryPluginService.js';
 import {EventHub} from './EventHub.js';
 import {PeerService} from './PeerService.js';
 
@@ -75,7 +76,7 @@ export class EngineService extends ServiceAbstract {
      * @param {EntryHandlerRegistry} handlers default: the basic entries of flowtree
      */
     public constructor(handlers: EntryHandlerRegistry = registerBasicHandlers(new EntryHandlerRegistry())) {
-        super(EngineService.NAME, ['mariadb', 'redis']);
+        super(EngineService.NAME, ['mariadb', 'redis', EntryPluginService.NAME]);
         this._handlers = handlers;
         EngineService._instance = this;
     }
@@ -129,6 +130,9 @@ export class EngineService extends ServiceAbstract {
         });
         await this._vault.reload();
         await ClusterEvents.on(EventHub.CHANNEL_CREDENTIALS, async(): Promise<void> => this._vault?.reload());
+
+        // entries of the enabled plugins, before compiler, router and federation see the registry
+        EntryPluginService.getInstance()?.register(this._handlers);
 
         const federation = options.federation ?? {};
 

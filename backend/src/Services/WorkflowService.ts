@@ -22,6 +22,7 @@ import type {SchemaErrors} from 'vts';
 import {ProcessEntity} from '../Db/Entities/ProcessEntity.js';
 import {WorkflowDefinitionEntity} from '../Db/Entities/WorkflowDefinitionEntity.js';
 import {EngineService} from './EngineService.js';
+import {EntryPluginService} from './EntryPluginService.js';
 import {EventHub} from './EventHub.js';
 
 /**
@@ -209,6 +210,12 @@ export class WorkflowService {
 
                 if (handler.description !== undefined) {
                     info.description = handler.description;
+                }
+
+                const plugin = EntryPluginService.getInstance()?.owner(handler.type) ?? null;
+
+                if (plugin !== null) {
+                    info.plugin = plugin;
                 }
 
                 if (handler.configSchema !== undefined) {

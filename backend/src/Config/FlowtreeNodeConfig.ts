@@ -13,6 +13,14 @@ export const SchemaFederationOptions = Vts.object({
 
 export type FederationConfigOptions = ExtractSchemaResultType<typeof SchemaFederationOptions>;
 
+export const SchemaPluginOptions = Vts.object({
+    paths: Vts.optional(Vts.array(Vts.string(), {description: 'Directories whose node_modules are scanned, default the backend and the project root'})),
+    enabled: Vts.optional(Vts.array(Vts.string(), {description: 'Plugins enabled without an admin decision (e.g. container images)'})),
+    check_dist_hash: Vts.optional(Vts.boolean({description: 'Load only plugins whose dist matches their distHash, default false'}))
+}, {description: 'Entry plugins (packages with a "flowtree" key in package.json)'});
+
+export type PluginConfigOptions = ExtractSchemaResultType<typeof SchemaPluginOptions>;
+
 export const SchemaFlowtreeOptions = Vts.object({
     node_id: Vts.optional(Vts.string({description: 'Node id (owner of processes), default the host name'})),
     vault_key: Vts.optional(Vts.string({description: 'Vault key: 32 bytes hex/base64 or a passphrase (env FLOWTREE_VAULT_KEY)'})),
@@ -22,7 +30,8 @@ export const SchemaFlowtreeOptions = Vts.object({
     tick_cron: Vts.optional(Vts.string({description: 'Cron of the wake-up tick, default every 5 seconds'})),
     lease_ms: Vts.optional(Vts.number({description: 'Process lease, default 60000'})),
     admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'})),
-    federation: Vts.optional(SchemaFederationOptions)
+    federation: Vts.optional(SchemaFederationOptions),
+    plugins: Vts.optional(SchemaPluginOptions)
 }, {description: 'flowtree-node options'});
 
 export type FlowtreeOptions = ExtractSchemaResultType<typeof SchemaFlowtreeOptions>;

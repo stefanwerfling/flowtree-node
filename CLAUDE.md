@@ -7,14 +7,17 @@ say "the PHP original" / "format 1".
 
 ## Structure
 
-npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `backend/` (figtree
+npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `plugins/*` (entry
+plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template), `backend/` (figtree
 app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor). Design of the engine side:
 `../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
 
 Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,
 `RedisLease`, `RedisExecutionQueue`, `VaultCrypto`, `VaultCredentialProvider`), `Services/` (`EngineService` owns the
 ProcessEngine, `TickJob`, `EventHub` + `EventBridgeService` = ClusterEvents → WebSocket, `UserService`,
-`WorkflowService`, `CredentialService`), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Routes/` (figtree `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
+`WorkflowService`, `CredentialService`), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Plugins/` + `Services/EntryPluginService` (step 8: entry plugins via figtree `PluginManager`, key `flowtree`,
+disabled until enabled in table `plugin`, applied on restart, collisions fail the plugin), `Routes/` (figtree
+`DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
 (`/ws/v1/events`), `Application/` (app wiring, first-admin hook).
 
 ## Commands
@@ -38,6 +41,8 @@ npm run test:integration  # Docker MariaDB 3392 + Redis 6392 (scripts/test-integ
   for peer keys (write-only, encrypted, AAD `#peer/<id>/<in|out>`).
 - Validation: figtree routes compile schemas (`VtsSchemaCompiler`); own checks use `VtsSchemaCompiler.validate()`
   (backend) or vts `SchemaCompiler.validate()` (frontend), never `schema.validate()` directly.
+- Plugins depend only on `@stefanwerfling/flowtree` (peer dependency, contract `EntryPlugin` / `EntryPluginBase`), never on
+  the backend; build them before the backend (`npm run build` does).
 - Federation routes answer with their own HTTP status (`HandlerResultType.handled`): figtree would send 200 / 204.
 - figtree CLI args use `--name=value`.
 - Commit only when asked; branch first on main. Code, comments and docs in English.

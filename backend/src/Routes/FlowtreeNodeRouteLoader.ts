@@ -4,6 +4,7 @@ import {FederationRoute} from './FederationRoute.js';
 import {LoginRoute} from './LoginRoute.js';
 import {NodeRoute} from './NodeRoute.js';
 import {PeerRoute} from './PeerRoute.js';
+import {PluginRoute} from './PluginRoute.js';
 import {ProcessRoute} from './ProcessRoute.js';
 import {UserRoute} from './UserRoute.js';
 import {WorkflowRoute} from './WorkflowRoute.js';
@@ -22,6 +23,7 @@ export class FlowtreeNodeRouteLoader extends HttpRouteLoader {
             new CredentialRoute(),
             new NodeRoute(),
             new PeerRoute(),
+            new PluginRoute(),
             new FederationRoute()
         ];
     }

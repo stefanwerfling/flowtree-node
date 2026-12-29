@@ -6,6 +6,7 @@ import {FlowtreeNodeConfig, type FlowtreeNodeConfigOptions} from '../Config/Flow
 import {FlowtreeNodeDBLoader} from '../Db/FlowtreeNodeDBLoader.js';
 import {FlowtreeNodeRouteLoader} from '../Routes/FlowtreeNodeRouteLoader.js';
 import {EngineService} from '../Services/EngineService.js';
+import {EntryPluginService} from '../Services/EntryPluginService.js';
 import {EventBridgeService} from '../Services/EventBridgeService.js';
 import {FederationHelloJob} from '../Services/FederationHelloJob.js';
 import {TickJob} from '../Services/TickJob.js';
@@ -48,6 +49,7 @@ export class FlowtreeNodeBackend extends BackendApp<DefaultArgs, FlowtreeNodeCon
         // tables come from the migrations only
         this._serviceManager.add(new MariaDBService(FlowtreeNodeDBLoader, undefined, undefined, {migrationsRun: true, synchronize: false}, [new AdminSetupHook()]));
         this._serviceManager.add(new RedisDBService([]));
+        this._serviceManager.add(new EntryPluginService());
         this._serviceManager.add(new EngineService());
         this._serviceManager.add(http, ['http']);
         this._serviceManager.add(new EventBridgeService(http), ['http']);
