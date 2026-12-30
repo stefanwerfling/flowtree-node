@@ -23,6 +23,7 @@ import {EntryDialog} from '../Workflow/EntryDialog';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {GraphLoader} from '../Workflow/GraphLoader';
 import {GraphMapper} from '../Workflow/GraphMapper';
+import {ProcessTaskCard} from '../Task/ProcessTaskCard';
 import {EventStream} from '../Ws/EventStream';
 import {BasePage} from './BasePage';
 import {Processes} from './Processes';
@@ -103,6 +104,12 @@ export class ProcessDetail extends BasePage {
     protected _childCard: Card2 | null = null;
 
     /**
+     * User tasks card.
+     * @protected
+     */
+    protected _tasks: ProcessTaskCard | null = null;
+
+    /**
      * Graph container.
      * @protected
      */
@@ -151,6 +158,8 @@ export class ProcessDetail extends BasePage {
         graphCard.appendTo(this._addColumn());
         this._container = jQuery('<div class="ft-editor ft-editor-small"/>').appendTo(graphCard.getBodyElement());
 
+        this._tasks = new ProcessTaskCard(this._addColumn(), this._processId);
+
         this._runs = new EntryRunsPanel(this._addColumn());
 
         this._tokenCard = new Card2({title: 'Tokens', bodyType: CardBodyType2.table});
@@ -183,6 +192,8 @@ export class ProcessDetail extends BasePage {
         this._onUnload((): void => {
             this._reloadLater.cancel();
             stream.close();
+            this._tasks?.destroy();
+            this._tasks = null;
             this._editor?.destroy();
             this._editor = null;
         });
@@ -285,6 +296,7 @@ export class ProcessDetail extends BasePage {
             this._renderData();
             this._runs?.update(response.process, this._definition);
             await this._renderChildren();
+            await this._tasks?.reload();
         } catch (e) {
             Toast.error(e);
         } finally {

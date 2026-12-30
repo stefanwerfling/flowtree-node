@@ -9,7 +9,9 @@ say "the PHP original" / "format 1".
 
 npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `plugins/*` (entry
 plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template), `backend/` (figtree
-app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor). Design of the engine side:
+app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` = inbox parts: one shared
+`TaskEvents` stream, `TaskBell`, `TaskPanel`, `ProcessTaskCard`; `Workflow/Config/UserTaskConfigForm` = config form
+of the `UserTask` entry). Design of the engine side:
 `../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
 
 Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,

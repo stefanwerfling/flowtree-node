@@ -66,6 +66,20 @@ export class TokenStatusMapper {
     public static waitText(token: Token, prefix: string): string {
         const parts: string[] = [prefix];
 
+        const task = token.wait?.task;
+
+        if (task !== undefined) {
+            const who = [...task.assignees.users, ...task.assignees.groups.map((g: string): string => `group ${g}`), ...task.assignees.roles.map((r: string): string => `role ${r}`)];
+
+            parts.push(`user task "${task.title}"${who.length === 0 ? '' : ` for ${who.join(', ')}`}`);
+
+            if (task.due !== null) {
+                parts.push(`due ${new Date(task.due).toLocaleString()}`);
+            }
+
+            return parts.join(', ');
+        }
+
         if (token.wait?.event !== null && token.wait?.event !== undefined) {
             parts.push(`event "${token.wait.event}"`);
         }

@@ -13,6 +13,7 @@ import {Session} from '../Session';
 import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
 import {ConfigSchemaForm} from './Config/ConfigSchemaForm';
+import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
 
 /**
@@ -74,7 +75,9 @@ export class EntryDialog {
 
         // parameters ---------------------------------------------------------------------------------------------
         const paramTab = tabs.addTab('Parameters');
-        const configForm = new ConfigSchemaForm(info?.configSchema, data.config, readOnly);
+        const configForm = data.type === UserTaskConfigForm.TYPE ?
+            new UserTaskConfigForm(data.config, readOnly) :
+            new ConfigSchemaForm(info?.configSchema, data.config, readOnly);
         paramTab.body.append(configForm.getElement());
 
         // general / settings -------------------------------------------------------------------------------------

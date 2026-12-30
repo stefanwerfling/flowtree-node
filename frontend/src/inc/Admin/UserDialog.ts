@@ -26,7 +26,7 @@ export class UserDialog {
         const repeat = new Input2({type: InputType2.password});
 
         dialog.addGroup('User name', username);
-        dialog.addGroup('Role', role, 'viewer: read; operator: + control processes; editor: + edit workflows and credentials; admin: all.');
+        dialog.addGroup('Role', role, 'user: own tasks only; viewer: read; operator: + control processes, all tasks; editor: + edit workflows and credentials; admin: all.');
         dialog.addGroup('State', disabled);
         dialog.addGroup(isNew ? 'Password' : 'New password', password);
         dialog.addGroup('Repeat password', repeat);

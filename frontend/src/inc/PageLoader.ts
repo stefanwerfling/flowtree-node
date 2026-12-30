@@ -23,10 +23,15 @@ import {Credentials as CredentialsPage} from './Pages/Credentials';
 import {Peers as PeersPage} from './Pages/Peers';
 import {Plugins as PluginsPage} from './Pages/Plugins';
 import {Dashboard as DashboardPage} from './Pages/Dashboard';
+import {Inbox as InboxPage} from './Pages/Inbox';
+import {ProcessDetail as ProcessDetailPage} from './Pages/ProcessDetail';
 import {Processes as ProcessesPage} from './Pages/Processes';
 import {Users as UsersPage} from './Pages/Users';
 import {Workflows as WorkflowsPage} from './Pages/Workflows';
 import {Session} from './Session';
+import {TaskBell} from './Task/TaskBell';
+import {TaskEvents} from './Task/TaskEvents';
+import {TaskPanel} from './Task/TaskPanel';
 
 /**
  * Page loader: a facade over the bambooo v2 PageLoader (AdminLTE 4 shell) — side menu gated by the rights of
@@ -87,6 +92,13 @@ export class PageLoader {
             icon: 'fa-solid fa-gauge',
             aclRight: Right.node_read,
             ref: DashboardPage
+        },
+        {
+            name: InboxPage.NAME,
+            title: new LangTextV2({text: 'Inbox'}),
+            icon: 'fa-solid fa-inbox',
+            aclRight: Right.task_work,
+            ref: InboxPage
         },
         {
             name: WorkflowsPage.NAME,
@@ -261,6 +273,23 @@ export class PageLoader {
         }
 
         const right = navbar.getRightNavbar();
+
+        if (Session.hasRight(Right.task_work)) {
+            const bell = new TaskBell(right, (): void => {
+                this.load(new InboxPage()).then();
+            }, (id: string): void => {
+                TaskPanel.open(id, (): void => {
+                    bell.refresh().then();
+                }, (processId: string): void => {
+                    this.load(new ProcessDetailPage(processId)).then();
+                }).catch((e: unknown): void => {
+                    console.error(e);
+                });
+            });
+
+            TaskEvents.start();
+            bell.refresh().then();
+        }
 
         const password = new NavbarLinkButton2(right, 'fa-user-lock', (): void => {
             PasswordDialog.open();
