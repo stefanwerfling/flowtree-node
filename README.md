@@ -38,6 +38,7 @@ figtree's backend config (`logging`, `db.mysql`, `db.redis`, `httpserver`, `clus
 | `concurrency`    | `FLOWTREE_CONCURRENCY`    | `4`              | Jobs per worker at the same time                          |
 | `tick_cron`      |                           | `*/5 * * * * *`  | Wake-up tick (waits, retries, join timeouts)              |
 | `lease_ms`       |                           | `60000`          | Process lease                                             |
+| `trace_limit`    |                           | `1000`           | Max. run data records per process (newest kept)           |
 | `admin_password` | `FLOWTREE_ADMIN_PASSWORD` | random           | Password of the first admin (only while no user exists)   |
 
 Arguments use figtree's `--name=value` form: `node backend/dist/main.js --config=config.json --envargs=1`.

@@ -17,6 +17,17 @@ export class Format {
     }
 
     /**
+     * Unix ms as local time with milliseconds (e.g. 21:46:02.123).
+     * @param {number} ms
+     * @returns {string}
+     */
+    public static timeMs(ms: number): string {
+        const date = new Date(ms);
+
+        return `${date.toLocaleTimeString()}.${String(date.getMilliseconds()).padStart(3, '0')}`;
+    }
+
+    /**
      * Unix ms as a compact local date time for table cells: the time today, day + month + time this year,
      * the date in other years. The full date time is the title.
      * @param {number|null|undefined} ms

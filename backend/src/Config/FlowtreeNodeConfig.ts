@@ -35,6 +35,7 @@ export const SchemaFlowtreeOptions = Vts.object({
     concurrency: Vts.optional(Vts.number({description: 'Jobs per worker at the same time, default 4'})),
     tick_cron: Vts.optional(Vts.string({description: 'Cron of the wake-up tick, default every 5 seconds'})),
     lease_ms: Vts.optional(Vts.number({description: 'Process lease, default 60000'})),
+    trace_limit: Vts.optional(Vts.number({description: 'Max. run data records per process (newest kept), default 1000'})),
     admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'})),
     federation: Vts.optional(SchemaFederationOptions),
     plugins: Vts.optional(SchemaPluginOptions)

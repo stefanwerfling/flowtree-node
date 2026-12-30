@@ -175,6 +175,7 @@ export class EngineService extends ServiceAbstract {
                 handlers: this._handlers,
                 nodeId: this._nodeId,
                 credentials: this._vault,
+                ...options.trace_limit === undefined ? {} : {traceLimit: options.trace_limit},
                 ...this._federation === null ? {} : {
                     router: this._federation.router,
                     capabilities: this._federation.router,

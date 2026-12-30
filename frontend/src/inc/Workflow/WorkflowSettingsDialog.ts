@@ -1,5 +1,5 @@
-import {InputType2, Input2, ModalDialogType2, Switch2, Textarea2} from 'bambooo';
-import type {WorkflowDefinition, WorkflowLimits, WorkflowSettings} from '@stefanwerfling/flowtree/schemas';
+import {InputType2, Input2, ModalDialogType2, Select2, Switch2, Textarea2} from 'bambooo';
+import {TraceMode, type WorkflowDefinition, type WorkflowLimits, type WorkflowSettings} from '@stefanwerfling/flowtree/schemas';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Html} from '../Utils/Html';
 
@@ -47,6 +47,15 @@ export class WorkflowSettingsDialog {
         const maxRunTime = num(limits.maxRunTime, 'runtime default');
         const maxTokens = num(limits.maxTokens, 'runtime default');
         const deadline = num(limits.deadline, 'none');
+        const trace = new Select2({
+            values: [
+                {key: TraceMode.off, value: 'Off'},
+                {key: TraceMode.steps, value: 'Steps (entry, ports, duration, message)'},
+                {key: TraceMode.params, value: 'Steps with input and output data'}
+            ],
+            readOnly: readOnly
+        });
+        trace.setSelectedValue(settings.trace ?? TraceMode.off);
 
         dialog.addGroup('Id', id, idEditable ? 'Stable id, can not be changed after the first save.' : undefined);
         dialog.addGroup('Name', name);
@@ -54,6 +63,7 @@ export class WorkflowSettingsDialog {
         dialog.addGroup('Tenant', tenant);
         dialog.addGroup('Versions', autoAdopt);
         dialog.addGroup('Error workflow', errorWorkflow, 'Started when a process of this workflow fails.');
+        dialog.addGroup('Run data', trace, 'Recorded per step and shown in the process detail (click an entry). Data may contain personal data; the newest records are kept.');
         dialog.addGroup('Max steps per run', maxSteps);
         dialog.addGroup('Max run time per run (ms)', maxRunTime);
         dialog.addGroup('Max tokens per process', maxTokens);
@@ -134,6 +144,12 @@ export class WorkflowSettingsDialog {
 
             if (errorWorkflow.getValue().trim() !== '') {
                 newSettings.errorWorkflow = errorWorkflow.getValue().trim();
+            }
+
+            const traceMode = trace.getSelectedValue();
+
+            if (traceMode === TraceMode.steps || traceMode === TraceMode.params) {
+                newSettings.trace = traceMode;
             }
 
             if (Object.keys(newSettings).length > 0) {

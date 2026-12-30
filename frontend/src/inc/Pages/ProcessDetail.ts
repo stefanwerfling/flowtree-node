@@ -8,6 +8,7 @@ import {Confirm} from '../Dialogs/Confirm';
 import {JsonViewDialog} from '../Dialogs/JsonViewDialog';
 import {Nav} from '../Nav';
 import {AdoptDialog} from '../Process/AdoptDialog';
+import {EntryRunsPanel} from '../Process/EntryRunsPanel';
 import {MoveDialog} from '../Process/MoveDialog';
 import {ResumeDialog} from '../Process/ResumeDialog';
 import {TokenStatusMapper} from '../Process/TokenStatusMapper';
@@ -29,7 +30,8 @@ import {WorkflowEditor} from './WorkflowEditor';
 
 /**
  * Process detail: read-only graph of the definition version with the token states, tokens with their
- * actions (resume, retry, cancel, move), adopt a version, delete; params / global / result / trace; children;
+ * actions (resume, retry, cancel, move), adopt a version, delete; run data of the clicked entry (input / output per run);
+ * params / global / result / trace; children;
  * live updates over the web socket.
  */
 export class ProcessDetail extends BasePage {
@@ -89,6 +91,12 @@ export class ProcessDetail extends BasePage {
     protected _dataCard: Card2 | null = null;
 
     /**
+     * Run data of the clicked entry.
+     * @protected
+     */
+    protected _runs: EntryRunsPanel | null = null;
+
+    /**
      * Children card.
      * @protected
      */
@@ -142,6 +150,8 @@ export class ProcessDetail extends BasePage {
         const graphCard = new Card2({title: 'Graph', bodyType: CardBodyType2.none});
         graphCard.appendTo(this._addColumn());
         this._container = jQuery('<div class="ft-editor ft-editor-small"/>').appendTo(graphCard.getBodyElement());
+
+        this._runs = new EntryRunsPanel(this._addColumn());
 
         this._tokenCard = new Card2({title: 'Tokens', bodyType: CardBodyType2.table});
         this._tokenCard.appendTo(this._addColumn());
@@ -273,6 +283,7 @@ export class ProcessDetail extends BasePage {
             await this._renderGraph();
             this._renderTokens();
             this._renderData();
+            this._runs?.update(response.process, this._definition);
             await this._renderChildren();
         } catch (e) {
             Toast.error(e);
@@ -370,6 +381,10 @@ export class ProcessDetail extends BasePage {
                 theme: jQuery('html').attr('data-bs-theme') === 'dark' ? 'dark' : 'light',
                 fitOnLoad: true,
                 minimap: false
+            });
+
+            this._editor.on('nodeClick', (event): void => {
+                this._runs?.select(event.id);
             });
 
             this._editor.on('nodeDblClick', (event): void => {
