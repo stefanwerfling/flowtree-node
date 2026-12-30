@@ -17,6 +17,32 @@ export class Format {
     }
 
     /**
+     * Unix ms as a compact local date time for table cells: the time today, day + month + time this year,
+     * the date in other years. The full date time is the title.
+     * @param {number|null|undefined} ms
+     * @returns {JQuery|null}
+     */
+    public static dateTimeShort(ms: number | null | undefined): JQuery | null {
+        if (ms === null || ms === undefined || ms <= 0) {
+            return null;
+        }
+
+        const date = new Date(ms);
+        const now = new Date();
+        let text: string;
+
+        if (date.toDateString() === now.toDateString()) {
+            text = date.toLocaleTimeString();
+        } else if (date.getFullYear() === now.getFullYear()) {
+            text = `${date.toLocaleDateString(undefined, {day: '2-digit', month: '2-digit'})} ${date.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'})}`;
+        } else {
+            text = date.toLocaleDateString();
+        }
+
+        return jQuery('<span/>').text(text).attr('title', date.toLocaleString());
+    }
+
+    /**
      * Seconds as a short duration (e.g. 2d 3h 4m).
      * @param {number} seconds
      * @returns {string}

@@ -416,12 +416,13 @@ export class Processes extends BasePage {
         }
 
         const workflow = jQuery('<span/>').append(Html.text(item.name), ' ', Html.muted(`v${item.version}`));
-        const parent = item.parentId === null ? null : Html.link(item.parentId, (): void => {
+        const parent = item.parentId === null ? null : Html.link(item.parentId.slice(0, 8), (): void => {
             Nav.load(new ProcessDetail(item.parentId ?? '')).then();
-        });
+        }).addClass('font-monospace').attr('title', item.parentId);
 
         table.addRow([
-            Html.link(item.id, open).addClass('font-monospace'),
+            // short ids (the filter matches a prefix), the full one as tooltip
+            Html.link(item.id.slice(0, 8), open).addClass('font-monospace').attr('title', item.id),
             workflow,
             new Badge2({text: item.status, type: StatusStyle.process(item.status)}).getElement(),
             item.tokens,
@@ -429,9 +430,9 @@ export class Processes extends BasePage {
             item.reasons.length === 0 ? null : item.reasons.join(', '),
             item.tenant,
             parent,
-            Format.dateTime(item.created),
-            Format.dateTime(item.updated),
-            item.wakeAt === null ? null : Format.dateTime(item.wakeAt),
+            Format.dateTimeShort(item.created),
+            Format.dateTimeShort(item.updated),
+            Format.dateTimeShort(item.wakeAt),
             menu.getElement()
         ]);
     }
