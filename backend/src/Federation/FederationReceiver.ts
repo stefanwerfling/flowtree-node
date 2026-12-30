@@ -43,6 +43,13 @@ export type FederationReceiverOptions = {
     maxRunning?: number;
 
     /**
+     * Steps per second a peer may send to this worker (token bucket), default 50; burst default 2 x rate.
+     */
+    peerRate?: number;
+    peerBurst?: number;
+    now?: () => number;
+
+    /**
      * Delays (ms) of the attempts to deliver a result, default 0, 1 s, 4 s, 15 s, 60 s.
      */
     resultDelays?: readonly number[];
@@ -70,7 +77,8 @@ const sleep = async(ms: number): Promise<void> => {
  * - step: validated + scope checked (owner = sender, entry type allowed for the peer, handler present), accepted at
  *   once, executed in the background; the result goes back to the owner (/federation/result, with retries)
  * - result: owner side, the executing node must be the sender
- * - cancel: the result of a running step is dropped (the owner ignores late answers anyway)
+ * - cancel: aborts a running step (ctx.signal of the handler), its result is not delivered
+ * Limits per worker: maxRunning steps at the same time, peerRate / peerBurst steps per second and peer (429).
  */
 export class FederationReceiver {
 
@@ -79,11 +87,14 @@ export class FederationReceiver {
     protected _logger: Logger;
 
     /**
-     * Request id -> sender, running steps of peers on this worker.
+     * Request id -> sender + abort, running steps of peers on this worker.
      */
-    protected _running: Map<string, string> = new Map<string, string>();
+    protected _running: Map<string, {peer: string; abort: AbortController;}> = new Map<string, {peer: string; abort: AbortController;}>();
 
-    protected _cancelled: Set<string> = new Set<string>();
+    /**
+     * Token buckets per peer.
+     */
+    protected _buckets: Map<string, {tokens: number; at: number;}> = new Map<string, {tokens: number; at: number;}>();
 
     protected _pending: Set<Promise<void>> = new Set<Promise<void>>();
 
@@ -159,11 +170,16 @@ export class FederationReceiver {
             throw new FederationRejection(503, 'too many running steps');
         }
 
-        this._running.set(request.request, peer.id);
+        if (!this._take(peer.id)) {
+            throw new FederationRejection(429, `peer "${peer.id}" sends steps faster than ${this._options.peerRate ?? 50}/s`);
+        }
 
-        const job = this._run(peer, request).finally(() => {
+        const abort = new AbortController();
+
+        this._running.set(request.request, {peer: peer.id, abort: abort});
+
+        const job = this._run(peer, request, abort.signal).finally(() => {
             this._running.delete(request.request);
-            this._cancelled.delete(request.request);
             this._pending.delete(job);
         });
 
@@ -203,11 +219,13 @@ export class FederationReceiver {
      * @returns {boolean} running here
      */
     public cancel(peerId: string, request: string): boolean {
-        if (this._running.get(request) !== peerId) {
+        const running = this._running.get(request);
+
+        if (running?.peer !== peerId) {
             return false;
         }
 
-        this._cancelled.add(request);
+        running.abort.abort(new Error(`cancelled by "${peerId}"`));
 
         return true;
     }
@@ -227,15 +245,15 @@ export class FederationReceiver {
      * @param {Peer} peer
      * @param {RemoteStepRequest} request
      */
-    protected async _run(peer: Peer, request: RemoteStepRequest): Promise<void> {
-        const result = await this._options.executor.execute(request);
+    protected async _run(peer: Peer, request: RemoteStepRequest, signal: AbortSignal): Promise<void> {
+        const result = await this._options.executor.execute(request, {signal: signal});
         const delays = this._options.resultDelays ?? [0, 1000, 4000, 15_000, 60_000];
 
         for (const [attempt, delay] of delays.entries()) {
             // eslint-disable-next-line no-await-in-loop -- delivery attempts one after another
             await sleep(delay);
 
-            if (this._cancelled.has(request.request)) {
+            if (signal.aborted) {
                 this._logger.info(`federation: result of ${request.request} for "${peer.id}" dropped (cancelled)`);
                 return;
             }
@@ -250,6 +268,32 @@ export class FederationReceiver {
         }
 
         this._logger.severe(`federation: result of ${request.request} (process ${request.process}) could not be delivered to "${peer.id}"`);
+    }
+
+    /**
+     * Take a token of the bucket of a peer.
+     * @param {string} peerId
+     * @returns {boolean} false: rate exceeded
+     */
+    protected _take(peerId: string): boolean {
+        const rate = this._options.peerRate ?? 50;
+        const burst = this._options.peerBurst ?? rate * 2;
+        const now = (this._options.now ?? Date.now)();
+        const bucket = this._buckets.get(peerId) ?? {tokens: burst, at: now};
+
+        const refill = (now - bucket.at) / 1000 * rate;
+
+        bucket.tokens = Math.min(burst, bucket.tokens + refill);
+        bucket.at = now;
+        this._buckets.set(peerId, bucket);
+
+        if (bucket.tokens < 1) {
+            return false;
+        }
+
+        bucket.tokens -= 1;
+
+        return true;
     }
 
     /**

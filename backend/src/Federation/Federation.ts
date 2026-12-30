@@ -54,6 +54,8 @@ export type FederationOptions = {
     load?: () => number;
     staleMs?: number;
     maxRunning?: number;
+    peerRate?: number;
+    peerBurst?: number;
     resultDelays?: readonly number[];
     now?: () => number;
     logger?: Logger;
@@ -97,6 +99,9 @@ export class Federation {
             complete: options.complete,
             canRun: (type: string, version: number): boolean => options.handlers.resolve(type, version) !== null,
             maxRunning: options.maxRunning,
+            peerRate: options.peerRate,
+            peerBurst: options.peerBurst,
+            now: this._now,
             resultDelays: options.resultDelays,
             logger: this._logger
         });

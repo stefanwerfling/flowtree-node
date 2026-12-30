@@ -96,7 +96,9 @@ type TestNode = {
  * Two nodes a (owner, no Upper handler) and b (Upper + credential k1), connected by a transport that calls the
  * receiving node like the FederationRoute does after the signature check.
  */
-const cluster = (scopeOfA: string[] | null = null): {a: TestNode; b: TestNode;} => {
+type ClusterOptions = {extra?: EntryHandler[]; peerRate?: number; peerBurst?: number;};
+
+const cluster = (scopeOfA: string[] | null = null, options: ClusterOptions = {}): {a: TestNode; b: TestNode;} => {
     const nodes = new Map<string, TestNode>();
     const transport = (from: string): FederationTransport => ({
         send: async(peer: Peer, endpoint: FederationEndpoint, body: unknown): Promise<unknown> => {
@@ -156,7 +158,9 @@ const cluster = (scopeOfA: string[] | null = null): {a: TestNode; b: TestNode;} 
             complete: async(result): Promise<boolean> => (engine as ProcessEngine).complete(result),
             broadcast: (event: FederationEvent): void => federation?.apply(event),
             labels: {region: id === 'a' ? 'eu' : 'us'},
-            resultDelays: [0, 10, 10]
+            resultDelays: [0, 10, 10],
+            peerRate: options.peerRate,
+            peerBurst: options.peerBurst
         });
         engine = new ProcessEngine({
             store: new MemoryProcessStore(),
@@ -179,7 +183,13 @@ const cluster = (scopeOfA: string[] | null = null): {a: TestNode; b: TestNode;} 
     };
 
     const a = make('a', 'b', registerBasicHandlers(new EntryHandlerRegistry()), new MemoryCredentialProvider([]), null);
-    const b = make('b', 'a', registerBasicHandlers(new EntryHandlerRegistry()).register(upperHandler), new MemoryCredentialProvider([{id: 'k1', type: 'api', value: 'secret-b'}]), scopeOfA);
+    const bHandlers = registerBasicHandlers(new EntryHandlerRegistry()).register(upperHandler);
+
+    for (const handler of options.extra ?? []) {
+        bHandlers.register(handler);
+    }
+
+    const b = make('b', 'a', bHandlers, new MemoryCredentialProvider([{id: 'k1', type: 'api', value: 'secret-b'}]), scopeOfA);
 
     return {a: a, b: b};
 };
@@ -298,6 +308,70 @@ describe('Federation between two nodes', () => {
         a.peers.list = a.peers.list.map((p: Peer) => ({...p, enabled: false}));
 
         expect(a.federation.directory.nodes().map((n) => n.id)).toEqual(['a']);
+    });
+});
+
+describe('Federation cancel and limits', () => {
+    it('aborts a running step on the peer when the owner cancels the process', async() => {
+        let aborted = false;
+        let started: () => void = () => undefined;
+        const running = new Promise<void>((resolve) => {
+            started = resolve;
+        });
+        const slow: EntryHandler = {
+            type: 'Slow',
+            version: 1,
+            outputs: () => [{name: Ports.ACTION}],
+            run: async(ctx: RunContext): Promise<StepResult> => {
+                started();
+                await new Promise<void>((resolve) => {
+                    ctx.signal.addEventListener('abort', () => {
+                        aborted = true;
+                        resolve();
+                    });
+                });
+
+                return Step.next(Ports.ACTION, {});
+            }
+        };
+        const {a, b} = cluster(null, {extra: [slow]});
+        const def = definition();
+
+        def.entries[1] = {id: 'u', type: 'Slow', typeVersion: 1, config: {}};
+
+        await a.federation.announce();
+        await a.engine.deploy(def);
+
+        const process = await a.engine.start('wf');
+
+        await a.engine.listen();
+        await running;
+        expect(b.federation.receiver.running()).toBe(1);
+
+        await a.engine.cancel(process.id);
+        await settle(a, b);
+
+        expect(aborted).toBe(true);
+        expect(b.federation.receiver.running()).toBe(0);
+        expect((await a.engine.get(process.id))?.status).toBe(ProcessStatus.aborted);
+    });
+
+    it('limits the steps per second of a peer', async() => {
+        const {a, b} = cluster(null, {peerRate: 1, peerBurst: 2});
+
+        await a.federation.announce();
+
+        const sender = b.peers.peer('a') as Peer;
+        const request = (id: string): Record<string, unknown> => ({
+            protocol: 1, request: id, owner: 'a', process: 'p', tenant: null, token: 't', port: 'in', attempt: 0,
+            entry: {workflow: 'wf', id: 'u', type: 'Upper', typeVersion: 1, name: null, config: {}, credentials: {}},
+            params: {text: 'x'}, global: {}, deadline: null, trace: false
+        });
+
+        b.federation.receiver.step(sender, request('r1'));
+        b.federation.receiver.step(sender, request('r2'));
+        expect(() => b.federation.receiver.step(sender, request('r3'))).toThrow(/faster than 1\/s/u);
+        await b.federation.receiver.idle();
     });
 });
 

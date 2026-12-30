@@ -154,7 +154,9 @@ export class EngineService extends ServiceAbstract {
                 labels: federation.labels ?? {},
                 load: (): number => this._load,
                 staleMs: federation.stale_ms ?? 60_000,
-                maxRunning: federation.max_running ?? 16
+                maxRunning: federation.max_running ?? 16,
+                peerRate: federation.peer_rate ?? 50,
+                peerBurst: federation.peer_burst
             });
 
             const fed = this._federation;
@@ -176,7 +178,8 @@ export class EngineService extends ServiceAbstract {
                 ...this._federation === null ? {} : {
                     router: this._federation.router,
                     capabilities: this._federation.router,
-                    remote: this._federation.executor
+                    remote: this._federation.executor,
+                    ...(federation.step_timeout_ms ?? 600_000) > 0 ? {remoteTimeoutMs: federation.step_timeout_ms ?? 600_000} : {}
                 }
             }
         });

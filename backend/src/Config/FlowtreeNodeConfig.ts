@@ -8,7 +8,10 @@ export const SchemaFederationOptions = Vts.object({
     hello_cron: Vts.optional(Vts.string({description: 'Cron of the hello to the peers, default every 15 seconds'})),
     stale_ms: Vts.optional(Vts.number({description: 'A peer not seen for this long gets no steps, default 60000'})),
     timeout_ms: Vts.optional(Vts.number({description: 'Timeout of a request to a peer, default 10000'})),
-    max_running: Vts.optional(Vts.number({description: 'Steps of peers running at the same time per worker, default 16'}))
+    max_running: Vts.optional(Vts.number({description: 'Steps of peers running at the same time per worker, default 16'})),
+    peer_rate: Vts.optional(Vts.number({description: 'Steps per second one peer may send to a worker, default 50'})),
+    peer_burst: Vts.optional(Vts.number({description: 'Burst of peer_rate, default 2 x peer_rate'})),
+    step_timeout_ms: Vts.optional(Vts.number({description: 'A step on a peer without result after this time fails with REMOTE_TIMEOUT (entries with a timeout: timeout + 10 s), default 600000, 0 = never'}))
 }, {description: 'Federation with other nodes'});
 
 export type FederationConfigOptions = ExtractSchemaResultType<typeof SchemaFederationOptions>;
