@@ -11,7 +11,7 @@ npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend
 plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template), `backend/` (figtree
 app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` = inbox parts: one shared
 `TaskEvents` stream, `TaskBell`, `TaskPanel`, `ProcessTaskCard`; `Workflow/Config/UserTaskConfigForm` = config form
-of the `UserTask` entry). Design of the engine side:
+of the `UserTask` entry with the bambooo FormDesigner; all other entry configs use bambooo `VtsSchemaForm`). Design of the engine side:
 `../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
 
 Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,

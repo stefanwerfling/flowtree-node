@@ -1,4 +1,4 @@
-import {InputType2, Input2, ModalDialogType2, NavTab2, Select2, type SelectOption2, Textarea2} from 'bambooo';
+import {InputType2, Input2, ModalDialogType2, NavTab2, Select2, type SelectOption2, Textarea2, VtsSchemaForm2} from 'bambooo';
 import {
     EntryBreakpoint,
     EntryOnError,
@@ -12,7 +12,6 @@ import {FormDialog} from '../Dialogs/FormDialog';
 import {Session} from '../Session';
 import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
-import {ConfigSchemaForm} from './Config/ConfigSchemaForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
 
@@ -77,7 +76,12 @@ export class EntryDialog {
         const paramTab = tabs.addTab('Parameters');
         const configForm = data.type === UserTaskConfigForm.TYPE ?
             new UserTaskConfigForm(data.config, readOnly) :
-            new ConfigSchemaForm(info?.configSchema, data.config, readOnly);
+            new VtsSchemaForm2({
+                schema: info?.configSchema,
+                value: data.config,
+                readOnly: readOnly,
+                texts: {noSchema: 'This entry type has no config form, edit the config as JSON.', noFields: 'This entry type has no parameters.'}
+            });
         paramTab.body.append(configForm.getElement());
 
         // general / settings -------------------------------------------------------------------------------------

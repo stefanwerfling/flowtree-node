@@ -75,4 +75,3 @@
 .ft-palette-item:hover { background: var(--bs-tertiary-bg); }
 
 .ft-issues { margin-top: 0.5rem; max-height: 200px; overflow-y: auto; }
-.ft-config-nested { border-left: 3px solid var(--bs-border-color); padding-left: 0.75rem; }

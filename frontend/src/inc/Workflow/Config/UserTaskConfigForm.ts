@@ -1,8 +1,7 @@
-import {type FormFieldSpec2, FormRenderer2, ModalDialog2, ModalDialogType2, Switch2} from 'bambooo';
+import {type FormDesignerProblem2, FormDesigner2, type FormFieldSpec2, FormRenderer2, SchemaFieldJson2, Switch2} from 'bambooo';
 import {Role} from 'flowtree-node-schemas';
 import {Html} from '../../Utils/Html';
 import {JsonText} from '../../Utils/JsonText';
-import {ConfigFieldJson} from './ConfigFieldJson';
 
 /**
  * Row of a list editor: the inputs and the original object (keys the editor does not show are kept).
@@ -14,7 +13,7 @@ type ListRow = {
 
 /**
  * Config form of the entry `UserTask`: title, description, priority, assignees, due, outcomes and a simple field
- * list (with preview). Keys it does not know are kept; "Edit as JSON" shows the whole config.
+ * designer (bambooo FormDesigner with preview). Keys it does not know are kept; "Edit as JSON" shows the whole config.
  */
 export class UserTaskConfigForm {
 
@@ -24,9 +23,9 @@ export class UserTaskConfigForm {
     public static readonly TYPE = 'UserTask';
 
     /**
-     * Field types of the simple field list.
+     * Field types offered in the designer (file fields follow with a file storage).
      */
-    public static readonly FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'date', 'datetime', 'select', 'multiselect', 'user', 'info'];
+    public static readonly FIELD_TYPES: FormFieldSpec2['type'][] = ['text', 'textarea', 'number', 'boolean', 'date', 'datetime', 'select', 'multiselect', 'user', 'info'];
 
     /**
      * Outcome styles.
@@ -59,7 +58,7 @@ export class UserTaskConfigForm {
      * JSON field while "Edit as JSON" is on.
      * @protected
      */
-    protected _json: ConfigFieldJson | null = null;
+    protected _json: SchemaFieldJson2 | null = null;
 
     /**
      * Reads the form.
@@ -97,7 +96,7 @@ export class UserTaskConfigForm {
 
             if (raw) {
                 this._container.empty();
-                this._json = new ConfigFieldJson('config', false, value, this._readOnly, 20);
+                this._json = new SchemaFieldJson2('config', false, value, this._readOnly, 20);
                 this._container.append(this._json.getElement());
             } else {
                 this._json = null;
@@ -254,43 +253,16 @@ export class UserTaskConfigForm {
         // form fields ----------------------------------------------------------------------------------------------
         const form = obj(config.form);
 
-        UserTaskConfigForm._section(box, 'Form fields', 'Options of select fields: value=Label, separated by ";". More settings via "Edit as JSON".');
+        UserTaskConfigForm._section(box, 'Form fields', 'The values are stored as params[resultKey].values; select a field to edit it.');
 
-        const fields = this._listEditor(box, list(form.fields).map(obj), ['Key', 'Type', 'Label', 'Required', 'Options', ''], (item: Record<string, unknown>): ListRow => {
-            const key = UserTaskConfigForm._input(str(item.key), ro, 'comment');
-            const type = UserTaskConfigForm._select(UserTaskConfigForm.FIELD_TYPES, str(item.type) === '' ? 'text' : str(item.type), ro);
-            const label = UserTaskConfigForm._input(str(item.label), ro, 'Comment');
-            const required = jQuery('<input type="checkbox" class="form-check-input"/>').prop('checked', item.required === true).prop('disabled', ro);
-            const options = UserTaskConfigForm._input(UserTaskConfigForm.optionsText(item.options), ro, 'a=A; b=B');
-            const showOptions = (): void => {
-                options.toggleClass('d-none', !['select', 'multiselect'].includes(`${type.val()}`));
-            };
-
-            type.on('change', showOptions);
-            showOptions();
-
-            return {
-                element: UserTaskConfigForm._cells([key, type, label, jQuery('<div class="form-check form-switch"/>').append(required), options]),
-                read: (): Record<string, unknown> => {
-                    const value: Record<string, unknown> = {...item, key: `${key.val()}`.trim(), type: `${type.val()}`, label: `${label.val()}`.trim()};
-
-                    UserTaskConfigForm._setOrDelete(value, 'required', required.prop('checked') === true ? true : undefined);
-                    UserTaskConfigForm._setOrDelete(value, 'options', ['select', 'multiselect'].includes(`${type.val()}`) ? UserTaskConfigForm.parseOptions(`${options.val()}`) : undefined);
-
-                    return value;
-                }
-            };
-        }, (): Record<string, unknown> => ({key: '', type: 'text', label: ''}));
-
-        const preview = jQuery('<button type="button" class="btn btn-sm btn-outline-secondary mb-3"/>').append(Html.icon('fa-eye'), ' Preview form').appendTo(box);
-
-        preview.on('click', (): void => {
-            try {
-                UserTaskConfigForm.preview(this.getValue());
-            } catch (e) {
-                window.alert(e instanceof Error ? e.message : String(e));
-            }
+        const designer = new FormDesigner2({
+            fields: list(form.fields).map(obj) as FormFieldSpec2[],
+            types: UserTaskConfigForm.FIELD_TYPES,
+            readOnly: ro
         });
+
+        designer.getElement().addClass('mb-3');
+        designer.appendTo(box);
 
         // read -----------------------------------------------------------------------------------------------------
         const known = ['title', 'description', 'priority', 'resultKey', 'claim', 'assignees', 'due', 'outcomes', 'form'];
@@ -360,25 +332,11 @@ export class UserTaskConfigForm {
             UserTaskConfigForm._setOrDelete(result, 'outcomes', outcomeList.length === 0 ? undefined : outcomeList);
 
             // form
-            const fieldList = fields();
-            const keys = new Set<string>();
+            const fieldList = designer.getFields();
+            const problem: FormDesignerProblem2 | undefined = designer.validate()[0];
 
-            for (const field of fieldList) {
-                const k = `${field.key}`;
-
-                if (k === '') {
-                    throw new Error('Form fields: every field needs a key.');
-                }
-
-                if (keys.has(k)) {
-                    throw new Error(`Form fields: the key "${k}" is used twice.`);
-                }
-
-                if (field.label === '') {
-                    field.label = k;
-                }
-
-                keys.add(k);
+            if (problem !== undefined) {
+                throw new Error(`Form fields: ${problem.key === '' ? `#${problem.index + 1}` : problem.key}: ${problem.message}.`);
             }
 
             UserTaskConfigForm._setOrDelete(result, 'form', fieldList.length === 0 ? undefined : {...form, fields: fieldList});
@@ -451,80 +409,6 @@ export class UserTaskConfigForm {
         }
 
         return (): Record<string, unknown>[] => rows.map((r: ListRow): Record<string, unknown> => r.read());
-    }
-
-    /**
-     * Show the form of a config in a dialog (templates are not rendered).
-     * @param {Record<string, unknown>} config
-     */
-    public static preview(config: Record<string, unknown>): void {
-        const modal = new ModalDialog2({title: Html.text(`Preview: ${typeof config.title === 'string' ? config.title : ''}`), modalType: ModalDialogType2.large});
-        const body = modal.getBody();
-
-        if (typeof config.description === 'string' && config.description !== '') {
-            body.append(jQuery('<p style="white-space: pre-line"/>').text(config.description));
-        }
-
-        const form = JsonText.isObject(config.form) && Array.isArray(config.form.fields) ? config.form.fields as FormFieldSpec2[] : [];
-
-        if (form.length > 0) {
-            new FormRenderer2({fields: form}).appendTo(body);
-        } else {
-            body.append(Html.muted('No form fields.'));
-        }
-
-        const outcomes = Array.isArray(config.outcomes) && config.outcomes.length > 0 ? config.outcomes as {label?: string; style?: string;}[] : [{label: 'Done', style: 'primary'}];
-        const footer = jQuery('<div class="d-flex gap-2 ms-auto"/>').appendTo(modal.getFooter());
-
-        for (const outcome of outcomes) {
-            jQuery('<button type="button" class="btn" disabled/>').addClass(`btn-${outcome.style ?? 'primary'}`).text(outcome.label ?? '').appendTo(footer);
-        }
-
-        modal.setOnHidden(async(): Promise<void> => {
-            modal.destroy();
-        });
-        modal.show();
-    }
-
-    /**
-     * Options as "value=Label; …".
-     * @param {unknown} options
-     * @returns {string}
-     */
-    public static optionsText(options: unknown): string {
-        if (!Array.isArray(options)) {
-            return '';
-        }
-
-        return options.map((o: unknown): string => {
-            const opt = JsonText.isObject(o) ? o : {};
-            const value = `${opt.value ?? ''}`;
-            const label = `${opt.label ?? ''}`;
-
-            return label === '' || label === value ? value : `${value}=${label}`;
-        }).join('; ');
-    }
-
-    /**
-     * Parse "value=Label; …".
-     * @param {string} text
-     * @returns {{value: string; label: string;}[]|undefined}
-     */
-    public static parseOptions(text: string): {value: string; label: string;}[] | undefined {
-        const result = text.split(';').map((part: string): string => part.trim()).filter((part: string): boolean => part !== '').map((part: string): {value: string; label: string;} => {
-            const i = part.indexOf('=');
-
-            if (i < 0) {
-                return {value: part, label: part};
-            }
-
-            const value = part.slice(0, i).trim();
-            const label = part.slice(i + 1).trim();
-
-            return {value: value, label: label === '' ? value : label};
-        });
-
-        return result.length === 0 ? undefined : result;
     }
 
     /**
