@@ -1,6 +1,7 @@
 import {RouteError} from '@stefanwerfling/figtree';
 import {EngineException, ModelException, StoreException} from '@stefanwerfling/flowtree';
 import {type SessionData, StatusCodes} from 'figtree-schemas';
+import {TaskServiceError} from '../Services/TaskServiceError.js';
 
 /**
  * Turn service errors into RouteErrors (status code + message).
@@ -14,6 +15,15 @@ export const routeFail = (e: unknown): never => {
     }
 
     const message = e instanceof Error ? e.message : String(e);
+
+    if (e instanceof TaskServiceError) {
+        const status: Record<string, StatusCodes> = {
+            [TaskServiceError.NOT_FOUND]: StatusCodes.NOT_FOUND,
+            [TaskServiceError.FORBIDDEN]: StatusCodes.FORBIDDEN
+        };
+
+        throw new RouteError(status[e.kind] ?? StatusCodes.CONFLICT, message);
+    }
 
     if (e instanceof EngineException && (e.getCode() === EngineException.UNKNOWN_PROCESS || e.getCode() === EngineException.UNKNOWN_WORKFLOW)) {
         throw new RouteError(StatusCodes.NOT_FOUND, message);

@@ -24,6 +24,15 @@ export type LeaseProvider = (processId: string, ttlMs: number) => Promise<Lease 
 export type ProcessChangeListener = (state: ProcessState, deleted: boolean) => void;
 
 /**
+ * Extra index kept in the transaction of save() / delete() (e.g. the task index). save() may return a callback that
+ * runs after the commit (events).
+ */
+export type ProcessStoreHook = {
+    saved(manager: EntityManager, state: ProcessState, now: number): Promise<(() => void) | void>;
+    deleted(manager: EntityManager, processIds: string[]): Promise<void>;
+};
+
+/**
  * Process row for the list API (without parsing the state).
  */
 export type ProcessRow = {
@@ -49,6 +58,8 @@ export class MariaDbProcessStore implements ProcessStore {
 
     protected _listeners: ProcessChangeListener[] = [];
 
+    protected _hooks: ProcessStoreHook[] = [];
+
     protected _pageSize: number;
 
     /**
@@ -69,11 +80,20 @@ export class MariaDbProcessStore implements ProcessStore {
         this._listeners.push(listener);
     }
 
+    /**
+     * Add an index kept in the same transaction.
+     * @param {ProcessStoreHook} hook
+     */
+    public addHook(hook: ProcessStoreHook): void {
+        this._hooks.push(hook);
+    }
+
     public async save(state: ProcessState): Promise<void> {
         const source = await DBHelper.getDataSource();
         const revision = state.revision + 1;
         const now = Date.now();
         const json = JSON.stringify({...state, revision: revision});
+        const after: (() => void)[] = [];
 
         await source.transaction(async(manager: EntityManager): Promise<void> => {
             const values = {
@@ -122,7 +142,20 @@ export class MariaDbProcessStore implements ProcessStore {
                     reason: t.stop?.reason ?? null
                 })));
             }
+
+            for (const hook of this._hooks) {
+                // eslint-disable-next-line no-await-in-loop -- hooks share the transaction, one after the other
+                const done = await hook.saved(manager, state, now);
+
+                if (typeof done === 'function') {
+                    after.push(done);
+                }
+            }
         });
+
+        for (const done of after) {
+            done();
+        }
 
         // eslint-disable-next-line require-atomic-updates -- the caller owns the state under its lease; revision is the stored one
         state.revision = revision;
@@ -155,6 +188,11 @@ export class MariaDbProcessStore implements ProcessStore {
             if (ids.length > 0) {
                 await manager.createQueryBuilder().delete().from(ProcessTokenEntity).where('process_id IN (:...ids)', {ids: ids}).execute();
                 await manager.createQueryBuilder().delete().from(ProcessEntity).where('id IN (:...ids)', {ids: ids}).execute();
+
+                for (const hook of this._hooks) {
+                    // eslint-disable-next-line no-await-in-loop -- hooks share the transaction, one after the other
+                    await hook.deleted(manager, ids);
+                }
             }
         });
 

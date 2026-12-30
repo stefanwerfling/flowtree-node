@@ -4,7 +4,11 @@ import {PeerEntity} from './Entities/PeerEntity.js';
 import {PluginEntity} from './Entities/PluginEntity.js';
 import {ProcessEntity} from './Entities/ProcessEntity.js';
 import {ProcessTokenEntity} from './Entities/ProcessTokenEntity.js';
+import {TaskCandidateEntity} from './Entities/TaskCandidateEntity.js';
+import {TaskEntity} from './Entities/TaskEntity.js';
 import {UserEntity} from './Entities/UserEntity.js';
+import {UserGroupEntity} from './Entities/UserGroupEntity.js';
+import {UserGroupMemberEntity} from './Entities/UserGroupMemberEntity.js';
 import {WorkflowDefinitionEntity} from './Entities/WorkflowDefinitionEntity.js';
 import {
     AlterTablePluginIsolated1767000000008,
@@ -13,7 +17,9 @@ import {
     CreateTablePlugin1767000000007,
     CreateTableProcess1767000000003,
     CreateTableProcessToken1767000000004,
+    CreateTableTask1767000000010,
     CreateTableUser1767000000001,
+    CreateTableUserGroup1767000000009,
     CreateTableWorkflowDefinition1767000000002
 } from './Migrations/index.js';
 
@@ -29,7 +35,8 @@ type EntityClass = new (...args: any[]) => any;
 export class FlowtreeNodeDBLoader extends DBLoader {
 
     public static override async loadEntities(): Promise<EntityClass[]> {
-        return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity, PeerEntity, PluginEntity];
+        return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity, PeerEntity, PluginEntity,
+            UserGroupEntity, UserGroupMemberEntity, TaskEntity, TaskCandidateEntity];
     }
 
     public static override loadMigrations(): EntityClass[] {
@@ -42,7 +49,9 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTableCredential1767000000005,
             CreateTablePeer1767000000006,
             CreateTablePlugin1767000000007,
-            AlterTablePluginIsolated1767000000008
+            AlterTablePluginIsolated1767000000008,
+            CreateTableUserGroup1767000000009,
+            CreateTableTask1767000000010
         ];
     }
 

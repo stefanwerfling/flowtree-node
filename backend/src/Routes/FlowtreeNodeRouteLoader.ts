@@ -1,11 +1,13 @@
 import {HttpRouteLoader, type IDefaultRoute} from '@stefanwerfling/figtree';
 import {CredentialRoute} from './CredentialRoute.js';
 import {FederationRoute} from './FederationRoute.js';
+import {GroupRoute} from './GroupRoute.js';
 import {LoginRoute} from './LoginRoute.js';
 import {NodeRoute} from './NodeRoute.js';
 import {PeerRoute} from './PeerRoute.js';
 import {PluginRoute} from './PluginRoute.js';
 import {ProcessRoute} from './ProcessRoute.js';
+import {TaskRoute} from './TaskRoute.js';
 import {UserRoute} from './UserRoute.js';
 import {WorkflowRoute} from './WorkflowRoute.js';
 
@@ -18,8 +20,10 @@ export class FlowtreeNodeRouteLoader extends HttpRouteLoader {
         return [
             new LoginRoute(),
             new UserRoute(),
+            new GroupRoute(),
             new WorkflowRoute(),
             new ProcessRoute(),
+            new TaskRoute(),
             new CredentialRoute(),
             new NodeRoute(),
             new PeerRoute(),

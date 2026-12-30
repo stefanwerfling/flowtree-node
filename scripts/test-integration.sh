@@ -35,7 +35,7 @@ done
 
 FLOWTREE_TEST_MARIADB_URL="mysql://root:flowtree@127.0.0.1:${DB_PORT}/flowtree_test" \
 FLOWTREE_TEST_REDIS_URL="redis://127.0.0.1:${REDIS_PORT}/15" \
-    npx vitest run tests/integration "$@"
+    npx vitest run tests/integration --no-file-parallelism "$@"
 STATUS=$?
 
 [ "$STARTED_DB" -eq 1 ] && docker stop "$DB_NAME" >/dev/null

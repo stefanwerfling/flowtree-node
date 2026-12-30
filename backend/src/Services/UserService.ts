@@ -3,6 +3,7 @@ import {DBHelper, Logger} from '@stefanwerfling/figtree';
 import {Role, ROLE_RIGHTS, type SessionUser, type UserEntry, type UserSaveRequest} from 'flowtree-node-schemas';
 import {PasswordHash} from '../Auth/PasswordHash.js';
 import {UserEntity} from '../Db/Entities/UserEntity.js';
+import {GroupService} from './GroupService.js';
 
 /**
  * Minimum password length.
@@ -172,6 +173,7 @@ export class UserService {
         }
 
         await (await DBHelper.getRepository(UserEntity)).delete({id: id});
+        await GroupService.removeUser(id);
     }
 
     /**

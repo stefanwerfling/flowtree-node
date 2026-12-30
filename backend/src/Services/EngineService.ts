@@ -21,6 +21,7 @@ import {NODE_VERSION} from '../Version.js';
 import {MariaDbProcessStore} from '../Engine/MariaDbProcessStore.js';
 import {RedisExecutionQueue} from '../Engine/RedisExecutionQueue.js';
 import {RedisLease} from '../Engine/RedisLease.js';
+import {TaskIndex} from '../Engine/TaskIndex.js';
 import {VaultCredentialProvider} from '../Engine/VaultCredentialProvider.js';
 import {VaultCrypto} from '../Engine/VaultCrypto.js';
 import {EntryPluginService} from './EntryPluginService.js';
@@ -124,6 +125,11 @@ export class EngineService extends ServiceAbstract {
         this._nodeId = options.node_id ?? hostname();
         this._store = new MariaDbProcessStore(async(id: string, ttlMs: number) => RedisLease.acquire(client, `${namespace}:lease`, id, ttlMs));
         this._store.onChange((state, deleted) => EventHub.process(state, deleted));
+        this._store.addHook(new TaskIndex((changes) => {
+            for (const c of changes) {
+                EventHub.task(c.id, c.process, c.workflow, c.change);
+            }
+        }));
         this._queue = new RedisExecutionQueue(new RedisClusterQueue(client, options.queue ?? 'processes', {namespace: namespace}));
         this._vault = new VaultCredentialProvider(VaultCrypto.fromSecret(options.vault_key ?? ''), (ref, scope, granted, reason) => {
             Logger.getLogger().info(`vault: ${granted ? 'granted' : 'denied'} ${ref.id} (${ref.type}) for ${scope.workflow}/${scope.entry} process ${scope.process}${reason === undefined ? '' : `: ${reason}`}`);

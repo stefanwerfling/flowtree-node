@@ -5,7 +5,11 @@ import {describe, expect, it} from 'vitest';
 import type {WebSocket} from 'ws';
 import {EventsEndpoint} from '../../src/Ws/EventsEndpoint.js';
 
-const ctx = (): WebSocketContext<SessionData> => ({ws: {} as WebSocket, path: '/ws/v1/events'} as WebSocketContext<SessionData>);
+const ctx = (role: string = 'admin'): WebSocketContext<SessionData> => ({
+    ws: {} as WebSocket,
+    path: '/ws/v1/events',
+    session: {user: {isLogin: true, userid: 'u1', role: role}}
+} as unknown as WebSocketContext<SessionData>);
 
 const processEvent = (id: string, workflow: string, parentId: string | null = null): NodeEvent => ({
     type: 'process',
@@ -42,5 +46,21 @@ describe('EventsEndpoint', () => {
 
         await endpoint.onMessage(byProcess, {});
         expect(endpoint.acceptsBroadcast(byProcess, processEvent('p2', 'b'))).toBe(true);
+    });
+
+    it('sends task events to every role, process and workflow events only with process_read', async() => {
+        const endpoint = new EventsEndpoint();
+        const user = ctx('user');
+        const viewer = ctx('viewer');
+        const task: NodeEvent = {type: 'task', id: 't1', process: 'p1', workflow: 'a', change: 'created' as never};
+
+        expect(endpoint.acceptsBroadcast(user, task)).toBe(true);
+        expect(endpoint.acceptsBroadcast(user, processEvent('p1', 'a'))).toBe(false);
+        expect(endpoint.acceptsBroadcast(user, {type: 'workflow', id: 'a', version: 2})).toBe(false);
+        expect(endpoint.acceptsBroadcast(viewer, processEvent('p1', 'a'))).toBe(true);
+        expect(endpoint.acceptsBroadcast({...ctx(), session: undefined} as WebSocketContext<SessionData>, task)).toBe(false);
+
+        await endpoint.onMessage(viewer, {process: 'p2'});
+        expect(endpoint.acceptsBroadcast(viewer, task)).toBe(false);
     });
 });

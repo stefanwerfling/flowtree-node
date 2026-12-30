@@ -27,7 +27,28 @@ export const SchemaWorkflowEvent = Vts.object({
 
 export type WorkflowEvent = ExtractSchemaResultType<typeof SchemaWorkflowEvent>;
 
-export const SchemaNodeEvent = Vts.or([SchemaProcessEvent, SchemaWorkflowEvent], {description: 'Event of the node'});
+/**
+ * What happened to a task.
+ */
+export enum TaskChange {
+    created = 'created',
+    updated = 'updated',
+    done = 'done',
+    cancelled = 'cancelled',
+    expired = 'expired'
+}
+
+export const SchemaTaskEvent = Vts.object({
+    type: Vts.equal('task' as const, {description: 'Event type'}),
+    id: Vts.string({description: 'Task id'}),
+    process: Vts.string({description: 'Process id'}),
+    workflow: Vts.string({description: 'Workflow id'}),
+    change: Vts.enum(TaskChange, {description: 'Change'})
+}, {description: 'A task was created / changed / finished (no title or candidates: clients reload their lists)'});
+
+export type TaskEvent = ExtractSchemaResultType<typeof SchemaTaskEvent>;
+
+export const SchemaNodeEvent = Vts.or([SchemaProcessEvent, SchemaWorkflowEvent, SchemaTaskEvent], {description: 'Event of the node'});
 
 export type NodeEvent = ExtractSchemaResultType<typeof SchemaNodeEvent>;
 

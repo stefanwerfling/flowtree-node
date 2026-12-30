@@ -55,7 +55,12 @@ same MariaDB + Redis form one node. Federation of independent nodes (API keys) c
 - Passwords: scrypt (N=16384, r=8, p=1), login brute-force protection, last active admin can not be removed.
 - Vault: AES-256-GCM per value (`v1:iv:tag:ciphertext`, credential id as AAD); values are write-only in the API
   and decrypted only in the step that uses them. Changing `vault_key` makes stored values unreadable.
-- Roles (`schemas/src/ACL/Rights.ts`): admin, editor (workflows), operator (processes), viewer (read).
+- Roles (`schemas/src/ACL/Rights.ts`): admin, editor (workflows), operator (processes, all tasks), viewer (read),
+  user (participant: own tasks only). Groups (`group/*`, user_admin) are used as task assignees.
+- User tasks (`UserTask` entry): the `task` table is an index kept in the transaction of every process save; task
+  views show only the task as rendered by the entry, never process params. A submission takes the user from the
+  session, is checked against the stored task (candidate / claimer, outcome, form) and again by the entry when the
+  process continues. WebSocket `task` events carry no titles or names.
 
 ## Tests
 

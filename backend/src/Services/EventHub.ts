@@ -1,6 +1,6 @@
 import {ClusterEvents} from '@stefanwerfling/figtree';
 import type {ProcessState} from '@stefanwerfling/flowtree';
-import type {NodeEvent, ProcessEvent} from 'flowtree-node-schemas';
+import type {NodeEvent, ProcessEvent, TaskChange} from 'flowtree-node-schemas';
 
 /**
  * Cluster channels of flowtree-node (ClusterEvents: local without cluster, Pub/Sub on the cluster store).
@@ -47,6 +47,19 @@ export class EventHub {
      */
     public static workflow(id: string, version: number): void {
         const event: NodeEvent = {type: 'workflow', id: id, version: version};
+
+        ClusterEvents.emitSafe(EventHub.CHANNEL_NODE, event);
+    }
+
+    /**
+     * Emit a task change (no title, no candidates: clients reload what they see).
+     * @param {string} id
+     * @param {string} process
+     * @param {string} workflow
+     * @param {TaskChange} change
+     */
+    public static task(id: string, process: string, workflow: string, change: TaskChange): void {
+        const event: NodeEvent = {type: 'task', id: id, process: process, workflow: workflow, change: change};
 
         ClusterEvents.emitSafe(EventHub.CHANNEL_NODE, event);
     }
