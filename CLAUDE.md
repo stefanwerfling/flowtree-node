@@ -16,7 +16,7 @@ Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI o
 `RedisLease`, `RedisExecutionQueue`, `VaultCrypto`, `VaultCredentialProvider`), `Services/` (`EngineService` owns the
 ProcessEngine, `TickJob`, `EventHub` + `EventBridgeService` = ClusterEvents → WebSocket, `UserService`,
 `WorkflowService`, `CredentialService`), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Plugins/` + `Services/EntryPluginService` (step 8: entry plugins via figtree `PluginManager`, key `flowtree`,
-disabled until enabled in table `plugin`, applied on restart, collisions fail the plugin), `Routes/` (figtree
+disabled until enabled in table `plugin`, applied on restart, collisions fail the plugin; optional per plugin `isolated` = run() in an own flowtree `EntryPluginWorkers` pool, heap limit `plugins.worker_heap_mb`), `Routes/` (figtree
 `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
 (`/ws/v1/events`), `Application/` (app wiring, first-admin hook).
 

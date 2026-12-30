@@ -9,7 +9,7 @@ import {
     SchemaPluginSaveRequest
 } from 'flowtree-node-schemas';
 import type {PluginRecord} from '../Plugins/EntryPluginHost.js';
-import {EntryPluginService} from '../Services/EntryPluginService.js';
+import {EntryPluginService, type PluginDecision} from '../Services/EntryPluginService.js';
 import {need, routeRun} from './RouteHelper.js';
 
 /**
@@ -22,7 +22,7 @@ export class PluginRoute extends DefaultRoute {
     public getExpressRouter(): Router {
         this._get(this._getUrl('v1', PluginRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(): Promise<PluginListResponse> => {
             const service = EntryPluginService.getInstance();
-            const decisions = await service?.decisions() ?? new Map<string, boolean>();
+            const decisions = await service?.decisions() ?? new Map<string, PluginDecision>();
 
             return {
                 statusCode: StatusCodes.OK,
@@ -34,7 +34,9 @@ export class PluginRoute extends DefaultRoute {
                     url: r.manifest.url,
                     path: r.path,
                     enabled: r.enabled,
-                    enabledNext: decisions.get(r.manifest.name) ?? r.enabled,
+                    enabledNext: decisions.get(r.manifest.name)?.enabled ?? r.enabled,
+                    isolated: r.isolated,
+                    isolatedNext: decisions.get(r.manifest.name)?.isolated ?? r.isolated,
                     state: r.state,
                     error: r.error,
                     entries: r.entries
@@ -55,7 +57,7 @@ export class PluginRoute extends DefaultRoute {
                 throw new Error('plugins are not available on this node');
             }
 
-            await service.setEnabled(body.name, body.enabled);
+            await service.setEnabled(body.name, body.enabled, body.isolated);
 
             return {statusCode: StatusCodes.OK, msg: 'applies on the next start of the node'};
         }), {

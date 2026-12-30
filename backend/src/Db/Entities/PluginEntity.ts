@@ -13,6 +13,9 @@ export class PluginEntity extends BaseEntity {
     @Column({type: 'tinyint', transformer: BoolTransformer})
     public enabled!: boolean;
 
+    @Column({type: 'tinyint', transformer: BoolTransformer, default: 0})
+    public isolated!: boolean;
+
     @Column({type: 'bigint', transformer: NumberTransformer})
     public updated!: number;
 

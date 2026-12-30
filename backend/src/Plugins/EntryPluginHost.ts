@@ -6,6 +6,7 @@ import {
     isEntryPlugin,
     Logger
 } from '@stefanwerfling/flowtree';
+import type {EntryPluginWorkers} from '@stefanwerfling/flowtree/node';
 import {PluginStateName as PluginState} from 'flowtree-node-schemas';
 
 /**
@@ -23,6 +24,7 @@ export type PluginRecord = {
     manifest: EntryPluginManifest;
     path: string;
     enabled: boolean;
+    isolated: boolean;
     state: PluginState;
     error: string | null;
 
@@ -51,6 +53,11 @@ export type EntryPluginHostOptions = {
      * Admin decision: plugin may be loaded.
      */
     enabled: (name: string) => boolean;
+
+    /**
+     * Workers of an isolated plugin (run() of its entries in worker threads), null: in the node thread.
+     */
+    isolate?: (plugin: FoundPlugin) => PluginWorkers | null;
     logger?: Logger;
 };
 
@@ -59,6 +66,11 @@ export type EntryPluginHostOptions = {
  * @param {unknown} e
  * @returns {string}
  */
+/**
+ * What the host needs of EntryPluginWorkers.
+ */
+export type PluginWorkers = Pick<EntryPluginWorkers, 'start' | 'wrap' | 'close' | 'running'>;
+
 const message = (e: unknown): string => e instanceof Error ? e.message : String(e);
 
 /**
@@ -78,6 +90,8 @@ export class EntryPluginHost {
     protected _plugins: Map<string, EntryPlugin> = new Map<string, EntryPlugin>();
 
     protected _owners: Map<string, string> = new Map<string, string>();
+
+    protected _workers: Map<string, PluginWorkers> = new Map<string, PluginWorkers>();
 
     /**
      * Constructor.
@@ -103,7 +117,7 @@ export class EntryPluginHost {
             }
 
             const enabled = this._options.enabled(name);
-            const record: PluginRecord = {manifest: plugin.definition, path: plugin.path, enabled: enabled, state: PluginState.disabled, error: null, entries: []};
+            const record: PluginRecord = {manifest: plugin.definition, path: plugin.path, enabled: enabled, isolated: false, state: PluginState.disabled, error: null, entries: []};
 
             this._records.set(name, record);
 
@@ -120,8 +134,25 @@ export class EntryPluginHost {
                 }
 
                 this._plugins.set(name, instance);
+
+                const workers = this._options.isolate?.(plugin) ?? null;
+
+                if (workers !== null) {
+                    try {
+                        // eslint-disable-next-line no-await-in-loop -- the workers load the plugin again
+                        await workers.start();
+                    } catch (e) {
+                        // eslint-disable-next-line no-await-in-loop -- cleanup of the failed start
+                        await workers.close().catch((): undefined => undefined);
+                        throw new Error(`workers: ${message(e)}`, {cause: e});
+                    }
+
+                    this._workers.set(name, workers);
+                    record.isolated = true;
+                }
+
                 record.state = PluginState.loaded;
-                this._logger.info(`plugin ${name} ${plugin.definition.version} loaded`);
+                this._logger.info(`plugin ${name} ${plugin.definition.version} loaded${record.isolated ? ' (isolated)' : ''}`);
             } catch (e) {
                 this._fail(record, `load: ${message(e)}`);
             }
@@ -152,8 +183,10 @@ export class EntryPluginHost {
                     throw new Error(`entry types already registered: ${taken.map((h: AnyEntryHandler): string => `${h.type} v${h.version}${this._owners.has(h.type) ? ` (plugin ${this._owners.get(h.type) ?? ''})` : ''}`).join(', ')}`);
                 }
 
+                const workers = this._workers.get(name);
+
                 for (const handler of handlers) {
-                    registry.register(handler);
+                    registry.register(workers === undefined ? handler : workers.wrap(handler));
                     this._owners.set(handler.type, name);
                 }
 
@@ -195,6 +228,26 @@ export class EntryPluginHost {
         }
 
         this._plugins.clear();
+
+        for (const [name, workers] of this._workers) {
+            try {
+                // eslint-disable-next-line no-await-in-loop -- in load order
+                await workers.close();
+            } catch (e) {
+                this._logger.warning(`plugin ${name}: closing the workers failed: ${message(e)}`);
+            }
+        }
+
+        this._workers.clear();
+    }
+
+    /**
+     * Steps running in the workers of an isolated plugin.
+     * @param {string} name
+     * @returns {number}
+     */
+    public running(name: string): number {
+        return this._workers.get(name)?.running() ?? 0;
     }
 
     /**
@@ -206,7 +259,10 @@ export class EntryPluginHost {
         record.state = PluginState.failed;
         record.error = error;
         record.entries = [];
+        record.isolated = false;
         this._plugins.delete(record.manifest.name);
+        this._workers.get(record.manifest.name)?.close().catch((): undefined => undefined);
+        this._workers.delete(record.manifest.name);
         this._logger.severe(`plugin ${record.manifest.name}: ${error}`);
     }
 

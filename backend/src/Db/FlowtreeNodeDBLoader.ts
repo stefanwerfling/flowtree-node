@@ -7,6 +7,7 @@ import {ProcessTokenEntity} from './Entities/ProcessTokenEntity.js';
 import {UserEntity} from './Entities/UserEntity.js';
 import {WorkflowDefinitionEntity} from './Entities/WorkflowDefinitionEntity.js';
 import {
+    AlterTablePluginIsolated1767000000008,
     CreateTableCredential1767000000005,
     CreateTablePeer1767000000006,
     CreateTablePlugin1767000000007,
@@ -40,7 +41,8 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTableProcessToken1767000000004,
             CreateTableCredential1767000000005,
             CreateTablePeer1767000000006,
-            CreateTablePlugin1767000000007
+            CreateTablePlugin1767000000007,
+            AlterTablePluginIsolated1767000000008
         ];
     }
 

@@ -16,6 +16,8 @@ export const SchemaPluginEntry = Vts.object({
     path: Vts.string({description: 'Directory of the package'}),
     enabled: Vts.boolean({description: 'Enabled for this start'}),
     enabledNext: Vts.boolean({description: 'Enabled after the next start (admin decision)'}),
+    isolated: Vts.boolean({description: 'Steps run in own worker threads for this start'}),
+    isolatedNext: Vts.boolean({description: 'Isolated after the next start (admin decision)'}),
     state: Vts.enum(PluginStateName, {description: 'disabled, loaded or failed'}),
     error: Vts.or([Vts.string(), Vts.null()], {description: 'Load / register error'}),
     entries: Vts.array(Vts.object({
@@ -34,7 +36,8 @@ export type PluginListResponse = ExtractSchemaResultType<typeof SchemaPluginList
 
 export const SchemaPluginSaveRequest = Vts.object({
     name: Vts.string({description: 'Package name'}),
-    enabled: Vts.boolean({description: 'Enable after the next start'})
+    enabled: Vts.boolean({description: 'Enable after the next start'}),
+    isolated: Vts.optional(Vts.boolean({description: 'Run its steps in own worker threads after the next start, unchanged when missing'}))
 }, {description: 'Enable or disable a plugin (applies on the next start of the node)'});
 
 export type PluginSaveRequest = ExtractSchemaResultType<typeof SchemaPluginSaveRequest>;

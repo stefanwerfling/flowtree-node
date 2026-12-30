@@ -19,7 +19,10 @@ export type FederationConfigOptions = ExtractSchemaResultType<typeof SchemaFeder
 export const SchemaPluginOptions = Vts.object({
     paths: Vts.optional(Vts.array(Vts.string(), {description: 'Directories whose node_modules are scanned, default the backend and the project root'})),
     enabled: Vts.optional(Vts.array(Vts.string(), {description: 'Plugins enabled without an admin decision (e.g. container images)'})),
-    check_dist_hash: Vts.optional(Vts.boolean({description: 'Load only plugins whose dist matches their distHash, default false'}))
+    check_dist_hash: Vts.optional(Vts.boolean({description: 'Load only plugins whose dist matches their distHash, default false'})),
+    isolated: Vts.optional(Vts.array(Vts.string(), {description: 'Plugins isolated without an admin decision'})),
+    workers: Vts.optional(Vts.number({description: 'Worker threads per isolated plugin and node process, default 1'})),
+    worker_heap_mb: Vts.optional(Vts.number({description: 'Heap limit per worker of an isolated plugin in MB, default 256'}))
 }, {description: 'Entry plugins (packages with a "flowtree" key in package.json)'});
 
 export type PluginConfigOptions = ExtractSchemaResultType<typeof SchemaPluginOptions>;

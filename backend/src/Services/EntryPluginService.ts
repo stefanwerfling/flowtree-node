@@ -1,7 +1,9 @@
+import {existsSync} from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {DBHelper, Logger, PluginManager, ServiceAbstract} from '@stefanwerfling/figtree';
 import type {EntryHandlerRegistry} from '@stefanwerfling/flowtree';
+import {EntryPluginWorkers} from '@stefanwerfling/flowtree/node';
 import {ServiceImportance, ServiceStatus} from 'figtree-schemas';
 import {FlowtreeNodeConfig} from '../Config/FlowtreeNodeConfig.js';
 import {PluginEntity} from '../Db/Entities/PluginEntity.js';
@@ -11,6 +13,11 @@ import {EntryPluginHost, type FoundPlugin, type PluginRecord} from '../Plugins/E
  * Key of the plugin manifest in package.json.
  */
 export const PLUGIN_KEY = 'flowtree';
+
+/**
+ * Admin decision of a plugin (table plugin).
+ */
+export type PluginDecision = {enabled: boolean; isolated: boolean;};
 
 /**
  * Entry plugins of this node: packages with a "flowtree" manifest in the node_modules of the backend and the project
@@ -59,13 +66,9 @@ export class EntryPluginService extends ServiceAbstract {
 
         try {
             const options = FlowtreeNodeConfig.options().plugins ?? {};
-            const decisions = new Map<string, boolean>();
-
-            for (const row of await (await DBHelper.getRepository(PluginEntity)).find()) {
-                decisions.set(row.name, row.enabled);
-            }
-
+            const decisions = await this.decisions();
             const fromConfig = new Set(options.enabled ?? []);
+            const isolatedFromConfig = new Set(options.isolated ?? []);
             const checkDistHash = options.check_dist_hash === true;
             // created after the scan managers: the last constructed PluginManager is figtree's singleton
             let manager: PluginManager | null = null;
@@ -81,7 +84,21 @@ export class EntryPluginService extends ServiceAbstract {
 
                     return manager.getLoadedPlugin(plugin.definition.name);
                 },
-                enabled: (name: string): boolean => decisions.get(name) ?? fromConfig.has(name)
+                enabled: (name: string): boolean => decisions.get(name)?.enabled ?? fromConfig.has(name),
+                isolate: (plugin: FoundPlugin): EntryPluginWorkers | null => {
+                    const name = plugin.definition.name;
+
+                    if (!(decisions.get(name)?.isolated ?? isolatedFromConfig.has(name))) {
+                        return null;
+                    }
+
+                    return new EntryPluginWorkers({
+                        main: EntryPluginService.mainFile(plugin),
+                        info: plugin,
+                        size: options.workers ?? 1,
+                        resourceLimits: {maxOldGenerationSizeMb: options.worker_heap_mb ?? 256}
+                    });
+                }
             });
             await this._host.start();
         } catch (error) {
@@ -131,33 +148,50 @@ export class EntryPluginService extends ServiceAbstract {
      * Store the admin decision (applies on the next start).
      * @param {string} name
      * @param {boolean} enabled
-     * @throws {Error} unknown plugin
+     * @param {boolean} isolated unchanged when undefined
      */
-    public async setEnabled(name: string, enabled: boolean): Promise<void> {
-        if (!this.records().some((r: PluginRecord): boolean => r.manifest.name === name)) {
+    public async setEnabled(name: string, enabled: boolean, isolated?: boolean): Promise<void> {
+        const record = this.records().find((r: PluginRecord): boolean => r.manifest.name === name);
+
+        if (record === undefined) {
             throw new Error(`unknown plugin "${name}"`);
         }
 
-        const row = new PluginEntity();
+        const repository = await DBHelper.getRepository(PluginEntity);
+        const row = await repository.findOne({where: {name: name}}) ?? new PluginEntity();
 
         row.name = name;
         row.enabled = enabled;
+        row.isolated = isolated ?? row.isolated ?? record.isolated;
         row.updated = Date.now();
-        await (await DBHelper.getRepository(PluginEntity)).save(row);
+        await repository.save(row);
     }
 
     /**
-     * Admin decisions.
-     * @returns {Promise<Map<string, boolean>>}
+     * Admin decisions (table plugin).
+     * @returns {Promise<Map<string, PluginDecision>>}
      */
-    public async decisions(): Promise<Map<string, boolean>> {
-        const map = new Map<string, boolean>();
+    public async decisions(): Promise<Map<string, PluginDecision>> {
+        const map = new Map<string, PluginDecision>();
 
         for (const row of await (await DBHelper.getRepository(PluginEntity)).find()) {
-            map.set(row.name, row.enabled);
+            map.set(row.name, {enabled: row.enabled, isolated: row.isolated});
         }
 
         return map;
+    }
+
+    /**
+     * Module file of a plugin as figtree's PluginManager finds it (main_directory first), as file URL.
+     * @param {FoundPlugin} plugin
+     * @returns {string}
+     */
+    public static mainFile(plugin: FoundPlugin): string {
+        const {definition} = plugin;
+        const candidates = [...(definition.main_directory ?? []).map((dir: string): string => path.join(plugin.path, dir, definition.main)), path.join(plugin.path, definition.main)];
+        const file = candidates.find((c: string): boolean => existsSync(c)) ?? candidates[candidates.length - 1];
+
+        return pathToFileURL(file).href;
     }
 
     /**

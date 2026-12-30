@@ -16,12 +16,13 @@ export class Plugin {
     }
 
     /**
-     * Enable / disable for the next start.
+     * Enable / disable and isolate for the next start.
      * @param {string} name
      * @param {boolean} enabled
+     * @param {boolean} isolated unchanged when undefined
      */
-    public static async save(name: string, enabled: boolean): Promise<void> {
-        await ApiCall.post('plugin/save', {name: name, enabled: enabled}, SchemaDefaultReturn);
+    public static async save(name: string, enabled: boolean, isolated?: boolean): Promise<void> {
+        await ApiCall.post('plugin/save', isolated === undefined ? {name: name, enabled: enabled} : {name: name, enabled: enabled, isolated: isolated}, SchemaDefaultReturn);
     }
 
 }

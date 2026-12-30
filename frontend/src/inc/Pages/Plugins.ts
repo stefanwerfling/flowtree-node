@@ -45,7 +45,7 @@ export class Plugins extends BasePage {
         this._card = new Card2({title: 'Entry plugins', bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
 
-        this._table = new SimpleTable(['Plugin', 'Version', 'State', 'Entries', 'Next start', '']);
+        this._table = new SimpleTable(['Plugin', 'Version', 'State', 'Entries', 'Runs in', 'Next start', '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
         await this._reload();
@@ -111,49 +111,110 @@ export class Plugins extends BasePage {
         let action: JQuery | null = null;
 
         if (Session.hasRight(Right.plugin_admin)) {
-            const enable = !plugin.enabledNext;
-            const button = new ButtonDefault2({
-                title: enable ? 'Enable' : 'Disable',
-                icon: enable ? 'fa-solid fa-plug-circle-check' : 'fa-solid fa-plug-circle-xmark',
-                btnClass: enable ? ButtonClass2.success : ButtonClass2.default
-            });
-
-            button.setOnClickFn((): void => {
-                const text = enable ?
-                    `Enable ${plugin.name}? Its code runs inside this node with the rights of the server (also credentials of its entries). Applies on the next start.` :
-                    `Disable ${plugin.name}? Processes using its entries stop with "node-missing" after the next start unless a peer runs them.`;
-
-                Confirm.ask(enable ? 'Enable plugin' : 'Disable plugin', text, enable ? 'Enable' : 'Disable', !enable).then(async(ok: boolean): Promise<void> => {
-                    if (!ok) {
-                        return;
-                    }
-
-                    try {
-                        await PluginApi.save(plugin.name, enable);
-                        Toast.success('Saved — restart the node to apply');
-                    } catch (e) {
-                        Toast.error(e);
-                    }
-
-                    await this._reload();
-                });
-            });
-
-            action = button.getElement();
+            action = jQuery('<div class="d-flex flex-column gap-1"/>').append(this._enableButton(plugin), this._isolateButton(plugin));
         }
 
-        const next = plugin.enabledNext === plugin.enabled ?
-            Html.muted(plugin.enabledNext ? 'enabled' : 'disabled') :
-            Html.text(`${plugin.enabledNext ? 'enabled' : 'disabled'} (restart pending)`, 'span', 'text-warning');
+        const mode = (isolated: boolean): string => isolated ? 'worker threads' : 'node thread';
+        const pending = plugin.enabledNext !== plugin.enabled || plugin.isolatedNext !== plugin.isolated;
+        const next = jQuery('<span/>').append(
+            Html.text(plugin.enabledNext ? 'enabled' : 'disabled', 'span', pending ? 'text-warning' : 'text-muted'),
+            jQuery('<br/>'),
+            Html.text(mode(plugin.isolatedNext), 'span', pending ? 'text-warning' : 'text-muted'),
+            pending ? jQuery('<br/>').add(Html.text('restart pending', 'small', 'text-warning')) : ''
+        );
+        let runsIn: JQuery = Html.muted('-');
+
+        if (plugin.state === PluginStateName.loaded) {
+            runsIn = plugin.isolated ?
+                new Badge2({text: 'worker threads', type: BadgeType2.info}).getElement() :
+                new Badge2({text: 'node thread', type: BadgeType2.secondary}).getElement();
+        }
 
         table.addRow([
-            jQuery('<span/>').append(Html.code(plugin.name), jQuery('<br/>'), Html.text(plugin.description, 'small'), jQuery('<br/>'), Html.muted(plugin.author)),
+            jQuery('<div style="max-width: 24rem; white-space: normal"/>').append(Html.code(plugin.name), jQuery('<br/>'), Html.text(plugin.description, 'small'), jQuery('<br/>'), Html.muted(plugin.author)),
             plugin.version,
             this._stateBadge(plugin),
             plugin.entries.length === 0 ? Html.muted('-') : Html.text(plugin.entries.map((e) => `${e.type} v${e.versions.join(', v')}`).join(', ')),
+            runsIn,
             next,
             action
         ]);
+    }
+
+    /**
+     * Save a decision, toast, reload.
+     * @param {PluginEntry} plugin
+     * @param {boolean} enabled
+     * @param {boolean} isolated
+     * @protected
+     */
+    protected async _save(plugin: PluginEntry, enabled: boolean, isolated?: boolean): Promise<void> {
+        try {
+            await PluginApi.save(plugin.name, enabled, isolated);
+            Toast.success('Saved — restart the node to apply');
+        } catch (e) {
+            Toast.error(e);
+        }
+
+        await this._reload();
+    }
+
+    /**
+     * Toggle: steps in worker threads or in the node thread.
+     * @param {PluginEntry} plugin
+     * @returns {JQuery}
+     * @protected
+     */
+    protected _isolateButton(plugin: PluginEntry): JQuery {
+        const isolate = !plugin.isolatedNext;
+        const button = new ButtonDefault2({
+            title: isolate ? 'Isolate' : 'Node thread',
+            icon: isolate ? 'fa-solid fa-shield-halved' : 'fa-solid fa-microchip',
+            btnClass: ButtonClass2.default
+        });
+
+        button.setOnClickFn((): void => {
+            const text = isolate ?
+                `Run the steps of ${plugin.name} in own worker threads (heap limit, a blocking or crashing step does not stop the node)? Not a security sandbox. Its configs and params must be plain data. Applies on the next start.` :
+                `Run the steps of ${plugin.name} in the node thread again? Applies on the next start.`;
+
+            Confirm.ask(isolate ? 'Isolate plugin' : 'Node thread', text, isolate ? 'Isolate' : 'Node thread', false).then(async(ok: boolean): Promise<void> => {
+                if (ok) {
+                    await this._save(plugin, plugin.enabledNext, isolate);
+                }
+            });
+        });
+
+        return button.getElement();
+    }
+
+    /**
+     * Toggle: enabled / disabled.
+     * @param {PluginEntry} plugin
+     * @returns {JQuery}
+     * @protected
+     */
+    protected _enableButton(plugin: PluginEntry): JQuery {
+        const enable = !plugin.enabledNext;
+        const button = new ButtonDefault2({
+            title: enable ? 'Enable' : 'Disable',
+            icon: enable ? 'fa-solid fa-plug-circle-check' : 'fa-solid fa-plug-circle-xmark',
+            btnClass: enable ? ButtonClass2.success : ButtonClass2.default
+        });
+
+        button.setOnClickFn((): void => {
+            const text = enable ?
+                `Enable ${plugin.name}? Its code runs inside this node with the rights of the server (also credentials of its entries). Applies on the next start.` :
+                `Disable ${plugin.name}? Processes using its entries stop with "node-missing" after the next start unless a peer runs them.`;
+
+            Confirm.ask(enable ? 'Enable plugin' : 'Disable plugin', text, enable ? 'Enable' : 'Disable', !enable).then(async(ok: boolean): Promise<void> => {
+                if (ok) {
+                    await this._save(plugin, enable);
+                }
+            });
+        });
+
+        return button.getElement();
     }
 
 }
