@@ -1,4 +1,4 @@
-import {Badge2, ButtonClass2, ButtonDefault2, ButtonMenu2, ButtonMenuPosition2, Card2, CardBodyType2, NavTab2, Switch2} from 'bambooo';
+import {Badge2, ButtonClass2, ButtonDefault2, ButtonMenu2, ButtonMenuPosition2, Card2, CardBodyType2, NavTab2, Switch2, ValueTable2} from 'bambooo';
 import {type ProcessState, type Token, TokenStatus, type WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import type {NodeEvent, ProcessListItem} from 'flowtree-node-schemas';
 import {WorkflowEditor as GraphEditor} from 'jsngraph/workflow';
@@ -11,6 +11,7 @@ import {AdoptDialog} from '../Process/AdoptDialog';
 import {EntryRunsPanel} from '../Process/EntryRunsPanel';
 import {RunTimelineCard} from '../Process/RunTimelineCard';
 import {MoveDialog} from '../Process/MoveDialog';
+import {ProcessOverview} from '../Process/ProcessOverview';
 import {ResumeDialog} from '../Process/ResumeDialog';
 import {TokenStatusMapper} from '../Process/TokenStatusMapper';
 import {Session} from '../Session';
@@ -94,6 +95,30 @@ export class ProcessDetail extends BasePage {
     protected _dataCard: Card2 | null = null;
 
     /**
+     * Tabs: overview, flow, data, log, technical.
+     * @protected
+     */
+    protected _tabs: NavTab2 | null = null;
+
+    /**
+     * Body of the overview.
+     * @protected
+     */
+    protected _overviewBody: JQuery | null = null;
+
+    /**
+     * Body of the log.
+     * @protected
+     */
+    protected _logBody: JQuery | null = null;
+
+    /**
+     * Body of the technical facts.
+     * @protected
+     */
+    protected _techBody: JQuery | null = null;
+
+    /**
      * Run data of the clicked entry.
      * @protected
      */
@@ -162,28 +187,62 @@ export class ProcessDetail extends BasePage {
         this._headCard.appendTo(this._addColumn());
         this._buildTools();
 
+        const tabs = new NavTab2();
+        const column = this._addColumn();
+
+        this._tabs = tabs;
+        tabs.appendTo(column);
+        column.find('.tab-content').first().addClass('pt-3');
+
+        const grid = (target: JQuery, left: string, right: string): [JQuery, JQuery] => {
+            const row = jQuery('<div class="row g-3"/>').appendTo(target);
+
+            return [jQuery('<div/>').addClass(left).appendTo(row), jQuery('<div/>').addClass(right).appendTo(row)];
+        };
+
+        // overview: what happens, tasks, children
+        const [overviewLeft, overviewRight] = grid(tabs.addTab(I18n.t('Overview')).body, 'col-lg-7', 'col-lg-5');
+        const overviewCard = new Card2({title: I18n.t('Status'), bodyType: CardBodyType2.none});
+
+        overviewCard.appendTo(overviewLeft);
+        this._overviewBody = overviewCard.getBodyElement();
+        this._tasks = new ProcessTaskCard(overviewRight, this._processId);
+        this._childCard = new Card2({title: I18n.t('Child processes'), bodyType: CardBodyType2.table});
+        this._childCard.appendTo(overviewRight);
+
+        // flow: graph with the run data of the clicked entry, timeline
+        const flow = tabs.addTab(I18n.t('Flow')).body;
+        const [flowLeft, flowRight] = grid(flow, 'col-xl-7', 'col-xl-5');
         const graphCard = new Card2({title: I18n.t('Graph'), bodyType: CardBodyType2.none});
-        graphCard.appendTo(this._addColumn());
+
+        graphCard.appendTo(flowLeft);
+        graphCard.getBodyElement().append(Html.text(I18n.t('Click an entry for its input and output, double click for its settings.'), 'div', 'text-muted ft-small mb-2'));
         this._container = jQuery('<div class="ft-editor ft-editor-small"/>').appendTo(graphCard.getBodyElement());
-
-        this._tasks = new ProcessTaskCard(this._addColumn(), this._processId);
-
-        this._timeline = new RunTimelineCard(this._addColumn(), (): GraphEditor | null => this._editor, (entry: string): void => {
+        this._runs = new EntryRunsPanel(flowRight);
+        this._timeline = new RunTimelineCard(jQuery('<div class="mt-3"/>').appendTo(flow), (): GraphEditor | null => this._editor, (entry: string): void => {
             this._runs?.select(entry);
         }, (): void => {
             this._renderGraph().then();
         });
 
-        this._runs = new EntryRunsPanel(this._addColumn());
+        // data: values as tables
+        this._dataCard = new Card2({title: I18n.t('Values'), bodyType: CardBodyType2.none});
+        this._dataCard.appendTo(tabs.addTab(I18n.t('Data')).body);
 
+        // log: trace
+        const logCard = new Card2({title: I18n.t('Log'), bodyType: CardBodyType2.none});
+
+        logCard.appendTo(tabs.addTab(I18n.t('Log')).body);
+        this._logBody = logCard.getBodyElement();
+
+        // technical: ids, counters, tokens, joins
+        const tech = tabs.addTab(I18n.t('Technical')).body;
+        const techCard = new Card2({title: I18n.t('Technical'), bodyType: CardBodyType2.none});
+
+        techCard.appendTo(tech);
+        this._techBody = techCard.getBodyElement();
         this._tokenCard = new Card2({title: I18n.t('Tokens'), bodyType: CardBodyType2.table});
-        this._tokenCard.appendTo(this._addColumn());
-
-        this._dataCard = new Card2({title: I18n.t('Data'), bodyType: CardBodyType2.none});
-        this._dataCard.appendTo(this._addColumn());
-
-        this._childCard = new Card2({title: I18n.t('Child processes'), bodyType: CardBodyType2.table});
-        this._childCard.appendTo(this._addColumn());
+        this._tokenCard.appendTo(jQuery('<div class="mt-3"/>').appendTo(tech));
 
         await this._reload();
 
@@ -307,9 +366,11 @@ export class ProcessDetail extends BasePage {
             this._definition = response.definition ?? null;
 
             this._renderHead();
+            this._renderOverview();
             await this._renderGraph();
             this._renderTokens();
             this._renderData();
+            this._renderLog();
             this._runs?.update(response.process, this._definition);
             this._timeline?.update(response.process, (entry: string): string => this._entryName(entry));
             await this._renderChildren();
@@ -322,7 +383,7 @@ export class ProcessDetail extends BasePage {
     }
 
     /**
-     * Header: ids, status, stats.
+     * Header: status, workflow, times; the ids and counters go to the technical tab.
      * @protected
      */
     protected _renderHead(): void {
@@ -330,6 +391,61 @@ export class ProcessDetail extends BasePage {
         const body = this._headCard?.getBodyElement();
 
         if (state === null || body === undefined) {
+            return;
+        }
+
+        body.empty();
+
+        const line = jQuery('<div class="d-flex flex-wrap align-items-center gap-3"/>').appendTo(body);
+
+        line.append(
+            new Badge2({text: StatusStyle.processLabel(state.status), type: StatusStyle.process(state.status)}).getElement().addClass('fs-6'),
+            this._workflowLink(),
+            Html.muted(`${I18n.t('Started')} ${Format.dateTime(state.stats.began)}`),
+            Html.muted(ProcessOverview.duration(state))
+        );
+
+        this._renderTechnical();
+    }
+
+    /**
+     * Link to the workflow version of the process.
+     * @returns {JQuery}
+     * @protected
+     */
+    protected _workflowLink(): JQuery {
+        const state = this._state;
+
+        if (state === null) {
+            return Html.muted('-');
+        }
+
+        return Html.link(`${this._definition?.name ?? state.workflow} v${state.version}`, (): void => {
+            Nav.load(new WorkflowEditor(state.workflow, state.version)).then();
+        });
+    }
+
+    /**
+     * Link to a process.
+     * @param {string} id
+     * @returns {JQuery}
+     * @protected
+     */
+    protected static _processLink(id: string): JQuery {
+        return Html.link(id, (): void => {
+            Nav.load(new ProcessDetail(id)).then();
+        });
+    }
+
+    /**
+     * Technical facts: ids, hash, revision, counters, joins.
+     * @protected
+     */
+    protected _renderTechnical(): void {
+        const state = this._state;
+        const body = this._techBody;
+
+        if (state === null || body === null) {
             return;
         }
 
@@ -353,21 +469,13 @@ export class ProcessDetail extends BasePage {
             }
         };
 
-        const processLink = (id: string | null): JQuery | null => id === null ? null : Html.link(id, (): void => {
-            Nav.load(new ProcessDetail(id)).then();
-        });
-
-        const workflowLink = Html.link(`${this._definition?.name ?? state.workflow} v${state.version}`, (): void => {
-            Nav.load(new WorkflowEditor(state.workflow, state.version)).then();
-        });
-
         list([
-            [I18n.t('Status'), new Badge2({text: StatusStyle.processLabel(state.status), type: StatusStyle.process(state.status)}).getElement()],
-            [I18n.t('Workflow'), workflowLink],
+            [I18n.t('Process'), Html.code(state.id)],
+            [I18n.t('Workflow'), this._workflowLink()],
             [I18n.t('Hash'), Html.code(state.hash)],
             [I18n.t('Auto adopt'), state.autoAdopt ? I18n.t('yes') : I18n.t('no')],
-            [I18n.t('Parent'), processLink(state.parentId)],
-            [I18n.t('Root'), processLink(state.rootId)],
+            [I18n.t('Parent'), state.parentId === null ? null : ProcessDetail._processLink(state.parentId)],
+            [I18n.t('Root'), state.rootId === null ? null : ProcessDetail._processLink(state.rootId)],
             [I18n.t('Owner node'), state.owner],
             [I18n.t('Tenant'), state.tenant],
             [I18n.t('Trigger'), state.triggerSource]
@@ -382,6 +490,45 @@ export class ProcessDetail extends BasePage {
             [I18n.t('Ended'), Format.dateTime(state.stats.ended)],
             [I18n.t('Due'), Format.dateTime(state.wakeAt)]
         ]);
+
+        const joins = jQuery('<div class="mt-3"/>').appendTo(body);
+
+        joins.append(Html.text(I18n.t('Joins'), 'div', 'fw-semibold small mb-1'), Html.json(state.joins));
+    }
+
+    /**
+     * Overview tab.
+     * @protected
+     */
+    protected _renderOverview(): void {
+        const state = this._state;
+
+        if (state === null || this._overviewBody === null) {
+            return;
+        }
+
+        ProcessOverview.render(this._overviewBody, state, this._definition, {
+            entryName: (id: string): string => this._entryLabel(id),
+            showEntry: (id: string): void => {
+                this._tabs?.setTabSelect(1);
+                this._runs?.select(id);
+                this._editor?.select([id]);
+            },
+            workflow: (): JQuery => this._workflowLink(),
+            process: (id: string): JQuery => ProcessDetail._processLink(id)
+        });
+    }
+
+    /**
+     * Name of an entry for sentences ("Approve").
+     * @param {string} id
+     * @returns {string}
+     * @protected
+     */
+    protected _entryLabel(id: string): string {
+        const entry = this._definition?.entries.find((e): boolean => e.id === id);
+
+        return entry === undefined ? id : `"${entry.name ?? entry.type}"`;
     }
 
     /**
@@ -582,7 +729,7 @@ export class ProcessDetail extends BasePage {
     }
 
     /**
-     * Data tabs: global, result, meta, joins, trace.
+     * Data tab: values of the branches, result, global, meta as tables (raw JSON on demand).
      * @protected
      */
     protected _renderData(): void {
@@ -595,36 +742,116 @@ export class ProcessDetail extends BasePage {
 
         body.empty();
 
-        const tabs = new NavTab2();
-        tabs.appendTo(body);
+        const labels = new Map<string, string>();
 
-        tabs.addTab(I18n.t('Global')).body.append(Html.json(state.global));
-        tabs.addTab(I18n.t('Result')).body.append(state.result === null ? Html.muted(I18n.t('No result (the process has not reached an End).')) : Html.json(state.result));
-        tabs.addTab(I18n.t('Meta')).body.append(Html.json(state.meta));
-        tabs.addTab(I18n.t('Joins')).body.append(Html.json(state.joins));
+        for (const field of this._startFields()) {
+            labels.set(field.key, field.label);
+        }
 
-        const trace = tabs.addTab(I18n.t('Trace (%d)', state.trace?.length ?? 0));
+        const section = (title: string, hint: string, value: unknown): void => {
+            const box = jQuery('<section class="mb-4"/>').appendTo(body);
+            const head = jQuery('<div class="d-flex align-items-baseline gap-2 mb-1"/>').appendTo(box);
 
-        if (state.trace === undefined || state.trace.length === 0) {
-            trace.body.append(Html.muted(I18n.t('No trace recorded.')));
+            head.append(jQuery('<h6 class="mb-0"/>').text(title));
+            head.append(Html.link(I18n.t('JSON'), (): void => {
+                JsonViewDialog.show(title, value);
+            }).addClass('small ms-auto'));
+
+            if (hint !== '') {
+                box.append(jQuery('<div class="form-text mt-0 mb-2"/>').text(hint));
+            }
+
+            box.append(new ValueTable2({
+                value: value,
+                labelFn: (path: string): string | null => labels.get(path) ?? null
+            }).getElement());
+        };
+
+        if (state.result !== null) {
+            section(I18n.t('Result'), I18n.t('Values the process ended with.'), state.result);
+        }
+
+        for (const token of state.tokens) {
+            section(I18n.t('Values at %s', this._entryLabel(token.entry)), state.tokens.length > 1 ? I18n.t('Branch %s', token.id) : I18n.t('Values the process carries now.'), token.params);
+        }
+
+        if (state.result === null && state.tokens.length === 0) {
+            body.append(Html.muted(I18n.t('No values: the process has no active branch and no result.')));
+        }
+
+        if (Object.keys(state.global).length > 0) {
+            section(I18n.t('Global'), I18n.t('Values shared by all branches.'), state.global);
+        }
+
+        if (Object.keys(state.meta).length > 0) {
+            section(I18n.t('Meta'), '', state.meta);
+        }
+    }
+
+    /**
+     * Labels of the start form fields (for the value tables).
+     * @returns {{key: string, label: string}[]}
+     * @protected
+     */
+    protected _startFields(): {key: string; label: string;}[] {
+        const result: {key: string; label: string;}[] = [];
+
+        for (const entry of this._definition?.entries ?? []) {
+            const form = (entry.config as {form?: {fields?: unknown[];};}).form;
+
+            if (entry.type !== 'Start' || !Array.isArray(form?.fields)) {
+                continue;
+            }
+
+            for (const field of form.fields) {
+                const f = field as {key?: unknown; label?: unknown;};
+
+                if (typeof f.key === 'string' && typeof f.label === 'string') {
+                    result.push({key: f.key, label: f.label});
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Log tab: trace records, newest first.
+     * @protected
+     */
+    protected _renderLog(): void {
+        const state = this._state;
+        const body = this._logBody;
+
+        if (state === null || body === null) {
             return;
         }
 
-        const table = new SimpleTable([I18n.t('At'), I18n.t('Token'), I18n.t('Entry'), I18n.t('Type'), I18n.t('Kind'), I18n.t('Ports'), I18n.t('Duration'), I18n.t('Message'), ''], false);
-        trace.body.append(table.getResponsiveElement());
+        body.empty();
+
+        if (state.trace === undefined || state.trace.length === 0) {
+            body.append(Html.muted(I18n.t('No run data recorded: switch "Run data" on in the workflow settings.')));
+            return;
+        }
+
+        const table = new SimpleTable([I18n.t('At'), I18n.t('Entry'), I18n.t('What'), I18n.t('Ports'), I18n.t('Duration'), I18n.t('Message'), I18n.t('Token'), ''], false);
+
+        body.append(table.getResponsiveElement());
 
         for (const record of [...state.trace].reverse()) {
             const params = record.params;
 
             table.addRow([
                 Format.dateTime(record.at),
-                Html.code(record.token),
-                this._entryName(record.entry),
-                record.type,
+                Html.link(this._entryName(record.entry), (): void => {
+                    this._tabs?.setTabSelect(1);
+                    this._runs?.select(record.entry);
+                }),
                 record.kind,
                 record.ports === undefined ? null : record.ports.join(', '),
                 Format.ms(record.ms),
                 record.message ?? null,
+                Html.code(record.token),
                 params === undefined ? null : Html.link(I18n.t('params'), (): void => {
                     JsonViewDialog.show(I18n.t('Params at %s', Format.dateTime(record.at)), params);
                 })
