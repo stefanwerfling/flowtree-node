@@ -1,12 +1,14 @@
 import type {WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {
+    type EntryParamFlow,
     type EntryPortsResponse,
     type EntryTypeInfo,
     SchemaEntryPortsResponse,
     SchemaEntryTypeListResponse,
     SchemaWorkflowGetResponse,
     SchemaWorkflowListResponse,
+    SchemaWorkflowParamsResponse,
     SchemaWorkflowPermissionResponse,
     SchemaWorkflowSaveResponse,
     type WorkflowGetResponse,
@@ -68,6 +70,18 @@ export class Workflow {
      */
     public static async ports(type: string, version: number, config: unknown): Promise<EntryPortsResponse> {
         return ApiCall.post('workflow/ports', {type: type, version: version, config: config}, SchemaEntryPortsResponse);
+    }
+
+    /**
+     * Design-time params of an entry in a (draft) definition: what arrives and what it adds.
+     * @param {WorkflowDefinition} definition
+     * @param {string} entry
+     * @returns {Promise<EntryParamFlow|null>}
+     */
+    public static async params(definition: WorkflowDefinition, entry: string): Promise<EntryParamFlow | null> {
+        const response = await ApiCall.post('workflow/params', {definition: definition, entry: entry}, SchemaWorkflowParamsResponse);
+
+        return response.entries.find((e: EntryParamFlow): boolean => e.entry === entry) ?? null;
     }
 
     /**

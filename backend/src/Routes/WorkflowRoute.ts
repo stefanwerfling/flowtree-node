@@ -3,10 +3,13 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes} from 'figtree-schemas';
 import {
     type EntryPortsResponse,
+    type WorkflowParamsResponse,
     type EntryTypeListResponse,
     Right,
     SchemaEntryPortsRequest,
     SchemaEntryPortsResponse,
+    SchemaWorkflowParamsRequest,
+    SchemaWorkflowParamsResponse,
     SchemaEntryTypeListResponse,
     SchemaIdRequest,
     SchemaWorkflowGetRequest,
@@ -85,6 +88,18 @@ export class WorkflowRoute extends DefaultRoute {
             description: 'Entry types of this node (palette, config forms)',
             tags: ['workflow'],
             responseBodySchema: SchemaEntryTypeListResponse,
+            aclRight: Right.workflow_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'params'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowParamsResponse> => {
+            const body = need(data.body);
+
+            return WorkflowService.params(body.definition, body.entry);
+        }, {
+            description: 'Design-time params per entry of a (draft) definition: what a value picker can offer',
+            tags: ['workflow'],
+            bodySchema: SchemaWorkflowParamsRequest,
+            responseBodySchema: SchemaWorkflowParamsResponse,
             aclRight: Right.workflow_read
         });
 

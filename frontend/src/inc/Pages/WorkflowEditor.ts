@@ -18,7 +18,7 @@ import {Session} from '../Session';
 import {Format} from '../Utils/Format';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
-import {EntryDialog} from '../Workflow/EntryDialog';
+import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {GraphLoader} from '../Workflow/GraphLoader';
@@ -773,6 +773,14 @@ export class WorkflowEditor extends BasePage {
         }
 
         const data = GraphMapper.entryOf(node) ?? this._defaultEntry(node.type.split(EntryTypeCatalog.SEP)[0]);
+        const context: EntryDialogContext = {
+            params: WorkflowApi.params(this._mapDefinition().definition, id),
+            entryName: (entryId: string): string => {
+                const other = editor.getNode(entryId);
+
+                return other === undefined ? entryId : other.label ?? GraphMapper.entryOf(other)?.type ?? entryId;
+            }
+        };
 
         await EntryDialog.open(id, node.label ?? '', data, catalog.get(data.type), this._readOnly, async(label: string, newData: EntryNodeData): Promise<boolean> => {
             const ports = await catalog.portsFor(newData);
@@ -801,7 +809,7 @@ export class WorkflowEditor extends BasePage {
             }
 
             return true;
-        });
+        }, context);
     }
 
     /**

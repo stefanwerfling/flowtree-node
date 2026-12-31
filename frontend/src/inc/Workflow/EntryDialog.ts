@@ -6,7 +6,7 @@ import {
     type PlacementHint,
     type RecordCredentialRef
 } from '@stefanwerfling/flowtree/schemas';
-import {type CredentialEntry, type EntryTypeInfo, Right} from 'flowtree-node-schemas';
+import {type CredentialEntry, type EntryParamFlow, type EntryTypeInfo, type PortParams, Right} from 'flowtree-node-schemas';
 import {Credential as CredentialApi} from '../Api/Credential';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Session} from '../Session';
@@ -15,12 +15,29 @@ import {JsonText} from '../Utils/JsonText';
 import {StartConfigForm} from './Config/StartConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
+import {ParamList} from './ParamList';
 import {I18n} from '../I18n/I18n';
 
 /**
  * Save handler of the entry dialog: label + entry data. Return false to keep the dialog open.
  */
 export type EntryDialogSaveFn = (label: string, data: EntryNodeData) => Promise<boolean>;
+
+/**
+ * What the dialog knows about the workflow around the entry.
+ */
+export type EntryDialogContext = {
+
+    /**
+     * Design-time params of the entry (workflow/params of the current draft).
+     */
+    params?: Promise<EntryParamFlow | null>;
+
+    /**
+     * Name of an entry id.
+     */
+    entryName?: (id: string) => string;
+};
 
 /**
  * Parameter dialog of an entry: config form (from configSchema), settings, credential references.
@@ -55,7 +72,8 @@ export class EntryDialog {
         data: EntryNodeData,
         info: EntryTypeInfo | undefined,
         readOnly: boolean,
-        onSave: EntryDialogSaveFn
+        onSave: EntryDialogSaveFn,
+        context: EntryDialogContext = {}
     ): Promise<void> {
         const credentials = await EntryDialog._loadCredentials(info);
         const title = jQuery('<span/>').append(Html.icon('fa-sliders'), ' ', Html.text(label === '' ? data.type : label), ' ', Html.muted(`(${data.type})`));
@@ -92,6 +110,13 @@ export class EntryDialog {
         }
 
         paramTab.body.append(configForm.getElement());
+
+        // available values (design-time params) ------------------------------------------------------------------
+        if (context.params !== undefined) {
+            const valuesTab = tabs.addTab(I18n.t('Available values'));
+
+            EntryDialog._values(valuesTab.body, entryId, context);
+        }
 
         // general / settings -------------------------------------------------------------------------------------
         const settingsTab = tabs.addTab(I18n.t('Settings'));
@@ -228,6 +253,61 @@ export class EntryDialog {
         });
 
         dialog.open();
+    }
+
+    /**
+     * Fill the values tab: params arriving at the entry and params it adds (per port when they differ).
+     * @param {JQuery} body
+     * @param {string} entryId
+     * @param {EntryDialogContext} context
+     * @protected
+     */
+    protected static _values(body: JQuery, entryId: string, context: EntryDialogContext): void {
+        const loading = jQuery('<div class="text-body-secondary py-3"/>')
+        .append(jQuery('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"/>'), document.createTextNode(I18n.t('Loading…')))
+        .appendTo(body);
+        const section = (title: string, hint: string): JQuery => {
+            const box = jQuery('<section class="mb-4"/>').appendTo(body);
+
+            jQuery('<h6 class="mb-1"/>').text(title).appendTo(box);
+            jQuery('<div class="form-text mt-0 mb-2"/>').text(hint).appendTo(box);
+
+            return box;
+        };
+
+        context.params?.then((flow: EntryParamFlow | null): void => {
+            loading.remove();
+
+            if (flow === null) {
+                jQuery('<div class="text-body-secondary"/>').text(I18n.t('No values known here.')).appendTo(body);
+                return;
+            }
+
+            section(I18n.t('Arriving here'), I18n.t('Values the process carries when it reaches this entry. Click one to copy its placeholder, e.g. for a text field.'))
+            .append(new ParamList({params: flow.input, entryName: context.entryName, empty: I18n.t('Nothing arrives here yet: connect the entry or add a start form.')}).getElement());
+
+            const added = flow.outputs
+            .map((p: PortParams): PortParams => ({port: p.port, params: p.params.filter((s): boolean => s.source === entryId)}))
+            .filter((p: PortParams): boolean => p.params.length > 0);
+
+            if (added.length === 0) {
+                return;
+            }
+
+            const box = section(I18n.t('Added by this entry'), I18n.t('Values this entry passes on to the next entries.'));
+            const same = added.every((p: PortParams): boolean => JSON.stringify(p.params) === JSON.stringify(added[0].params));
+
+            for (const port of same ? [added[0]] : added) {
+                if (!same) {
+                    jQuery('<div class="small fw-semibold mt-2 mb-1"/>').text(I18n.t('Output %s', port.port)).appendTo(box);
+                }
+
+                box.append(new ParamList({params: port.params, entryName: context.entryName}).getElement());
+            }
+        }).catch((e: unknown): void => {
+            console.error(e);
+            loading.text(I18n.t('The values could not be loaded.'));
+        });
     }
 
     /**

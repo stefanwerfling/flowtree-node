@@ -7,12 +7,14 @@ import {
     ProcessStatus,
     StoreException,
     type WorkflowDefinition,
-    WorkflowCompiler
+    WorkflowCompiler,
+    WorkflowParams
 } from '@stefanwerfling/flowtree';
 import type {
     EntryPortsResponse,
     EntryTypeInfo,
     PortInfo,
+    WorkflowParamsResponse,
     WorkflowSaveResponse,
     WorkflowSummary,
     WorkflowVersion
@@ -227,6 +229,32 @@ export class WorkflowService {
         }
 
         return result.sort((a: EntryTypeInfo, b: EntryTypeInfo): number => a.type.localeCompare(b.type));
+    }
+
+    /**
+     * Design-time params of a (draft) definition per entry (value pickers of the editor). Entries of isolated plugins
+     * pass the params on unchanged (their handler runs in a worker).
+     * @param {WorkflowDefinition} definition
+     * @param {string} [entry] only this entry
+     * @returns {WorkflowParamsResponse}
+     */
+    public static params(definition: WorkflowDefinition, entry?: string): WorkflowParamsResponse {
+        const flow = WorkflowParams.analyze(definition, EngineService.getInstance().getHandlers());
+        const entries: WorkflowParamsResponse['entries'] = [];
+
+        for (const [id, item] of flow) {
+            if (entry !== undefined && id !== entry) {
+                continue;
+            }
+
+            entries.push({
+                entry: id,
+                input: item.input,
+                outputs: Object.entries(item.outputs).map(([port, params]) => ({port: port, params: params}))
+            });
+        }
+
+        return {statusCode: StatusCodes.OK, entries: entries};
     }
 
     /**

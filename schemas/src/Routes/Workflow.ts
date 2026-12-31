@@ -1,4 +1,4 @@
-import {SchemaCompileIssueData, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {SchemaCompileIssueData, SchemaParamSpec, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
@@ -113,3 +113,31 @@ export const SchemaEntryPortsResponse = SchemaDefaultReturn.extend({
 }, {description: 'Ports and config errors'});
 
 export type EntryPortsResponse = ExtractSchemaResultType<typeof SchemaEntryPortsResponse>;
+
+export const SchemaWorkflowParamsRequest = Vts.object({
+    definition: SchemaWorkflowDefinition,
+    entry: Vts.optional(Vts.string({description: 'Only this entry, all without'}))
+}, {description: 'Design-time params of a (draft) definition: what arrives at / leaves each entry'});
+
+export type WorkflowParamsRequest = ExtractSchemaResultType<typeof SchemaWorkflowParamsRequest>;
+
+export const SchemaPortParams = Vts.object({
+    port: Vts.string({description: 'Output port'}),
+    params: Vts.array(SchemaParamSpec)
+}, {description: 'Params leaving on a port'});
+
+export type PortParams = ExtractSchemaResultType<typeof SchemaPortParams>;
+
+export const SchemaEntryParamFlow = Vts.object({
+    entry: Vts.string({description: 'Entry id'}),
+    input: Vts.array(SchemaParamSpec),
+    outputs: Vts.array(SchemaPortParams)
+}, {description: 'Params arriving at and leaving an entry'});
+
+export type EntryParamFlow = ExtractSchemaResultType<typeof SchemaEntryParamFlow>;
+
+export const SchemaWorkflowParamsResponse = SchemaDefaultReturn.extend({
+    entries: Vts.array(SchemaEntryParamFlow)
+}, {description: 'Design-time params per entry'});
+
+export type WorkflowParamsResponse = ExtractSchemaResultType<typeof SchemaWorkflowParamsResponse>;

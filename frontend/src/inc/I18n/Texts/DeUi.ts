@@ -537,5 +537,28 @@ export const DE_UI: Readonly<Record<string, string>> = {
     // run timeline
     'Run timeline': 'Ablauf-Zeitleiste',
     'Replay in the graph': 'Im Graphen abspielen',
-    'Token %d': 'Token %d'
+    'Token %d': 'Token %d',
+
+    // available values (design-time params)
+    'Available values': 'Verfügbare Werte',
+    'Loading…': 'Wird geladen…',
+    'No values known here.': 'Hier sind keine Werte bekannt.',
+    'Arriving here': 'Kommt hier an',
+    'Values the process carries when it reaches this entry. Click one to copy its placeholder, e.g. for a text field.': 'Werte, die der Prozess bei diesem Element mitbringt. Ein Klick kopiert den Platzhalter, z. B. für ein Textfeld.',
+    'Nothing arrives here yet: connect the entry or add a start form.': 'Hier kommt noch nichts an: Element verbinden oder ein Startformular anlegen.',
+    'Added by this entry': 'Von diesem Element hinzugefügt',
+    'Values this entry passes on to the next entries.': 'Werte, die dieses Element an die nächsten Elemente weitergibt.',
+    'Output %s': 'Ausgang %s',
+    'The values could not be loaded.': 'Die Werte konnten nicht geladen werden.',
+    'Number': 'Zahl',
+    'Yes/no': 'Ja/Nein',
+    'Date': 'Datum',
+    'List': 'Liste',
+    'Any': 'Beliebig',
+    'Search values': 'Werte suchen',
+    'No match.': 'Kein Treffer.',
+    'not always set': 'nicht immer gesetzt',
+    'Not set on every path to this entry': 'Nicht auf jedem Weg zu diesem Element gesetzt',
+    'Set by': 'Gesetzt von',
+    'Copied %s': '%s kopiert'
 };

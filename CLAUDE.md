@@ -15,7 +15,8 @@ app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` =
 bambooo `VtsSchemaForm`; `Pages/Home` = home of participants (my tasks, start a workflow via `Start/StartDialog`, my
 processes) and `Pages/Dashboard` = operator dashboard (`node/info` + `node/stats`, jsNGraph TrendStat / DonutChart /
 BarChart), both bambooo `DashboardGrid` with the layout per user in localStorage (`Dashboard/DashboardLayout`);
-`Pages/Inbox` = bambooo `ActionList`; `Process/RunTimelineCard` = run timeline of the process detail (trace → `Process/RunSteps` →
+`Pages/Inbox` = bambooo `ActionList`; `Workflow/ParamList` = design-time params (`workflow/params` → flowtree `WorkflowParams`) as a tree, tab "Available values"
+of the entry dialog (U1 of flowtree `docs/ui-roadmap.md`); `Process/RunTimelineCard` = run timeline of the process detail (trace → `Process/RunSteps` →
 jsNGraph `RunTimeline`, idle gaps squeezed, replay in the graph via `WorkflowRun.fromSteps` + `WorkflowReplay`); `Workflow/WorkflowPermissionDialog` = start / read permissions; `inc/I18n/` = UI
 languages, see Rules). Design of the engine side:
 `../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
