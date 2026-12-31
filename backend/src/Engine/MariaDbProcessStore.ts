@@ -63,6 +63,22 @@ export class MariaDbProcessStore implements ProcessStore {
     protected _pageSize: number;
 
     /**
+     * Meta key of the user id that started a process from the start page.
+     */
+    public static readonly META_STARTED_BY = 'startedBy';
+
+    /**
+     * User id that started the process (column started_by), null for other triggers.
+     * @param {ProcessState} state
+     * @returns {string|null}
+     */
+    public static startedBy(state: ProcessState): string | null {
+        const value = state.meta[MariaDbProcessStore.META_STARTED_BY];
+
+        return typeof value === 'string' && value !== '' ? value : null;
+    }
+
+    /**
      * Constructor.
      * @param {LeaseProvider} lease
      * @param {number} pageSize rows per query in find()
@@ -104,6 +120,7 @@ export class MariaDbProcessStore implements ProcessStore {
                 parentId: state.parentId,
                 rootId: state.rootId,
                 triggerSource: state.triggerSource,
+                startedBy: MariaDbProcessStore.startedBy(state),
                 wakeAt: state.wakeAt,
                 revision: revision,
                 tokens: state.tokens.length,

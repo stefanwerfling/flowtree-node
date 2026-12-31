@@ -10,8 +10,10 @@ import {UserEntity} from './Entities/UserEntity.js';
 import {UserGroupEntity} from './Entities/UserGroupEntity.js';
 import {UserGroupMemberEntity} from './Entities/UserGroupMemberEntity.js';
 import {WorkflowDefinitionEntity} from './Entities/WorkflowDefinitionEntity.js';
+import {WorkflowPermissionEntity} from './Entities/WorkflowPermissionEntity.js';
 import {
     AlterTablePluginIsolated1767000000008,
+    AlterTableProcessStartedBy1767000000012,
     CreateTableCredential1767000000005,
     CreateTablePeer1767000000006,
     CreateTablePlugin1767000000007,
@@ -20,7 +22,8 @@ import {
     CreateTableTask1767000000010,
     CreateTableUser1767000000001,
     CreateTableUserGroup1767000000009,
-    CreateTableWorkflowDefinition1767000000002
+    CreateTableWorkflowDefinition1767000000002,
+    CreateTableWorkflowPermission1767000000011
 } from './Migrations/index.js';
 
 /**
@@ -36,7 +39,8 @@ export class FlowtreeNodeDBLoader extends DBLoader {
 
     public static override async loadEntities(): Promise<EntityClass[]> {
         return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity, PeerEntity, PluginEntity,
-            UserGroupEntity, UserGroupMemberEntity, TaskEntity, TaskCandidateEntity];
+            UserGroupEntity, UserGroupMemberEntity, TaskEntity, TaskCandidateEntity,
+            WorkflowPermissionEntity];
     }
 
     public static override loadMigrations(): EntityClass[] {
@@ -51,7 +55,9 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTablePlugin1767000000007,
             AlterTablePluginIsolated1767000000008,
             CreateTableUserGroup1767000000009,
-            CreateTableTask1767000000010
+            CreateTableTask1767000000010,
+            CreateTableWorkflowPermission1767000000011,
+            AlterTableProcessStartedBy1767000000012
         ];
     }
 

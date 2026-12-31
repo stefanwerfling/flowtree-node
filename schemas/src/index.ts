@@ -6,6 +6,7 @@ export * from './Routes/Node.js';
 export * from './Routes/Peer.js';
 export * from './Routes/Plugin.js';
 export * from './Routes/Process.js';
+export * from './Routes/Start.js';
 export * from './Routes/Task.js';
 export * from './Routes/User.js';
 export * from './Routes/Workflow.js';

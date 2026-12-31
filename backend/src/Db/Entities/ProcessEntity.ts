@@ -35,6 +35,11 @@ export class ProcessEntity extends BaseEntity {
     @Column({type: 'varchar', length: 128, nullable: true, name: 'trigger_source'})
     public triggerSource!: string | null;
 
+    // user id of a start from the start page (state.meta.startedBy)
+    @Index('idx_process_started_by')
+    @Column({type: 'varchar', length: 36, nullable: true, name: 'started_by'})
+    public startedBy!: string | null;
+
     @Index('idx_process_wake')
     @Column({type: 'bigint', nullable: true, name: 'wake_at', transformer: NumberTransformer})
     public wakeAt!: number | null;

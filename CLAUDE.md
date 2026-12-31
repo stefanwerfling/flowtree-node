@@ -10,15 +10,19 @@ say "the PHP original" / "format 1".
 npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `plugins/*` (entry
 plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template), `backend/` (figtree
 app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` = inbox parts: one shared
-`TaskEvents` stream, `TaskBell`, `TaskPanel`, `ProcessTaskCard`; `Workflow/Config/UserTaskConfigForm` = config form
-of the `UserTask` entry with the bambooo FormDesigner; all other entry configs use bambooo `VtsSchemaForm`). Design of the engine side:
+`TaskEvents` stream, `TaskBell`, `TaskPanel`, `ProcessTaskCard`; `Workflow/Config/UserTaskConfigForm` and
+`StartConfigForm` = config forms of `UserTask` / `Start` with the bambooo FormDesigner; all other entry configs use
+bambooo `VtsSchemaForm`; `Pages/Home` = home of participants (my tasks, start a workflow via `Start/StartDialog`, my
+processes); `Workflow/WorkflowPermissionDialog` = start / read permissions). Design of the engine side:
 `../flowtree/docs/architecture.md`, `../flowtree/docs/runtime-api.md`.
 
 Backend: `Db/` (entities, raw-SQL migrations, loader), `Engine/` (flowtree SPI on MariaDB/Redis: `MariaDbProcessStore`,
 `RedisLease`, `RedisExecutionQueue`, `VaultCrypto`, `VaultCredentialProvider`), `Services/` (`EngineService` owns the
 ProcessEngine, `TickJob`, `EventHub` + `EventBridgeService` = ClusterEvents → WebSocket, `UserService`,
 `WorkflowService`, `CredentialService`, `GroupService`, `TaskService` = task API on the `task` index that
-`Engine/TaskIndex` (a `MariaDbProcessStore` hook) keeps in step with `token.wait.task` on every save), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Plugins/` + `Services/EntryPluginService` (step 8: entry plugins via figtree `PluginManager`, key `flowtree`,
+`Engine/TaskIndex` (a `MariaDbProcessStore` hook) keeps in step with `token.wait.task` on every save, `StartService` =
+start permissions (table `workflow_permission`, not versioned), start with the start form of the `Start` entry
+(validated by `FormValidator`, `meta.startedBy` → column `process.started_by`), "my processes"), `Federation/` (step 7: `FederationSigner` HMAC v1 + replay protection, `PeerDirectory` = `NodeDirectory` for the `PlacementRouter`, `FederationRemoteExecutor`, `FederationReceiver`, `HttpFederationTransport`, `Federation` bundles them; `PeerService` stores peers with encrypted keys, `FederationHelloJob` announces, `FederationRoute` = `/json/v1/federation/*` without session, `PeerRoute` = admin), `Plugins/` + `Services/EntryPluginService` (step 8: entry plugins via figtree `PluginManager`, key `flowtree`,
 disabled until enabled in table `plugin`, applied on restart, collisions fail the plugin; optional per plugin `isolated` = run() in an own flowtree `EntryPluginWorkers` pool, heap limit `plugins.worker_heap_mb`), `Routes/` (figtree
 `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
 (`/ws/v1/events`), `Application/` (app wiring, first-admin hook).

@@ -11,6 +11,7 @@ import {SimpleTable} from '../Utils/SimpleTable';
 import {Toast} from '../Utils/Toast';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
+import {WorkflowPermissionDialog} from '../Workflow/WorkflowPermissionDialog';
 import {WorkflowSettingsDialog} from '../Workflow/WorkflowSettingsDialog';
 import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
@@ -124,6 +125,12 @@ export class Workflows extends BasePage {
                 Nav.load(new Processes({workflow: wf.id})).then();
             }, 'fa-solid fa-gears');
         }
+
+        menu.addMenuItem('Permissions', (): void => {
+            WorkflowPermissionDialog.open(wf.id, wf.name).catch((e: unknown): void => {
+                Toast.error(e);
+            });
+        }, 'fa-solid fa-user-lock');
 
         if (Session.canControlProcesses()) {
             menu.addMenuItem('Start process', (): void => {

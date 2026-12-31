@@ -1,5 +1,5 @@
 import type {WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
-import {StatusCodes} from 'figtree-schemas';
+import {SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {
     type EntryPortsResponse,
     type EntryTypeInfo,
@@ -7,8 +7,10 @@ import {
     SchemaEntryTypeListResponse,
     SchemaWorkflowGetResponse,
     SchemaWorkflowListResponse,
+    SchemaWorkflowPermissionResponse,
     SchemaWorkflowSaveResponse,
     type WorkflowGetResponse,
+    type WorkflowPermission,
     type WorkflowSaveResponse,
     type WorkflowSummary
 } from 'flowtree-node-schemas';
@@ -66,6 +68,24 @@ export class Workflow {
      */
     public static async ports(type: string, version: number, config: unknown): Promise<EntryPortsResponse> {
         return ApiCall.post('workflow/ports', {type: type, version: version, config: config}, SchemaEntryPortsResponse);
+    }
+
+    /**
+     * Start / read permissions of a workflow.
+     * @param {string} id
+     * @returns {Promise<WorkflowPermission[]>}
+     */
+    public static async permissions(id: string): Promise<WorkflowPermission[]> {
+        return (await ApiCall.post('workflow/permissions', {id: id}, SchemaWorkflowPermissionResponse)).list;
+    }
+
+    /**
+     * Replace the permissions of a workflow.
+     * @param {string} workflow
+     * @param {WorkflowPermission[]} list
+     */
+    public static async savePermissions(workflow: string, list: WorkflowPermission[]): Promise<void> {
+        await ApiCall.post('workflow/permissionsave', {workflow: workflow, list: list}, SchemaDefaultReturn);
     }
 
 }

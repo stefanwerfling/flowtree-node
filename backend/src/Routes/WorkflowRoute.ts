@@ -1,6 +1,6 @@
 import {DefaultRoute, DefaultRouteCheckUserIsLoginACL} from '@stefanwerfling/figtree';
 import type {Router} from 'express';
-import {SchemaSessionData, StatusCodes} from 'figtree-schemas';
+import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes} from 'figtree-schemas';
 import {
     type EntryPortsResponse,
     type EntryTypeListResponse,
@@ -8,15 +8,22 @@ import {
     SchemaEntryPortsRequest,
     SchemaEntryPortsResponse,
     SchemaEntryTypeListResponse,
+    SchemaIdRequest,
     SchemaWorkflowGetRequest,
     SchemaWorkflowGetResponse,
     SchemaWorkflowListResponse,
+    SchemaWorkflowPermissionResponse,
+    SchemaWorkflowPermissionSaveRequest,
     SchemaWorkflowSaveRequest,
     SchemaWorkflowSaveResponse,
     type WorkflowGetResponse,
     type WorkflowListResponse,
+    type WorkflowPermissionResponse,
     type WorkflowSaveResponse
 } from 'flowtree-node-schemas';
+import {EngineService} from '../Services/EngineService.js';
+import {StartService} from '../Services/StartService.js';
+import {TaskServiceError} from '../Services/TaskServiceError.js';
 import {UserService} from '../Services/UserService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
 import {need, routeRun, sessionUserId} from './RouteHelper.js';
@@ -91,6 +98,35 @@ export class WorkflowRoute extends DefaultRoute {
             bodySchema: SchemaEntryPortsRequest,
             responseBodySchema: SchemaEntryPortsResponse,
             aclRight: Right.workflow_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissions'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowPermissionResponse> => routeRun(async() => ({
+            statusCode: StatusCodes.OK,
+            list: await StartService.permissions(need(data.body).id)
+        })), {
+            description: 'Start / read permissions of a workflow',
+            tags: ['workflow'],
+            bodySchema: SchemaIdRequest,
+            responseBodySchema: SchemaWorkflowPermissionResponse,
+            aclRight: Right.workflow_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissionsave'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
+            const body = need(data.body);
+
+            if (await EngineService.getInstance().getStore().loadDefinition(body.workflow) === null) {
+                throw new TaskServiceError(TaskServiceError.NOT_FOUND, `workflow "${body.workflow}" not found`);
+            }
+
+            await StartService.savePermissions(body.workflow, body.list);
+
+            return {statusCode: StatusCodes.OK};
+        }), {
+            description: 'Replace the start / read permissions of a workflow (not versioned)',
+            tags: ['workflow'],
+            bodySchema: SchemaWorkflowPermissionSaveRequest,
+            responseBodySchema: SchemaDefaultReturn,
+            aclRight: Right.workflow_write
         });
 
         return super.getExpressRouter();

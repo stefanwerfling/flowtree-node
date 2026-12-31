@@ -12,6 +12,7 @@ import {FormDialog} from '../Dialogs/FormDialog';
 import {Session} from '../Session';
 import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
+import {StartConfigForm} from './Config/StartConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
 
@@ -74,14 +75,21 @@ export class EntryDialog {
 
         // parameters ---------------------------------------------------------------------------------------------
         const paramTab = tabs.addTab('Parameters');
-        const configForm = data.type === UserTaskConfigForm.TYPE ?
-            new UserTaskConfigForm(data.config, readOnly) :
-            new VtsSchemaForm2({
+        let configForm: {getElement(): JQuery; getValue(): Record<string, unknown>;};
+
+        if (data.type === UserTaskConfigForm.TYPE) {
+            configForm = new UserTaskConfigForm(data.config, readOnly);
+        } else if (data.type === StartConfigForm.TYPE) {
+            configForm = new StartConfigForm(data.config, readOnly);
+        } else {
+            configForm = new VtsSchemaForm2({
                 schema: info?.configSchema,
                 value: data.config,
                 readOnly: readOnly,
                 texts: {noSchema: 'This entry type has no config form, edit the config as JSON.', noFields: 'This entry type has no parameters.'}
             });
+        }
+
         paramTab.body.append(configForm.getElement());
 
         // general / settings -------------------------------------------------------------------------------------

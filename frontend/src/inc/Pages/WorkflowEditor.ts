@@ -27,6 +27,7 @@ import {IssuePanel} from '../Workflow/IssuePanel';
 import {NodePickerDialog} from '../Workflow/NodePickerDialog';
 import {Palette} from '../Workflow/Palette';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
+import {WorkflowPermissionDialog} from '../Workflow/WorkflowPermissionDialog';
 import {WorkflowSettingsDialog} from '../Workflow/WorkflowSettingsDialog';
 import {EventStream} from '../Ws/EventStream';
 import {BasePage} from './BasePage';
@@ -264,6 +265,17 @@ export class WorkflowEditor extends BasePage {
 
         button('Settings', 'fa-gear', (): void => {
             this._openSettings();
+        });
+
+        button('Permissions', 'fa-user-lock', (): void => {
+            if (this._isNew) {
+                Toast.warning('Save the workflow first: permissions belong to a stored workflow.');
+                return;
+            }
+
+            WorkflowPermissionDialog.open(this._definition.id, this._definition.name).catch((e: unknown): void => {
+                Toast.error(e);
+            });
         });
 
         this._writeButtons.push(button('Tidy up', 'fa-wand-magic-sparkles', (): void => {

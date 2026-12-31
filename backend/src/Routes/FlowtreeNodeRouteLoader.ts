@@ -7,6 +7,7 @@ import {NodeRoute} from './NodeRoute.js';
 import {PeerRoute} from './PeerRoute.js';
 import {PluginRoute} from './PluginRoute.js';
 import {ProcessRoute} from './ProcessRoute.js';
+import {StartRoute} from './StartRoute.js';
 import {TaskRoute} from './TaskRoute.js';
 import {UserRoute} from './UserRoute.js';
 import {WorkflowRoute} from './WorkflowRoute.js';
@@ -24,6 +25,7 @@ export class FlowtreeNodeRouteLoader extends HttpRouteLoader {
             new WorkflowRoute(),
             new ProcessRoute(),
             new TaskRoute(),
+            new StartRoute(),
             new CredentialRoute(),
             new NodeRoute(),
             new PeerRoute(),

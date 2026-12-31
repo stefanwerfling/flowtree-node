@@ -23,6 +23,7 @@ import {Credentials as CredentialsPage} from './Pages/Credentials';
 import {Peers as PeersPage} from './Pages/Peers';
 import {Plugins as PluginsPage} from './Pages/Plugins';
 import {Dashboard as DashboardPage} from './Pages/Dashboard';
+import {Home as HomePage} from './Pages/Home';
 import {Inbox as InboxPage} from './Pages/Inbox';
 import {ProcessDetail as ProcessDetailPage} from './Pages/ProcessDetail';
 import {Processes as ProcessesPage} from './Pages/Processes';
@@ -92,6 +93,13 @@ export class PageLoader {
             icon: 'fa-solid fa-gauge',
             aclRight: Right.node_read,
             ref: DashboardPage
+        },
+        {
+            name: HomePage.NAME,
+            title: new LangTextV2({text: 'Home'}),
+            icon: 'fa-solid fa-house',
+            aclRight: Right.workflow_start,
+            ref: HomePage
         },
         {
             name: InboxPage.NAME,

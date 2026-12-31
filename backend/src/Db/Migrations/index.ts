@@ -8,3 +8,5 @@ export {CreateTablePlugin1767000000007} from './Plugin/1-C.js';
 export {AlterTablePluginIsolated1767000000008} from './Plugin/2-A.js';
 export {CreateTableUserGroup1767000000009} from './UserGroup/1-C.js';
 export {CreateTableTask1767000000010} from './Task/1-C.js';
+export {CreateTableWorkflowPermission1767000000011} from './WorkflowPermission/1-C.js';
+export {AlterTableProcessStartedBy1767000000012} from './Process/2-A.js';
