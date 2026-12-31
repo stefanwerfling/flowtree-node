@@ -1,4 +1,4 @@
-import {SchemaCompileIssueData, SchemaConfigFieldHint, SchemaParamSpec, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {SchemaCompileIssueData, SchemaConfigFieldHint, SchemaParamSpec, SchemaRecordUnknown, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
@@ -145,3 +145,39 @@ export const SchemaWorkflowParamsResponse = SchemaDefaultReturn.extend({
 }, {description: 'Design-time params per entry'});
 
 export type WorkflowParamsResponse = ExtractSchemaResultType<typeof SchemaWorkflowParamsResponse>;
+export const SchemaFollowUp = Vts.object({
+    from: Vts.string({description: 'Entry type'}),
+    port: Vts.string({description: 'Output port'}),
+    to: Vts.string({description: 'Entry type that follows'}),
+    count: Vts.number({description: 'Edges in the latest versions of all workflows'})
+}, {description: 'How often an entry type follows a port of another type'});
+
+export type FollowUp = ExtractSchemaResultType<typeof SchemaFollowUp>;
+
+export const SchemaFollowUpResponse = SchemaDefaultReturn.extend({
+    list: Vts.array(SchemaFollowUp)
+}, {description: 'Follow-up statistics for suggestions on a free port'});
+
+export type FollowUpResponse = ExtractSchemaResultType<typeof SchemaFollowUpResponse>;
+
+export const SchemaEntrySampleRequest = Vts.object({
+    workflow: Vts.string({description: 'Workflow id'}),
+    entry: Vts.string({description: 'Entry id'})
+}, {description: 'Values an entry got in the latest run with run data'});
+
+export type EntrySampleRequest = ExtractSchemaResultType<typeof SchemaEntrySampleRequest>;
+
+export const SchemaEntrySample = Vts.object({
+    process: Vts.string({description: 'Process id'}),
+    version: Vts.number({description: 'Workflow version of the run'}),
+    at: Vts.number({description: 'Unix ms of the step'}),
+    params: SchemaRecordUnknown
+}, {description: 'Input params of an entry in a run'});
+
+export type EntrySample = ExtractSchemaResultType<typeof SchemaEntrySample>;
+
+export const SchemaEntrySampleResponse = SchemaDefaultReturn.extend({
+    sample: Vts.or([SchemaEntrySample, Vts.null()])
+}, {description: 'Values of the latest run (null: no run with run data reached the entry)'});
+
+export type EntrySampleResponse = ExtractSchemaResultType<typeof SchemaEntrySampleResponse>;

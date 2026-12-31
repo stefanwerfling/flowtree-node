@@ -4,6 +4,7 @@ import {
     flattenSchemaErrors,
     Ports,
     type PortDefinition,
+    type ProcessState,
     ProcessStatus,
     StoreException,
     type WorkflowDefinition,
@@ -11,7 +12,9 @@ import {
     WorkflowParams
 } from '@stefanwerfling/flowtree';
 import type {
+    EntrySample,
     EntryPortsResponse,
+    FollowUp,
     EntryTypeInfo,
     PortInfo,
     WorkflowParamsResponse,
@@ -122,6 +125,89 @@ export class WorkflowService {
         }
 
         return result.sort((a: WorkflowSummary, b: WorkflowSummary): number => a.name.localeCompare(b.name));
+    }
+
+    /**
+     * How often an entry type follows a port of another type, over the latest versions of all workflows (suggestions
+     * for a free port; types only, no content).
+     * @returns {Promise<FollowUp[]>}
+     */
+    public static async followUps(): Promise<FollowUp[]> {
+        const definitions = await DBHelper.getRepository(WorkflowDefinitionEntity);
+        const rows = await definitions.createQueryBuilder('d')
+        .select(['d.workflowId', 'd.definition'])
+        .where('d.version = (SELECT MAX(d2.version) FROM workflow_definition d2 WHERE d2.workflow_id = d.workflow_id)')
+        .getMany();
+        const counts = new Map<string, FollowUp>();
+
+        for (const row of rows) {
+            let def: WorkflowDefinition;
+
+            try {
+                def = JSON.parse(row.definition) as WorkflowDefinition;
+            } catch {
+                continue;
+            }
+
+            const types = new Map(def.entries.map((e): [string, string] => [e.id, e.type]));
+
+            for (const edge of def.edges) {
+                const from = types.get(edge.from.entry);
+                const to = edge.to === undefined ? undefined : types.get(edge.to.entry);
+
+                if (from === undefined || to === undefined) {
+                    continue;
+                }
+
+                const port = edge.from.port ?? Ports.ACTION;
+                const key = `${from}\u0000${port}\u0000${to}`;
+                const item = counts.get(key) ?? {from: from, port: port, to: to, count: 0};
+
+                item.count++;
+                counts.set(key, item);
+            }
+        }
+
+        return [...counts.values()].sort((a: FollowUp, b: FollowUp): number => b.count - a.count);
+    }
+
+    /**
+     * Input params of an entry in the latest run with run data (test values for the value picker). Looks at the
+     * latest processes of the workflow only.
+     * @param {string} workflow
+     * @param {string} entry
+     * @param {number} scan processes to look at
+     * @returns {Promise<EntrySample|null>}
+     */
+    public static async sample(workflow: string, entry: string, scan: number = 25): Promise<EntrySample | null> {
+        const rows = await (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
+        .select(['p.id', 'p.version', 'p.state'])
+        .where('p.workflow_id = :workflow', {workflow: workflow})
+        .orderBy('p.updated', 'DESC')
+        .take(scan)
+        .getMany();
+
+        for (const row of rows) {
+            let state: ProcessState;
+
+            try {
+                state = JSON.parse(row.state) as ProcessState;
+            } catch {
+                continue;
+            }
+
+            const trace = state.trace ?? [];
+
+            for (let i = trace.length - 1; i >= 0; i--) {
+                const record = trace[i];
+
+                if (record.entry === entry && record.params !== undefined) {
+                    return {process: row.id, version: row.version, at: record.at, params: record.params};
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

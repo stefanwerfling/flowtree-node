@@ -2,6 +2,10 @@ import type {WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {
     type EntryParamFlow,
+    type EntrySample,
+    type FollowUp,
+    SchemaEntrySampleResponse,
+    SchemaFollowUpResponse,
     type EntryPortsResponse,
     type EntryTypeInfo,
     SchemaEntryPortsResponse,
@@ -70,6 +74,24 @@ export class Workflow {
      */
     public static async ports(type: string, version: number, config: unknown): Promise<EntryPortsResponse> {
         return ApiCall.post('workflow/ports', {type: type, version: version, config: config}, SchemaEntryPortsResponse);
+    }
+
+    /**
+     * Follow-up statistics (suggestions on a free port).
+     * @returns {Promise<FollowUp[]>}
+     */
+    public static async followUps(): Promise<FollowUp[]> {
+        return (await ApiCall.get('workflow/followups', SchemaFollowUpResponse)).list;
+    }
+
+    /**
+     * Input values of an entry in the latest run with run data.
+     * @param {string} workflow
+     * @param {string} entry
+     * @returns {Promise<EntrySample|null>}
+     */
+    public static async sample(workflow: string, entry: string): Promise<EntrySample | null> {
+        return (await ApiCall.post('workflow/sample', {workflow: workflow, entry: entry}, SchemaEntrySampleResponse)).sample;
     }
 
     /**

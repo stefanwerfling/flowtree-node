@@ -3,6 +3,11 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes} from 'figtree-schemas';
 import {
     type EntryPortsResponse,
+    type EntrySampleResponse,
+    type FollowUpResponse,
+    SchemaEntrySampleRequest,
+    SchemaEntrySampleResponse,
+    SchemaFollowUpResponse,
     type WorkflowParamsResponse,
     type EntryTypeListResponse,
     Right,
@@ -101,6 +106,28 @@ export class WorkflowRoute extends DefaultRoute {
             bodySchema: SchemaWorkflowParamsRequest,
             responseBodySchema: SchemaWorkflowParamsResponse,
             aclRight: Right.workflow_read
+        });
+
+        this._get(this._getUrl('v1', WorkflowRoute.BASE, 'followups'), DefaultRouteCheckUserIsLoginACL, async(): Promise<FollowUpResponse> => routeRun(async() => ({
+            statusCode: StatusCodes.OK,
+            list: await WorkflowService.followUps()
+        })), {
+            description: 'Which entry types follow which ports (suggestions on a free port)',
+            tags: ['workflow'],
+            responseBodySchema: SchemaFollowUpResponse,
+            aclRight: Right.workflow_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'sample'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntrySampleResponse> => routeRun(async() => {
+            const body = need(data.body);
+
+            return {statusCode: StatusCodes.OK, sample: await WorkflowService.sample(body.workflow, body.entry)};
+        }), {
+            description: 'Input values of an entry in the latest run with run data (process data: needs process_read)',
+            tags: ['workflow'],
+            bodySchema: SchemaEntrySampleRequest,
+            responseBodySchema: SchemaEntrySampleResponse,
+            aclRight: Right.process_read
         });
 
         this._post(this._getUrl('v1', WorkflowRoute.BASE, 'ports'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntryPortsResponse> => {

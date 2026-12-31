@@ -8,6 +8,7 @@ import {
     Select2,
     type SelectOption2,
     Textarea2,
+    ValueTable2,
     VtsSchemaForm2
 } from 'bambooo';
 import {
@@ -19,7 +20,7 @@ import {
     PlacementMode,
     type RecordCredentialRef
 } from '@stefanwerfling/flowtree/schemas';
-import {type CredentialEntry, type EntryParamFlow, type EntryTypeInfo, type PortInfo, type PortParams, Right} from 'flowtree-node-schemas';
+import {type CredentialEntry, type EntryParamFlow, type EntrySample, type EntryTypeInfo, type PortInfo, type PortParams, Right} from 'flowtree-node-schemas';
 import {Credential as CredentialApi} from '../Api/Credential';
 import {I18n} from '../I18n/I18n';
 import {Session} from '../Session';
@@ -46,6 +47,16 @@ export type EntryFormContext = {
      * Name of an entry id.
      */
     entryName?: (id: string) => string;
+
+    /**
+     * Values of the entry in the latest run with run data (U7: shown in the value pickers and the values tab).
+     */
+    sample?: Promise<EntrySample | null>;
+
+    /**
+     * Open a process (link of the sample).
+     */
+    openProcess?: (id: string) => void;
 };
 
 /**
@@ -120,7 +131,7 @@ export class EntryForm {
 
         // parameters ---------------------------------------------------------------------------------------------
         const paramTab = tabs.addTab(I18n.t('Parameters'));
-        const widgets = new ParamWidgets(context.params, context.entryName);
+        const widgets = new ParamWidgets(context.params, context.entryName, context.sample?.then((s: EntrySample | null): Record<string, unknown> | null => s?.params ?? null));
         const hints = info?.configHints ?? [];
         let configForm: {getElement(): JQuery; getValue(): Record<string, unknown>;};
 
@@ -418,8 +429,11 @@ export class EntryForm {
         const loading = jQuery('<div class="text-body-secondary py-3"/>')
         .append(jQuery('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"/>'), document.createTextNode(I18n.t('Loading…')))
         .appendTo(body);
+
+        // design-time values first, the test run below
+        const sampleBox = jQuery('<div/>');
         const section = (title: string, hint: string): JQuery => {
-            const box = jQuery('<section class="mb-4"/>').appendTo(body);
+            const box = jQuery('<section class="mb-4"/>').insertBefore(sampleBox);
 
             jQuery('<h6 class="mb-1"/>').text(title).appendTo(box);
             jQuery('<div class="form-text mt-0 mb-2"/>').text(hint).appendTo(box);
@@ -427,11 +441,39 @@ export class EntryForm {
             return box;
         };
 
+        context.sample?.then((sample: EntrySample | null): void => {
+            if (sample === null) {
+                return;
+            }
+
+            const box = jQuery('<section class="mb-4"/>').appendTo(sampleBox);
+            const hint = jQuery('<div class="form-text mt-0 mb-2"/>').appendTo(box);
+
+            jQuery('<h6 class="mb-1"/>').text(I18n.t('Latest test run')).insertBefore(hint);
+            hint.append(document.createTextNode(`${I18n.t('Values this entry got on %s in process', new Date(sample.at).toLocaleString(I18n.locale()))} `));
+
+            if (context.openProcess === undefined) {
+                hint.append(jQuery('<span class="font-monospace"/>').text(sample.process.slice(0, 8)));
+            } else {
+                const open = context.openProcess;
+
+                hint.append(Html.link(sample.process.slice(0, 8), (): void => {
+                    open(sample.process);
+                }).addClass('font-monospace').attr('title', sample.process));
+            }
+
+            hint.append(document.createTextNode(` (v${sample.version}).`));
+            box.append(new ValueTable2({value: sample.params}).getElement());
+        }).catch((e: unknown): void => {
+            console.error(e);
+        });
+
         context.params?.then((flow: EntryParamFlow | null): void => {
             loading.remove();
+            body.append(sampleBox);
 
             if (flow === null) {
-                jQuery('<div class="text-body-secondary"/>').text(I18n.t('No values known here.')).appendTo(body);
+                jQuery('<div class="text-body-secondary"/>').text(I18n.t('No values known here.')).insertBefore(sampleBox);
                 return;
             }
 
@@ -459,6 +501,7 @@ export class EntryForm {
         }).catch((e: unknown): void => {
             console.error(e);
             loading.text(I18n.t('The values could not be loaded.'));
+            body.append(sampleBox);
         });
     }
 

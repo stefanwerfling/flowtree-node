@@ -50,10 +50,13 @@ export class ParamWidgets {
      * Constructor.
      * @param {Promise<EntryParamFlow|null>|undefined} params
      * @param {(id: string) => string} [entryName]
+     * @param {Promise<Record<string, unknown>|null>} [samples] values of a test run (shown beside the paths)
      */
-    public constructor(params: Promise<EntryParamFlow | null> | undefined, protected readonly _entryName?: (id: string) => string) {
-        params?.then((flow: EntryParamFlow | null): void => {
-            this._items = (flow?.input ?? []).map((s: ParamSpec): PathItem2 => this._item(s));
+    public constructor(params: Promise<EntryParamFlow | null> | undefined, protected readonly _entryName?: (id: string) => string, samples?: Promise<Record<string, unknown> | null>) {
+        const safeSamples = (samples ?? Promise.resolve(null)).catch((): null => null);
+
+        params?.then(async(flow: EntryParamFlow | null): Promise<void> => {
+            this._items = ParamWidgets.withSamples((flow?.input ?? []).map((s: ParamSpec): PathItem2 => this._item(s)), await safeSamples, I18n.t('test run'));
 
             for (const target of this._targets) {
                 target.setItems(this._items);
@@ -61,6 +64,94 @@ export class ParamWidgets {
         }).catch((e: unknown): void => {
             console.error(e);
         });
+    }
+
+    /**
+     * Short text of a sample value.
+     * @param {unknown} value
+     * @returns {string}
+     */
+    public static sampleText(value: unknown): string {
+        if (value === null || value === undefined) {
+            return '–';
+        }
+
+        if (Array.isArray(value)) {
+            return `[${value.length}]`;
+        }
+
+        if (typeof value === 'object') {
+            return '{…}';
+        }
+
+        const text = typeof value === 'string' ? `"${value}"` : String(value);
+
+        return text.length > 40 ? `${text.slice(0, 39)}…` : text;
+    }
+
+    /**
+     * Add the values of a test run: as sample of the known paths, unknown paths (up to depth 3) as new items.
+     * @param {PathItem2[]} items
+     * @param {Record<string, unknown>|null} values
+     * @param {string} source label of new items
+     * @param {number} max new items at most
+     * @returns {PathItem2[]}
+     */
+    public static withSamples(items: PathItem2[], values: Record<string, unknown> | null, source: string, max: number = 200): PathItem2[] {
+        if (values === null) {
+            return items;
+        }
+
+        const flat = new Map<string, unknown>();
+        const walk = (value: unknown, prefix: string, depth: number): void => {
+            if (prefix !== '') {
+                flat.set(prefix, value);
+            }
+
+            if (depth < 3 && typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                for (const [key, child] of Object.entries(value)) {
+                    walk(child, prefix === '' ? key : `${prefix}.${key}`, depth + 1);
+                }
+            }
+        };
+
+        walk(values, '', 0);
+
+        const result = items.map((item: PathItem2): PathItem2 => flat.has(item.path) ? {...item, sample: ParamWidgets.sampleText(flat.get(item.path))} : item);
+        const known = new Set(items.map((i: PathItem2): string => i.path));
+        let added = 0;
+
+        for (const [path, value] of flat) {
+            if (known.has(path) || added >= max) {
+                continue;
+            }
+
+            let type = 'unknown';
+
+            if (Array.isArray(value)) {
+                type = 'array';
+            } else if (value !== null) {
+                type = typeof value;
+            }
+
+            // children follow their parent: after the parent's last descendant
+            const dot = path.lastIndexOf('.');
+            const parent = dot === -1 ? null : path.slice(0, dot);
+            let at = result.length;
+
+            if (parent !== null) {
+                const last = result.reduce((found: number, i: PathItem2, index: number): number => i.path === parent || i.path.startsWith(`${parent}.`) ? index : found, -1);
+
+                if (last !== -1) {
+                    at = last + 1;
+                }
+            }
+
+            result.splice(at, 0, {path: path, type: type, source: source, sample: ParamWidgets.sampleText(value)});
+            added++;
+        }
+
+        return result;
     }
 
     /**

@@ -13,6 +13,7 @@ import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
 import {WorkflowPermissionDialog} from '../Workflow/WorkflowPermissionDialog';
 import {WorkflowSettingsDialog} from '../Workflow/WorkflowSettingsDialog';
+import {type WorkflowTemplate, WorkflowTemplates} from '../Workflow/WorkflowTemplates';
 import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
 import {Processes} from './Processes';
@@ -65,7 +66,7 @@ export class Workflows extends BasePage {
         if (Session.canWriteWorkflows()) {
             const add = new ButtonDefault2({title: I18n.t('New workflow'), icon: 'fa-plus', btnClass: ButtonClass2.primary});
             add.setOnClickFn((): void => {
-                this._newWorkflow();
+                this._newWorkflow().then();
             });
             add.appendTo(this._card.getToolsElement());
         }
@@ -224,14 +225,43 @@ export class Workflows extends BasePage {
     }
 
     /**
-     * New workflow: id + name, then the editor with a Start entry.
+     * New workflow: template, id + name, then the editor with the entries of the template.
      * @protected
      */
-    protected _newWorkflow(): void {
-        const dialog = new FormDialog({title: Html.text(I18n.t('New workflow')), size: ModalDialogType2.small, saveTitle: I18n.t('Create')});
+    protected async _newWorkflow(): Promise<void> {
+        let catalog: EntryTypeCatalog | null = null;
+
+        try {
+            catalog = await EntryTypeCatalog.load();
+        } catch (e) {
+            console.error(e);
+        }
+
+        const dialog = new FormDialog({title: Html.text(I18n.t('New workflow')), size: ModalDialogType2.large, saveTitle: I18n.t('Create')});
+        const templates = WorkflowTemplates.list(catalog);
+        const chosen: {template: WorkflowTemplate | undefined;} = {template: templates[0]};
+        const grid = jQuery('<div class="ft-pick-grid ft-pick-suggested" role="radiogroup"/>').attr('aria-label', I18n.t('Template'));
+
+        for (const item of templates) {
+            const tile = jQuery('<button type="button" class="btn btn-outline-secondary text-start ft-pick" role="radio"/>')
+            .attr('aria-checked', item === chosen.template ? 'true' : 'false')
+            .toggleClass('active', item === chosen.template)
+            .append(
+                jQuery('<div class="fw-semibold"/>').append(Html.icon(item.icon), ' ', document.createTextNode(item.title)),
+                jQuery('<div class="small ft-pick-text"/>').text(item.description)
+            )
+            .on('click', (): void => {
+                chosen.template = item;
+                grid.children().removeClass('active').attr('aria-checked', 'false');
+                tile.addClass('active').attr('aria-checked', 'true');
+            })
+            .appendTo(grid);
+        }
+
         const id = new Input2({placeholder: I18n.t('e.g. %s', 'order-import')});
         const name = new Input2({placeholder: I18n.t('Order import')});
 
+        dialog.addGroup(I18n.t('Template'), grid);
         dialog.addGroup(I18n.t('Id'), id, I18n.t('Stable id: letters, digits, "_", "-", ".", ":". Can not be changed after the first save.'));
         dialog.addGroup(I18n.t('Name'), name);
 
@@ -247,17 +277,17 @@ export class Workflows extends BasePage {
                 throw new Error(I18n.t('A workflow "%s" exists already.', newId));
             }
 
-            const definition: WorkflowDefinition = {format: 2, id: newId, version: 1, name: newName, entries: [], edges: []};
+            let definition: WorkflowDefinition = {format: 2, id: newId, version: 1, name: newName, entries: [], edges: []};
 
-            try {
-                const catalog = await EntryTypeCatalog.load();
-                const start = catalog.get('Start') ?? catalog.list().find((t): boolean => t.start);
+            if (chosen.template === undefined) {
+                // a node without the basic Start: its first start type
+                const start = catalog?.list().find((t): boolean => t.start);
 
                 if (start !== undefined) {
                     definition.entries.push({id: 'start', type: start.type, typeVersion: start.version, config: {}, ui: {x: 100, y: 100}});
                 }
-            } catch (e) {
-                console.error(e);
+            } else {
+                definition = WorkflowTemplates.definition(chosen.template, newId, newName, catalog);
             }
 
             await Nav.load(new WorkflowEditor(newId, undefined, definition));

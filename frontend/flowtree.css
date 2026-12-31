@@ -108,3 +108,21 @@
     min-width: 6rem;
     max-width: 9rem;
 }
+
+/* entry picker on a free port (U7) */
+.ft-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.5rem;
+}
+
+.ft-pick-suggested {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.ft-pick-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

@@ -1,6 +1,6 @@
 import {ButtonClass2, ButtonDefault2, Card2, CardBodyType2, Select2, type SelectOption2} from 'bambooo';
 import type {CompileIssueData, EdgeDefinition, WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
-import {type NodeEvent, Right, type WorkflowVersion} from 'flowtree-node-schemas';
+import {type FollowUp, type NodeEvent, Right, type WorkflowVersion} from 'flowtree-node-schemas';
 import {
     type WorkflowChange,
     type WorkflowClickEvent,
@@ -22,6 +22,7 @@ import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
 import {EntryInspector} from '../Workflow/EntryInspector';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
+import {FollowUpSuggester} from '../Workflow/FollowUpSuggester';
 import {GraphLoader} from '../Workflow/GraphLoader';
 import {GraphMapper, type MappedDefinition} from '../Workflow/GraphMapper';
 import {IssuePanel} from '../Workflow/IssuePanel';
@@ -162,6 +163,12 @@ export class WorkflowEditor extends BasePage {
      * @protected
      */
     protected _inspector: EntryInspector | null = null;
+
+    /**
+     * Follow-up statistics (null: not loaded yet).
+     * @protected
+     */
+    protected _followUps: Promise<FollowUp[]> | null = null;
 
     /**
      * Editor container.
@@ -428,8 +435,13 @@ export class WorkflowEditor extends BasePage {
                 return;
             }
 
-            NodePickerDialog.open(editor.typesFor(request.port, request.dir), (type: string): void => {
-                editor.addNodeFrom(request.port, request.dir, this._nodeInput(type));
+            const types = editor.typesFor(request.port, request.dir);
+            const node = editor.getNode(request.port.node);
+
+            this._suggest(node === undefined ? '' : node.type, request.port.port, request.dir, types).then((suggested: string[]): void => {
+                NodePickerDialog.open(types, (type: string): void => {
+                    editor.addNodeFrom(request.port, request.dir, this._nodeInput(type));
+                }, this._catalog, suggested);
             });
         });
 
@@ -440,8 +452,13 @@ export class WorkflowEditor extends BasePage {
 
             const types = this._catalog.nodeTypes().filter((t: WorkflowNodeType): boolean => (t.inputs ?? []).length > 0 && (t.outputs ?? []).length > 0);
 
-            NodePickerDialog.open(types, (type: string): void => {
-                editor.insertNode(request.connection, this._nodeInput(type));
+            const connection = editor.getDocument().connections.find((c): boolean => c.id === request.connection);
+            const node = connection === undefined ? undefined : editor.getNode(connection.from.node);
+
+            this._suggest(node === undefined ? '' : node.type, connection?.from.port ?? '', 'out', types).then((suggested: string[]): void => {
+                NodePickerDialog.open(types, (type: string): void => {
+                    editor.insertNode(request.connection, this._nodeInput(type));
+                }, this._catalog, suggested);
             });
         });
 
@@ -761,6 +778,30 @@ export class WorkflowEditor extends BasePage {
     }
 
     /**
+     * Suggested types for a free port (statistics of the stored workflows, loaded once per page).
+     * @param {string} nodeType node type at the port (may carry an entry id)
+     * @param {string} port
+     * @param {'in'|'out'} dir
+     * @param {WorkflowNodeType[]} types fitting node types
+     * @returns {Promise<string[]>}
+     * @protected
+     */
+    protected async _suggest(nodeType: string, port: string, dir: 'in' | 'out', types: WorkflowNodeType[]): Promise<string[]> {
+        if (this._followUps === null) {
+            this._followUps = WorkflowApi.followUps().catch((e: unknown): FollowUp[] => {
+                console.error(e);
+
+                return [];
+            });
+        }
+
+        const sep = nodeType.indexOf(EntryTypeCatalog.SEP);
+        const base = sep === -1 ? nodeType : nodeType.substring(0, sep);
+
+        return new FollowUpSuggester(await this._followUps).suggest(base, port, dir, types.map((t: WorkflowNodeType): string => t.type));
+    }
+
+    /**
      * Default entry data of a type.
      * @param {string} type
      * @returns {EntryNodeData}
@@ -829,6 +870,8 @@ export class WorkflowEditor extends BasePage {
         const data = GraphMapper.entryOf(node) ?? this._defaultEntry(node.type.split(EntryTypeCatalog.SEP)[0]);
         const context: EntryDialogContext = {
             params: WorkflowApi.params(this._mapDefinition().definition, id),
+            // values of the latest run with run data (process data: process_read only)
+            sample: Session.hasRight(Right.process_read) ? WorkflowApi.sample(this._workflowId, id).catch((): null => null) : Promise.resolve(null),
             entryName: (entryId: string): string => {
                 const other = editor.getNode(entryId);
 
