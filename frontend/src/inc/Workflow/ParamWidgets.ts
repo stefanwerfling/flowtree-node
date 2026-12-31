@@ -1,4 +1,8 @@
 import {
+    DurationInput2,
+    KeyValueInput2,
+    type KeyValueControl2,
+    LiteralInput2,
     PathListInput2,
     PathPicker2,
     type PathItem2,
@@ -87,14 +91,16 @@ export class ParamWidgets {
      * @param {string} value
      * @param {boolean} readOnly
      * @param {string} [placeholder]
+     * @param {boolean} [allowNew] a target that may be new (no warning for unknown paths)
      * @returns {PathPicker2}
      */
-    public path(value: string, readOnly: boolean, placeholder?: string): PathPicker2 {
+    public path(value: string, readOnly: boolean, placeholder?: string, allowNew: boolean = false): PathPicker2 {
         return this._register(new PathPicker2({
             value: value,
             readOnly: readOnly,
+            allowNew: allowNew,
             placeholder: placeholder ?? I18n.t('e.g. order.total'),
-            texts: {...ParamWidgets.texts(), unknown: I18n.t('Not known here - check the path.'), choose: I18n.t('Choose a value')}
+            texts: {...ParamWidgets.texts(), unknown: I18n.t('Not known here - check the path.'), choose: I18n.t('Choose a value'), newValue: I18n.t('New value')}
         }));
     }
 
@@ -130,6 +136,119 @@ export class ParamWidgets {
             tokenPath: ParamWidgets.tokenPath,
             texts: {...ParamWidgets.texts(), insert: I18n.t('Insert a value')}
         }));
+    }
+
+    /**
+     * Duration with a unit.
+     * @param {number|null} value seconds or milliseconds
+     * @param {boolean} ms value in milliseconds
+     * @param {boolean} readOnly
+     * @returns {DurationInput2}
+     */
+    public duration(value: number | null, ms: boolean, readOnly: boolean): DurationInput2 {
+        return new DurationInput2({value: value, base: ms ? 'ms' : 's', readOnly: readOnly});
+    }
+
+    /**
+     * Date and time input (local time) for Unix ms.
+     * @param {number|undefined} ms
+     * @param {boolean} readOnly
+     * @returns {JQuery}
+     */
+    public static dateTime(ms: number | undefined, readOnly: boolean): JQuery {
+        const input = jQuery('<input type="datetime-local" class="form-control" step="1"/>').prop('readonly', readOnly);
+
+        if (ms !== undefined && Number.isFinite(ms)) {
+            const d = new Date(ms - (new Date(ms).getTimezoneOffset() * 60_000));
+
+            input.val(d.toISOString().slice(0, 19));
+        }
+
+        return input;
+    }
+
+    /**
+     * Unix ms of a date and time input (undefined: empty).
+     * @param {JQuery} input
+     * @returns {number|undefined}
+     */
+    public static readDateTime(input: JQuery): number | undefined {
+        const text = `${input.val() ?? ''}`;
+
+        if (text === '') {
+            return undefined;
+        }
+
+        const ms = new Date(text).getTime();
+
+        if (!Number.isFinite(ms)) {
+            throw new Error(I18n.t('a date and time is expected'));
+        }
+
+        return ms;
+    }
+
+    /**
+     * Plain object of a value (anything else: empty).
+     * @param {unknown} value
+     * @returns {Record<string, unknown>}
+     */
+    public static record(value: unknown): Record<string, unknown> {
+        return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    }
+
+    /**
+     * Table instead of a JSON record: valueMap target path <- fixed value, copyMap target path <- param,
+     * renameMap param -> new name.
+     * @param {ConfigWidget} kind
+     * @param {Record<string, unknown>} value
+     * @param {boolean} readOnly
+     * @returns {KeyValueInput2}
+     */
+    public map(kind: ConfigWidget, value: Record<string, unknown>, readOnly: boolean): KeyValueInput2 {
+        const picker = (v: unknown): KeyValueControl2 => {
+            const p = this.path(typeof v === 'string' ? v : '', readOnly);
+
+            return {getElement: (): JQuery => p.getElement(), getValue: (): unknown => p.getValue()};
+        };
+        const target = (v: unknown): KeyValueControl2 => {
+            const p = this.path(typeof v === 'string' ? v : '', readOnly, I18n.t('new or existing path'), true);
+
+            return {getElement: (): JQuery => p.getElement(), getValue: (): unknown => p.getValue()};
+        };
+        const literal = (v: unknown): KeyValueControl2 => {
+            const l = new LiteralInput2({value: v, readOnly: readOnly});
+
+            return {getElement: (): JQuery => l.getElement(), getValue: (): unknown => l.getValue()};
+        };
+        const name = (v: unknown): KeyValueControl2 => {
+            const input = jQuery('<input type="text" class="form-control font-monospace"/>')
+            .attr('placeholder', I18n.t('new name'))
+            .val(typeof v === 'string' ? v : '')
+            .prop('readonly', readOnly);
+
+            return {getElement: (): JQuery => input, getValue: (): unknown => `${input.val() ?? ''}`.trim()};
+        };
+
+        switch (kind) {
+            case ConfigWidget.copyMap:
+                return new KeyValueInput2({
+                    value: value, readOnly: readOnly, keyControl: target, valueControl: picker,
+                    keyTitle: I18n.t('Target'), valueTitle: I18n.t('Copy from'), addText: I18n.t('Add a copy')
+                });
+
+            case ConfigWidget.renameMap:
+                return new KeyValueInput2({
+                    value: value, readOnly: readOnly, keyControl: picker, valueControl: name, separator: 'fa-arrow-right',
+                    keyTitle: I18n.t('Value'), valueTitle: I18n.t('New name'), addText: I18n.t('Add a rename')
+                });
+
+            default:
+                return new KeyValueInput2({
+                    value: value, readOnly: readOnly, keyControl: target, valueControl: literal,
+                    keyTitle: I18n.t('Target'), valueTitle: I18n.t('Fixed value'), addText: I18n.t('Add a value')
+                });
+        }
     }
 
     /**
@@ -176,6 +295,32 @@ export class ParamWidgets {
                         getElement: (): JQuery => input.getElement(),
                         getValue: (): unknown => input.getValue().trim() === '' && optional ? undefined : input.getValue()
                     };
+                }
+
+                case ConfigWidget.seconds:
+                case ConfigWidget.milliseconds: {
+                    const input = this.duration(typeof value === 'number' ? value : null, hint.widget === ConfigWidget.milliseconds, readOnly);
+
+                    return {getElement: (): JQuery => input.getElement(), getValue: (): unknown => input.getValue()};
+                }
+
+                case ConfigWidget.timestampMs: {
+                    const input = ParamWidgets.dateTime(typeof value === 'number' ? value : undefined, readOnly);
+
+                    return {getElement: (): JQuery => input, getValue: (): unknown => ParamWidgets.readDateTime(input)};
+                }
+
+                case ConfigWidget.valueMap:
+                case ConfigWidget.copyMap:
+                case ConfigWidget.renameMap: {
+                    const map = this.map(hint.widget, ParamWidgets.record(value), readOnly);
+                    const record = (): unknown => {
+                        const r = map.getValue();
+
+                        return Object.keys(r).length === 0 && optional ? undefined : r;
+                    };
+
+                    return {getElement: (): JQuery => map.getElement(), getValue: record};
                 }
             }
 

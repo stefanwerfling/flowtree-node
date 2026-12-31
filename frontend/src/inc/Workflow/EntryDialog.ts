@@ -12,6 +12,7 @@ import {FormDialog} from '../Dialogs/FormDialog';
 import {Session} from '../Session';
 import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
+import {ConditionConfigForm} from './Config/ConditionConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
@@ -101,6 +102,8 @@ export class EntryDialog {
 
         if (data.type === UserTaskConfigForm.TYPE) {
             configForm = new UserTaskConfigForm(data.config, readOnly, widgets);
+        } else if (data.type === ConditionConfigForm.TYPE) {
+            configForm = new ConditionConfigForm(data.config, readOnly, widgets);
         } else if (data.type === StartConfigForm.TYPE) {
             configForm = new StartConfigForm(data.config, readOnly);
         } else {
