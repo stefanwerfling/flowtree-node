@@ -17,6 +17,7 @@ import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
 import {Processes} from './Processes';
 import {WorkflowEditor} from './WorkflowEditor';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Workflow list (latest version each): new, open in the editor, processes, start.
@@ -56,20 +57,20 @@ export class Workflows extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Workflows');
+        this._setTitle(I18n.t('Workflows'));
 
-        this._card = new Card2({title: 'Workflows', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Workflows'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
 
         if (Session.canWriteWorkflows()) {
-            const add = new ButtonDefault2({title: 'New workflow', icon: 'fa-plus', btnClass: ButtonClass2.primary});
+            const add = new ButtonDefault2({title: I18n.t('New workflow'), icon: 'fa-plus', btnClass: ButtonClass2.primary});
             add.setOnClickFn((): void => {
                 this._newWorkflow();
             });
             add.appendTo(this._card.getToolsElement());
         }
 
-        this._table = new SimpleTable(['Name', 'Id', 'Latest version', 'Versions', 'Open processes', 'Tenant', 'Updated', '']);
+        this._table = new SimpleTable([I18n.t('Name'), I18n.t('Id'), I18n.t('Latest version'), I18n.t('Versions'), I18n.t('Open processes'), I18n.t('Tenant'), I18n.t('Updated'), '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
         await this._reload();
@@ -93,7 +94,7 @@ export class Workflows extends BasePage {
             table.clear();
 
             if (this._list.length === 0) {
-                table.setEmpty('No workflows yet.');
+                table.setEmpty(I18n.t('No workflows yet.'));
             }
 
             for (const wf of this._list) {
@@ -118,22 +119,22 @@ export class Workflows extends BasePage {
         };
 
         const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
-        menu.addMenuItem(Session.canWriteWorkflows() ? 'Edit' : 'Open', open, 'fa-solid fa-pen');
+        menu.addMenuItem(Session.canWriteWorkflows() ? I18n.t('Edit') : I18n.t('Open'), open, 'fa-solid fa-pen');
 
         if (Session.hasRight(Right.process_read)) {
-            menu.addMenuItem('Processes', (): void => {
+            menu.addMenuItem(I18n.t('Processes'), (): void => {
                 Nav.load(new Processes({workflow: wf.id})).then();
             }, 'fa-solid fa-gears');
         }
 
-        menu.addMenuItem('Permissions', (): void => {
+        menu.addMenuItem(I18n.t('Permissions'), (): void => {
             WorkflowPermissionDialog.open(wf.id, wf.name).catch((e: unknown): void => {
                 Toast.error(e);
             });
         }, 'fa-solid fa-user-lock');
 
         if (Session.canControlProcesses()) {
-            menu.addMenuItem('Start process', (): void => {
+            menu.addMenuItem(I18n.t('Start process'), (): void => {
                 this._start(wf).then();
             }, 'fa-solid fa-play');
         }
@@ -178,23 +179,23 @@ export class Workflows extends BasePage {
      * @protected
      */
     protected _newWorkflow(): void {
-        const dialog = new FormDialog({title: Html.text('New workflow'), size: ModalDialogType2.small, saveTitle: 'Create'});
-        const id = new Input2({placeholder: 'e.g. order-import'});
-        const name = new Input2({placeholder: 'Order import'});
+        const dialog = new FormDialog({title: Html.text(I18n.t('New workflow')), size: ModalDialogType2.small, saveTitle: I18n.t('Create')});
+        const id = new Input2({placeholder: I18n.t('e.g. %s', 'order-import')});
+        const name = new Input2({placeholder: I18n.t('Order import')});
 
-        dialog.addGroup('Id', id, 'Stable id: letters, digits, "_", "-", ".", ":". Can not be changed after the first save.');
-        dialog.addGroup('Name', name);
+        dialog.addGroup(I18n.t('Id'), id, I18n.t('Stable id: letters, digits, "_", "-", ".", ":". Can not be changed after the first save.'));
+        dialog.addGroup(I18n.t('Name'), name);
 
         dialog.setOnSave(async(): Promise<boolean> => {
             const newId = id.getValue().trim();
             const newName = name.getValue().trim() === '' ? newId : name.getValue().trim();
 
             if (!WorkflowSettingsDialog.ID_PATTERN.test(newId)) {
-                throw new Error('Id: letters, digits, "_", "-", ".", ":" only.');
+                throw new Error(I18n.t('Id: letters, digits, "_", "-", ".", ":" only.'));
             }
 
             if (this._list.some((w: WorkflowSummary): boolean => w.id === newId)) {
-                throw new Error(`A workflow "${newId}" exists already.`);
+                throw new Error(I18n.t('A workflow "%s" exists already.', newId));
             }
 
             const definition: WorkflowDefinition = {format: 2, id: newId, version: 1, name: newName, entries: [], edges: []};

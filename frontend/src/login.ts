@@ -1,11 +1,19 @@
 import {UnauthorizedError} from 'bambooo';
 import {Login} from './inc/Api/Login';
+import {I18n} from './inc/I18n/I18n';
 import {ErrorText} from './inc/Utils/ErrorText';
 
 /**
  * Login page (plain jQuery): login/login, then the app.
  */
 const init = (): void => {
+    I18n.init();
+    document.title = `FlowTree Node - ${I18n.t('Login')}`;
+    jQuery('.login-box-msg').text(I18n.t('Sign in to start your session'));
+    jQuery('#input_username').attr('placeholder', I18n.t('User name'));
+    jQuery('#input_password').attr('placeholder', I18n.t('Password'));
+    jQuery('#btnsignin').text(I18n.t('Sign In'));
+
     const error = jQuery('#login_error');
     const button = jQuery('#btnsignin');
 
@@ -30,7 +38,7 @@ const init = (): void => {
         error.addClass('d-none');
 
         if (username === '' || password === '') {
-            showError('Please enter user name and password.');
+            showError(I18n.t('Please enter user name and password.'));
             return;
         }
 

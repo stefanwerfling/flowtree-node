@@ -1,6 +1,7 @@
 import {FormGroup2, ModalDialog2, ModalDialogType2} from 'bambooo';
 import type {UiContent} from '../Types/UiContent';
 import {ErrorText} from '../Utils/ErrorText';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Save handler: true closes the dialog, false keeps it open; a thrown error is shown in the dialog.
@@ -50,7 +51,7 @@ export class FormDialog {
         this._modal = new ModalDialog2({
             title: options.title,
             modalType: options.size ?? ModalDialogType2.large,
-            buttonClose: {title: options.closeTitle ?? 'Close'},
+            buttonClose: {title: options.closeTitle ?? I18n.t('Close')},
             onHidden: async(): Promise<void> => {
                 this._modal.destroy();
             }
@@ -59,7 +60,7 @@ export class FormDialog {
         this._error = jQuery('<div class="alert alert-danger d-none ft-dialog-error" role="alert"/>').appendTo(this._modal.getBody());
 
         if (options.readOnly !== true) {
-            this._modal.addButtonSave(options.saveTitle ?? 'Save', true);
+            this._modal.addButtonSave(options.saveTitle ?? I18n.t('Save'), true);
             this._modal.setOnSave(async(): Promise<void> => {
                 await this._save();
             });

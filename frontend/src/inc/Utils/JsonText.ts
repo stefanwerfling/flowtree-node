@@ -1,3 +1,5 @@
+import {I18n} from '../I18n/I18n';
+
 /**
  * JSON text fields: format and parse.
  */
@@ -26,7 +28,7 @@ export class JsonText {
         try {
             return JSON.parse(text);
         } catch (e) {
-            throw new Error(`${field}: invalid JSON (${e instanceof Error ? e.message : String(e)})`, {cause: e});
+            throw new Error(I18n.t('%s: invalid JSON (%s)', field, e instanceof Error ? e.message : String(e)), {cause: e});
         }
     }
 
@@ -44,7 +46,7 @@ export class JsonText {
         const value = JsonText.parse(text, field);
 
         if (!JsonText.isObject(value)) {
-            throw new Error(`${field}: a JSON object {...} is expected`);
+            throw new Error(`${field}: ${I18n.t('a JSON object {...} is expected')}`);
         }
 
         return value;

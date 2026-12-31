@@ -2,6 +2,7 @@ import {InputType2, Input2, ModalDialogType2, Select2, Switch2, Textarea2} from 
 import {TraceMode, type WorkflowDefinition, type WorkflowLimits, type WorkflowSettings} from '@stefanwerfling/flowtree/schemas';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Html} from '../Utils/Html';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Save handler: the changed definition head (entries/edges untouched).
@@ -27,7 +28,7 @@ export class WorkflowSettingsDialog {
      * @param {WorkflowSettingsSaveFn} onSave
      */
     public static open(definition: WorkflowDefinition, idEditable: boolean, readOnly: boolean, onSave: WorkflowSettingsSaveFn): void {
-        const dialog = new FormDialog({title: Html.text('Workflow settings'), size: ModalDialogType2.large, readOnly: readOnly, saveTitle: 'Apply'});
+        const dialog = new FormDialog({title: Html.text(I18n.t('Workflow settings')), size: ModalDialogType2.large, readOnly: readOnly, saveTitle: I18n.t('Apply')});
         const settings: WorkflowSettings = definition.settings ?? {};
         const limits: WorkflowLimits = settings.limits ?? {};
         const num = (value: number | null | undefined, placeholder: string): Input2 => new Input2({
@@ -40,34 +41,34 @@ export class WorkflowSettingsDialog {
         const id = new Input2({value: definition.id, readOnly: readOnly || !idEditable});
         const name = new Input2({value: definition.name, readOnly: readOnly});
         const description = new Textarea2({value: definition.description ?? '', rows: 3, readOnly: readOnly});
-        const tenant = new Input2({value: definition.tenant ?? '', placeholder: 'all tenants', readOnly: readOnly});
-        const autoAdopt = new Switch2({label: 'Processes follow new versions automatically', enable: settings.autoAdopt === true, readOnly: readOnly});
-        const errorWorkflow = new Input2({value: settings.errorWorkflow ?? '', placeholder: 'workflow id', readOnly: readOnly});
-        const maxSteps = num(limits.maxSteps, 'runtime default');
-        const maxRunTime = num(limits.maxRunTime, 'runtime default');
-        const maxTokens = num(limits.maxTokens, 'runtime default');
-        const deadline = num(limits.deadline, 'none');
+        const tenant = new Input2({value: definition.tenant ?? '', placeholder: I18n.t('all tenants'), readOnly: readOnly});
+        const autoAdopt = new Switch2({label: I18n.t('Processes follow new versions automatically'), enable: settings.autoAdopt === true, readOnly: readOnly});
+        const errorWorkflow = new Input2({value: settings.errorWorkflow ?? '', placeholder: I18n.t('workflow id'), readOnly: readOnly});
+        const maxSteps = num(limits.maxSteps, I18n.t('runtime default'));
+        const maxRunTime = num(limits.maxRunTime, I18n.t('runtime default'));
+        const maxTokens = num(limits.maxTokens, I18n.t('runtime default'));
+        const deadline = num(limits.deadline, I18n.t('none'));
         const trace = new Select2({
             values: [
-                {key: TraceMode.off, value: 'Off'},
-                {key: TraceMode.steps, value: 'Steps (entry, ports, duration, message)'},
-                {key: TraceMode.params, value: 'Steps with input and output data'}
+                {key: TraceMode.off, value: I18n.t('Off')},
+                {key: TraceMode.steps, value: I18n.t('Steps (entry, ports, duration, message)')},
+                {key: TraceMode.params, value: I18n.t('Steps with input and output data')}
             ],
             readOnly: readOnly
         });
         trace.setSelectedValue(settings.trace ?? TraceMode.off);
 
-        dialog.addGroup('Id', id, idEditable ? 'Stable id, can not be changed after the first save.' : undefined);
-        dialog.addGroup('Name', name);
-        dialog.addGroup('Description', description);
-        dialog.addGroup('Tenant', tenant);
-        dialog.addGroup('Versions', autoAdopt);
-        dialog.addGroup('Error workflow', errorWorkflow, 'Started when a process of this workflow fails.');
-        dialog.addGroup('Run data', trace, 'Recorded per step and shown in the process detail (click an entry). Data may contain personal data; the newest records are kept.');
-        dialog.addGroup('Max steps per run', maxSteps);
-        dialog.addGroup('Max run time per run (ms)', maxRunTime);
-        dialog.addGroup('Max tokens per process', maxTokens);
-        dialog.addGroup('Process deadline (unix ms)', deadline);
+        dialog.addGroup(I18n.t('Id'), id, idEditable ? I18n.t('Stable id, can not be changed after the first save.') : undefined);
+        dialog.addGroup(I18n.t('Name'), name);
+        dialog.addGroup(I18n.t('Description'), description);
+        dialog.addGroup(I18n.t('Tenant'), tenant);
+        dialog.addGroup(I18n.t('Versions'), autoAdopt);
+        dialog.addGroup(I18n.t('Error workflow'), errorWorkflow, I18n.t('Started when a process of this workflow fails.'));
+        dialog.addGroup(I18n.t('Run data'), trace, I18n.t('Recorded per step and shown in the process detail (click an entry). Data may contain personal data; the newest records are kept.'));
+        dialog.addGroup(I18n.t('Max steps per run'), maxSteps);
+        dialog.addGroup(I18n.t('Max run time per run (ms)'), maxRunTime);
+        dialog.addGroup(I18n.t('Max tokens per process'), maxTokens);
+        dialog.addGroup(I18n.t('Process deadline (unix ms)'), deadline);
 
         dialog.setOnSave(async(): Promise<boolean> => {
             const read = (input: Input2, field: string): number | undefined => {
@@ -80,7 +81,7 @@ export class WorkflowSettingsDialog {
                 const value = Number(text);
 
                 if (Number.isNaN(value)) {
-                    throw new Error(`${field}: "${text}" is not a number`);
+                    throw new Error(I18n.t('%s: "%s" is not a number', field, text));
                 }
 
                 return value;
@@ -89,11 +90,11 @@ export class WorkflowSettingsDialog {
             const newId = id.getValue().trim();
 
             if (!WorkflowSettingsDialog.ID_PATTERN.test(newId)) {
-                throw new Error('Id: letters, digits, "_", "-", ".", ":" only.');
+                throw new Error(I18n.t('Id: letters, digits, "_", "-", ".", ":" only.'));
             }
 
             if (name.getValue().trim() === '') {
-                throw new Error('Name is required.');
+                throw new Error(I18n.t('Name is required.'));
             }
 
             const result: WorkflowDefinition = {...structuredClone(definition), id: newId, name: name.getValue().trim()};
@@ -111,10 +112,10 @@ export class WorkflowSettingsDialog {
             }
 
             const newLimits: WorkflowLimits = {};
-            const steps = read(maxSteps, 'Max steps');
-            const runTime = read(maxRunTime, 'Max run time');
-            const tokens = read(maxTokens, 'Max tokens');
-            const until = read(deadline, 'Deadline');
+            const steps = read(maxSteps, I18n.t('Max steps'));
+            const runTime = read(maxRunTime, I18n.t('Max run time'));
+            const tokens = read(maxTokens, I18n.t('Max tokens'));
+            const until = read(deadline, I18n.t('Deadline'));
 
             if (steps !== undefined) {
                 newLimits.maxSteps = steps;

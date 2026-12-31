@@ -4,6 +4,7 @@ import {Group as GroupApi} from '../Api/Group';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Create / edit a user group (name used in task assignees, members).
@@ -17,7 +18,7 @@ export class GroupDialog {
      * @param {Function} onDone
      */
     public static open(group: GroupEntry | null, users: UserEntry[], onDone: () => void): void {
-        const dialog = new FormDialog({title: Html.text(group === null ? 'New group' : `Group ${group.name}`)});
+        const dialog = new FormDialog({title: Html.text(group === null ? I18n.t('New group') : I18n.t('Group %s', group.name))});
         const name = new Input2({value: group?.name ?? ''});
         const description = new Textarea2({rows: 2, value: group?.description ?? ''});
         const members = jQuery('<div class="border rounded p-2" style="max-height: 240px; overflow-y: auto"/>');
@@ -32,12 +33,12 @@ export class GroupDialog {
         }
 
         if (users.length === 0) {
-            members.append(Html.muted('No users'));
+            members.append(Html.muted(I18n.t('No users')));
         }
 
-        dialog.addGroup('Name', name, 'Used in the assignees of user tasks.');
-        dialog.addGroup('Description', description);
-        dialog.addGroup('Members', members);
+        dialog.addGroup(I18n.t('Name'), name, I18n.t('Used in the assignees of user tasks.'));
+        dialog.addGroup(I18n.t('Description'), description);
+        dialog.addGroup(I18n.t('Members'), members);
 
         dialog.setOnSave(async(): Promise<boolean> => {
             const request: GroupSaveRequest = {
@@ -51,11 +52,11 @@ export class GroupDialog {
             }
 
             if (request.name === '') {
-                throw new Error('The name is required.');
+                throw new Error(I18n.t('The name is required.'));
             }
 
             await GroupApi.save(request);
-            Toast.success('Group saved');
+            Toast.success(I18n.t('Group saved'));
             onDone();
 
             return true;

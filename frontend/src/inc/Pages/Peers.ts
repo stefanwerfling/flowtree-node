@@ -9,6 +9,7 @@ import {Html} from '../Utils/Html';
 import {SimpleTable} from '../Utils/SimpleTable';
 import {Toast} from '../Utils/Toast';
 import {BasePage} from './BasePage';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Federation peers: other nodes this node sends steps to and accepts steps from (keys never leave the server).
@@ -42,13 +43,13 @@ export class Peers extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Peers');
+        this._setTitle(I18n.t('Peers'));
 
-        this._card = new Card2({title: 'Federation peers', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Federation peers'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
 
         if (Session.hasRight(Right.peer_admin)) {
-            const announce = new ButtonDefault2({title: 'Send hello', icon: 'fa-solid fa-satellite-dish', btnClass: ButtonClass2.default});
+            const announce = new ButtonDefault2({title: I18n.t('Send hello'), icon: 'fa-solid fa-satellite-dish', btnClass: ButtonClass2.default});
             announce.setOnClickFn((): void => {
                 PeerApi.announce().then(async(msg: string): Promise<void> => {
                     Toast.success(msg);
@@ -57,7 +58,7 @@ export class Peers extends BasePage {
             });
             announce.appendTo(this._card.getToolsElement());
 
-            const add = new ButtonDefault2({title: 'New peer', icon: 'fa-plus', btnClass: ButtonClass2.primary});
+            const add = new ButtonDefault2({title: I18n.t('New peer'), icon: 'fa-plus', btnClass: ButtonClass2.primary});
             add.setOnClickFn((): void => {
                 PeerDialog.open(null, (): void => {
                     this._reload().then();
@@ -66,7 +67,7 @@ export class Peers extends BasePage {
             add.appendTo(this._card.getToolsElement());
         }
 
-        this._table = new SimpleTable(['Node', 'URL', 'State', 'Load', 'Entry types', 'Allowed here', 'Keys', 'Last seen', '']);
+        this._table = new SimpleTable([I18n.t('Node'), I18n.t('URL'), I18n.t('State'), I18n.t('Load'), I18n.t('Entry types'), I18n.t('Allowed here'), I18n.t('Keys'), I18n.t('Last seen'), '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
         await this._reload();
@@ -88,10 +89,10 @@ export class Peers extends BasePage {
         try {
             const data = await PeerApi.list();
             table.clear();
-            this._card?.setTitle(`Federation peers of ${data.self}`);
+            this._card?.setTitle(I18n.t('Federation peers of %s', data.self));
 
             if (data.list.length === 0) {
-                table.setEmpty('No peers. Steps run on this node only.');
+                table.setEmpty(I18n.t('No peers. Steps run on this node only.'));
             }
 
             for (const peer of data.list) {
@@ -116,21 +117,21 @@ export class Peers extends BasePage {
         if (Session.hasRight(Right.peer_admin)) {
             const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
 
-            menu.addMenuItem('Edit', (): void => {
+            menu.addMenuItem(I18n.t('Edit'), (): void => {
                 PeerDialog.open(peer, (): void => {
                     this._reload().then();
                 });
             }, 'fa-solid fa-pen');
 
-            menu.addMenuItem('Delete', (): void => {
-                Confirm.ask('Delete peer', `Delete peer ${peer.id}? Steps are no longer routed to it and its requests are rejected.`, 'Delete', true).then(async(ok: boolean): Promise<void> => {
+            menu.addMenuItem(I18n.t('Delete'), (): void => {
+                Confirm.ask(I18n.t('Delete peer'), I18n.t('Delete peer %s? Steps are no longer routed to it and its requests are rejected.', peer.id), I18n.t('Delete'), true).then(async(ok: boolean): Promise<void> => {
                     if (!ok) {
                         return;
                     }
 
                     try {
                         await PeerApi.delete(peer.id);
-                        Toast.success('Peer deleted');
+                        Toast.success(I18n.t('Peer deleted'));
                     } catch (e) {
                         Toast.error(e);
                     }
@@ -146,13 +147,13 @@ export class Peers extends BasePage {
         let badge: Badge2;
 
         if (!peer.enabled) {
-            badge = new Badge2({text: 'disabled', type: BadgeType2.secondary});
+            badge = new Badge2({text: I18n.t('disabled'), type: BadgeType2.secondary});
         } else if (state === null) {
-            badge = new Badge2({text: 'never seen', type: BadgeType2.warning});
+            badge = new Badge2({text: I18n.t('never seen'), type: BadgeType2.warning});
         } else if (state.online) {
-            badge = new Badge2({text: state.draining ? 'draining' : 'online', type: state.draining ? BadgeType2.warning : BadgeType2.success});
+            badge = new Badge2({text: state.draining ? I18n.t('draining') : I18n.t('online'), type: state.draining ? BadgeType2.warning : BadgeType2.success});
         } else {
-            badge = new Badge2({text: 'offline', type: BadgeType2.danger});
+            badge = new Badge2({text: I18n.t('offline'), type: BadgeType2.danger});
         }
 
         const types = state === null ? [] : Object.keys(state.handlers).sort();
@@ -164,8 +165,8 @@ export class Peers extends BasePage {
             badge.getElement(),
             state === null ? '' : `${Math.round(state.load * 100)} %`,
             types.length === 0 ? Html.muted('-') : Html.text(types.join(', ')),
-            peer.entryTypes === null ? Html.muted('all') : peer.entryTypes.join(', '),
-            keys.length === 2 ? 'in + out' : Html.text(keys.length === 0 ? 'missing' : `${keys[0] ?? ''} only`, 'span', 'text-danger'),
+            peer.entryTypes === null ? Html.muted(I18n.t('all')) : peer.entryTypes.join(', '),
+            keys.length === 2 ? I18n.t('in + out') : Html.text(keys.length === 0 ? I18n.t('missing') : I18n.t('%s only', keys[0] ?? ''), 'span', 'text-danger'),
             state === null ? '' : Format.dateTime(state.seen),
             actions
         ]);

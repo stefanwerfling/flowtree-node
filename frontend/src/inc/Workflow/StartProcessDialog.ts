@@ -7,6 +7,7 @@ import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
 import {Toast} from '../Utils/Toast';
 import type {EntryTypeCatalog} from './EntryTypeCatalog';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Called with the id of the started process.
@@ -33,9 +34,9 @@ export class StartProcessDialog {
         catalog: EntryTypeCatalog | null,
         onDone: StartProcessDoneFn
     ): void {
-        const dialog = new FormDialog({title: jQuery('<span/>').append(Html.icon('fa-play'), ' Start process: ', Html.text(workflowId)), size: ModalDialogType2.large, saveTitle: 'Start'});
+        const dialog = new FormDialog({title: jQuery('<span/>').append(Html.icon('fa-play'), ' ', Html.text(I18n.t('Start process: %s', workflowId))), size: ModalDialogType2.large, saveTitle: I18n.t('Start')});
 
-        const versionOptions: SelectOption2[] = [{key: '', value: 'latest'}];
+        const versionOptions: SelectOption2[] = [{key: '', value: I18n.t('latest')}];
 
         for (const v of [...versions].sort((a, b): number => b.version - a.version)) {
             versionOptions.push({key: `${v.version}`, value: `v${v.version}`});
@@ -44,7 +45,7 @@ export class StartProcessDialog {
         const version = new Select2({values: versionOptions});
         version.setSelectedValue(definition === null ? '' : `${definition.version}`);
 
-        const startOptions: SelectOption2[] = [{key: '', value: 'first start entry'}];
+        const startOptions: SelectOption2[] = [{key: '', value: I18n.t('first start entry')}];
 
         for (const entry of definition?.entries ?? []) {
             if (catalog?.isStart(entry.type) === true) {
@@ -55,13 +56,13 @@ export class StartProcessDialog {
         const start = new Select2({values: startOptions});
         start.setSelectedValue('');
 
-        const tenant = new Input2({value: definition?.tenant ?? '', placeholder: 'none'});
+        const tenant = new Input2({value: definition?.tenant ?? '', placeholder: I18n.t('none')});
         const params = new Textarea2({rows: 8, value: '{\n}', class: 'ft-mono'});
 
-        dialog.addGroup('Version', version);
-        dialog.addGroup('Start entry', start, 'Start entries of the version shown in the editor.');
-        dialog.addGroup('Tenant', tenant);
-        dialog.addGroup('Params (JSON object)', params);
+        dialog.addGroup(I18n.t('Version'), version);
+        dialog.addGroup(I18n.t('Start entry'), start, I18n.t('Start entries of the version shown in the editor.'));
+        dialog.addGroup(I18n.t('Tenant'), tenant);
+        dialog.addGroup(I18n.t('Params (JSON object)'), params);
 
         dialog.setOnSave(async(): Promise<boolean> => {
             const request: ProcessStartRequest = {
@@ -82,7 +83,7 @@ export class StartProcessDialog {
             }
 
             const id = await ProcessApi.start(request);
-            Toast.success(`Process ${id} started`);
+            Toast.success(I18n.t('Process %s started', id));
             onDone(id);
 
             return true;

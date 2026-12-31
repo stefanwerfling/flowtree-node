@@ -2,6 +2,7 @@ import {NetFetch, Response as NetResponse, type ResponseValidate, UnauthorizedEr
 import {StatusCodes} from 'figtree-schemas';
 import {type ExtractSchemaResultType, type Schema, Vts} from 'vts';
 import {ApiError} from './ApiError';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Envelope every figtree JSON answer has (statusCode + msg); other keys are checked afterwards against the
@@ -95,10 +96,10 @@ export class ApiCall {
                         ApiCall._onUnauthorized();
                     }
 
-                    throw new UnauthorizedError(envelope.msg ?? 'not logged in');
+                    throw new UnauthorizedError(envelope.msg ?? I18n.t('not logged in'));
                 }
 
-                throw new ApiError(envelope.statusCode, envelope.msg ?? `request failed (status ${envelope.statusCode})`);
+                throw new ApiError(envelope.statusCode, envelope.msg ?? I18n.t('request failed (status %s)', envelope.statusCode));
             }
         };
     }
@@ -115,7 +116,7 @@ export class ApiCall {
             return data;
         }
 
-        throw new ApiError(StatusCodes.INTERNAL_ERROR, 'invalid response');
+        throw new ApiError(StatusCodes.INTERNAL_ERROR, I18n.t('invalid response'));
     }
 
 }

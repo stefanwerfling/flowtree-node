@@ -1,5 +1,6 @@
 import type {CompileIssueData} from '@stefanwerfling/flowtree/schemas';
 import {Html} from '../Utils/Html';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Called with the compiler path of a clicked issue.
@@ -45,7 +46,7 @@ export class IssuePanel {
 
         const alert = jQuery('<div class="alert py-2 mb-2"/>').addClass(ok ? 'alert-success' : 'alert-danger').text(headline).appendTo(this._element);
 
-        alert.append(' ', jQuery('<button type="button" class="btn-close float-end" aria-label="Close"/>').on('click', (): void => {
+        alert.append(' ', jQuery('<button type="button" class="btn-close float-end"/>').attr('aria-label', I18n.t('Close')).on('click', (): void => {
             this.clear();
         }));
 
@@ -53,7 +54,7 @@ export class IssuePanel {
         const add = (issue: CompileIssueData, error: boolean): void => {
             const li = jQuery('<li/>').appendTo(list);
             li.append(Html.icon(error ? 'fa-circle-xmark text-danger' : 'fa-triangle-exclamation text-warning'), ' ');
-            li.append(Html.link(issue.path === '' ? '(workflow)' : issue.path, (): void => this._onClick(issue.path)), ': ', Html.text(issue.message));
+            li.append(Html.link(issue.path === '' ? I18n.t('(workflow)') : issue.path, (): void => this._onClick(issue.path)), ': ', Html.text(issue.message));
         };
 
         for (const issue of errors) {

@@ -1,4 +1,5 @@
 import {ButtonClass2, DialogConfirm2, ModalDialogType2} from 'bambooo';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Yes/no question as a promise.
@@ -13,7 +14,7 @@ export class Confirm {
      * @param {boolean} danger red ok button
      * @returns {Promise<boolean>}
      */
-    public static async ask(title: string, message: string | JQuery, okTitle: string = 'Ok', danger: boolean = false): Promise<boolean> {
+    public static async ask(title: string, message: string | JQuery, okTitle: string = I18n.t('Ok'), danger: boolean = false): Promise<boolean> {
         return new Promise<boolean>((resolve: (ok: boolean) => void): void => {
             let answered = false;
             const dialog = new DialogConfirm2({

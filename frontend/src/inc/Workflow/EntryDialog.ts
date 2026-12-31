@@ -15,6 +15,7 @@ import {JsonText} from '../Utils/JsonText';
 import {StartConfigForm} from './Config/StartConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Save handler of the entry dialog: label + entry data. Return false to keep the dialog open.
@@ -62,10 +63,10 @@ export class EntryDialog {
         const body = dialog.getBody();
 
         const head = jQuery('<div class="mb-3"/>').appendTo(body);
-        head.append(Html.muted('Entry id: '), Html.code(entryId));
+        head.append(Html.muted(`${I18n.t('Entry id')}: `), Html.code(entryId));
 
         if (info === undefined) {
-            head.append(jQuery('<div class="alert alert-warning mt-2"/>').text(`The entry type "${data.type}" is not available on this node: config and ports are not checked here.`));
+            head.append(jQuery('<div class="alert alert-warning mt-2"/>').text(I18n.t('The entry type "%s" is not available on this node: config and ports are not checked here.', data.type)));
         } else if (info.description !== undefined) {
             head.append(jQuery('<div class="form-text"/>').text(info.description));
         }
@@ -74,7 +75,7 @@ export class EntryDialog {
         tabs.appendTo(body);
 
         // parameters ---------------------------------------------------------------------------------------------
-        const paramTab = tabs.addTab('Parameters');
+        const paramTab = tabs.addTab(I18n.t('Parameters'));
         let configForm: {getElement(): JQuery; getValue(): Record<string, unknown>;};
 
         if (data.type === UserTaskConfigForm.TYPE) {
@@ -86,24 +87,24 @@ export class EntryDialog {
                 schema: info?.configSchema,
                 value: data.config,
                 readOnly: readOnly,
-                texts: {noSchema: 'This entry type has no config form, edit the config as JSON.', noFields: 'This entry type has no parameters.'}
+                texts: {noSchema: I18n.t('This entry type has no config form, edit the config as JSON.'), noFields: I18n.t('This entry type has no parameters.')}
             });
         }
 
         paramTab.body.append(configForm.getElement());
 
         // general / settings -------------------------------------------------------------------------------------
-        const settingsTab = tabs.addTab('Settings');
+        const settingsTab = tabs.addTab(I18n.t('Settings'));
         const settings: EntrySettings = data.settings ?? {};
         const nameInput = new Input2({value: label, placeholder: data.type, readOnly: readOnly});
         const versionSelect = EntryDialog._versionSelect(data, info, readOnly);
-        const onError = EntryDialog._enumSelect(Object.values(EntryOnError), settings.onError, 'default (stop)', readOnly);
-        const breakpoint = EntryDialog._enumSelect(Object.values(EntryBreakpoint), settings.breakpoint ?? undefined, 'none', readOnly);
-        const timeout = EntryDialog._numberInput(settings.timeout, 'ms per execution', readOnly);
-        const deadline = EntryDialog._numberInput(settings.deadline, 'unix seconds', readOnly);
-        const retryMax = EntryDialog._numberInput(settings.retry?.max, 'retries (0 = off)', readOnly);
-        const retryDelay = EntryDialog._numberInput(settings.retry?.delay, 'ms before the first retry', readOnly);
-        const retryBackoff = EntryDialog._numberInput(settings.retry?.backoff, 'factor per retry (>= 1)', readOnly);
+        const onError = EntryDialog._enumSelect(Object.values(EntryOnError), settings.onError, I18n.t('default (stop)'), readOnly);
+        const breakpoint = EntryDialog._enumSelect(Object.values(EntryBreakpoint), settings.breakpoint ?? undefined, I18n.t('none'), readOnly);
+        const timeout = EntryDialog._numberInput(settings.timeout, I18n.t('ms per execution'), readOnly);
+        const deadline = EntryDialog._numberInput(settings.deadline, I18n.t('unix seconds'), readOnly);
+        const retryMax = EntryDialog._numberInput(settings.retry?.max, I18n.t('retries (0 = off)'), readOnly);
+        const retryDelay = EntryDialog._numberInput(settings.retry?.delay, I18n.t('ms before the first retry'), readOnly);
+        const retryBackoff = EntryDialog._numberInput(settings.retry?.backoff, I18n.t('factor per retry (>= 1)'), readOnly);
         const placement = new Textarea2({rows: 3, value: JsonText.format(settings.placement), readOnly: readOnly, class: 'ft-mono', placeholder: '{"mode": "prefer-local"}'});
         const entryMeta = new Textarea2({rows: 3, value: JsonText.format(data.meta), readOnly: readOnly, class: 'ft-mono'});
 
@@ -116,24 +117,24 @@ export class EntryDialog {
             }
         };
 
-        row('Label', nameInput.getElement());
-        row('Handler version', versionSelect.getElement(), 'Version of the entry handler the config is written for.');
-        row('On error', onError.getElement(), '"port": an error leaves through the error port instead of stopping the token.');
-        row('Timeout (ms)', timeout.getElement());
-        row('Deadline (unix seconds)', deadline.getElement());
-        row('Retry max', retryMax.getElement());
-        row('Retry delay (ms)', retryDelay.getElement());
-        row('Retry backoff', retryBackoff.getElement());
-        row('Breakpoint', breakpoint.getElement());
-        row('Placement (JSON)', placement.getElement(), 'Router hint: mode local-only | prefer-local | least-loaded | any | pinned | label, node, labels.');
-        row('Entry meta (JSON)', entryMeta.getElement());
+        row(I18n.t('Label'), nameInput.getElement());
+        row(I18n.t('Handler version'), versionSelect.getElement(), I18n.t('Version of the entry handler the config is written for.'));
+        row(I18n.t('On error'), onError.getElement(), I18n.t('"port": an error leaves through the error port instead of stopping the token.'));
+        row(I18n.t('Timeout (ms)'), timeout.getElement());
+        row(I18n.t('Deadline (unix seconds)'), deadline.getElement());
+        row(I18n.t('Retry max'), retryMax.getElement());
+        row(I18n.t('Retry delay (ms)'), retryDelay.getElement());
+        row(I18n.t('Retry backoff'), retryBackoff.getElement());
+        row(I18n.t('Breakpoint'), breakpoint.getElement());
+        row(I18n.t('Placement (JSON)'), placement.getElement(), I18n.t('Router hint: mode local-only | prefer-local | least-loaded | any | pinned | label, node, labels.'));
+        row(I18n.t('Entry meta (JSON)'), entryMeta.getElement());
 
         // credentials --------------------------------------------------------------------------------------------
         const credSelects = new Map<string, {type: string; get: () => string;}>();
         const slots = info?.credentials ?? [];
 
         if (slots.length > 0 || (data.credentials !== undefined && Object.keys(data.credentials).length > 0)) {
-            const credTab = tabs.addTab('Credentials');
+            const credTab = tabs.addTab(I18n.t('Credentials'));
             const names = new Set<string>([...slots.map((s): string => s.name), ...Object.keys(data.credentials ?? {})]);
 
             for (const name of names) {
@@ -148,7 +149,7 @@ export class EntryDialog {
                 }
 
                 if (credentials === null) {
-                    const input = new Input2({value: current, placeholder: 'credential id', readOnly: readOnly});
+                    const input = new Input2({value: current, placeholder: I18n.t('credential id'), readOnly: readOnly});
                     group.append(input.getElement());
                     credSelects.set(name, {type: type, get: (): string => input.getValue().trim()});
                 } else {
@@ -158,7 +159,7 @@ export class EntryDialog {
                 }
 
                 if (slot === undefined) {
-                    group.append(jQuery('<div class="form-text text-warning"/>').text('This slot is not declared by the entry type.'));
+                    group.append(jQuery('<div class="form-text text-warning"/>').text(I18n.t('This slot is not declared by the entry type.')));
                 }
             }
         }
@@ -173,12 +174,12 @@ export class EntryDialog {
             const newSettings: EntrySettings = {...structuredClone(settings)};
             EntryDialog._setOrDelete(newSettings, 'onError', onError.getSelectedValue() === '' ? undefined : onError.getSelectedValue() as EntryOnError);
             EntryDialog._setOrDelete(newSettings, 'breakpoint', breakpoint.getSelectedValue() === '' ? undefined : breakpoint.getSelectedValue() as EntryBreakpoint);
-            EntryDialog._setOrDelete(newSettings, 'timeout', EntryDialog._readNumber(timeout, 'timeout'));
-            EntryDialog._setOrDelete(newSettings, 'deadline', EntryDialog._readNumber(deadline, 'deadline'));
+            EntryDialog._setOrDelete(newSettings, 'timeout', EntryDialog._readNumber(timeout, I18n.t('timeout')));
+            EntryDialog._setOrDelete(newSettings, 'deadline', EntryDialog._readNumber(deadline, I18n.t('deadline')));
 
-            const max = EntryDialog._readNumber(retryMax, 'retry max');
-            const delay = EntryDialog._readNumber(retryDelay, 'retry delay');
-            const backoff = EntryDialog._readNumber(retryBackoff, 'retry backoff');
+            const max = EntryDialog._readNumber(retryMax, I18n.t('retry max'));
+            const delay = EntryDialog._readNumber(retryDelay, I18n.t('retry delay'));
+            const backoff = EntryDialog._readNumber(retryBackoff, I18n.t('retry backoff'));
 
             if (max === undefined && delay === undefined && backoff === undefined) {
                 delete newSettings.retry;
@@ -191,7 +192,7 @@ export class EntryDialog {
             }
 
             const placementText = placement.getValue().trim();
-            EntryDialog._setOrDelete(newSettings, 'placement', placementText === '' ? undefined : JsonText.parseObject(placementText, 'placement') as PlacementHint);
+            EntryDialog._setOrDelete(newSettings, 'placement', placementText === '' ? undefined : JsonText.parseObject(placementText, I18n.t('placement')) as PlacementHint);
 
             if (Object.keys(newSettings).length > 0) {
                 result.settings = newSettings;
@@ -204,7 +205,7 @@ export class EntryDialog {
             if (metaText === '') {
                 delete result.meta;
             } else {
-                result.meta = JsonText.parseObject(metaText, 'entry meta');
+                result.meta = JsonText.parseObject(metaText, I18n.t('entry meta'));
             }
 
             const refs: RecordCredentialRef = {};
@@ -262,7 +263,7 @@ export class EntryDialog {
      * @protected
      */
     protected static _credentialSelect(list: CredentialEntry[], type: string, current: string, readOnly: boolean): Select2 {
-        const options: SelectOption2[] = [{key: '', value: '- none -'}];
+        const options: SelectOption2[] = [{key: '', value: `- ${I18n.t('none')} -`}];
 
         for (const cred of list) {
             if (type === '' || cred.type === type) {
@@ -271,7 +272,7 @@ export class EntryDialog {
         }
 
         if (current !== '' && !options.some((o): boolean => o.key === current)) {
-            options.push({key: current, value: `${current} (missing or other type)`});
+            options.push({key: current, value: `${current} (${I18n.t('missing or other type')})`});
         }
 
         const select = new Select2({values: options, readOnly: readOnly});
@@ -292,7 +293,7 @@ export class EntryDialog {
         const versions = new Set<number>([...info?.versions ?? [], data.typeVersion]);
         const options = [...versions].sort((a, b): number => a - b).map((v: number): SelectOption2 => ({
             key: `${v}`,
-            value: v === info?.version ? `${v} (latest)` : `${v}`
+            value: v === info?.version ? `${v} (${I18n.t('latest')})` : `${v}`
         }));
         const select = new Select2({values: options, readOnly: readOnly});
         select.setSelectedValue(`${data.typeVersion}`);
@@ -354,7 +355,7 @@ export class EntryDialog {
         const num = Number(text);
 
         if (Number.isNaN(num)) {
-            throw new Error(`${field}: "${text}" is not a number`);
+            throw new Error(I18n.t('%s: "%s" is not a number', field, text));
         }
 
         return num;

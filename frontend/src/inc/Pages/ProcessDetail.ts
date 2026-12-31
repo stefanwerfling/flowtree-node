@@ -28,6 +28,7 @@ import {EventStream} from '../Ws/EventStream';
 import {BasePage} from './BasePage';
 import {Processes} from './Processes';
 import {WorkflowEditor} from './WorkflowEditor';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Process detail: read-only graph of the definition version with the token states, tokens with their
@@ -142,7 +143,7 @@ export class ProcessDetail extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle(`Process ${this._processId}`);
+        this._setTitle(I18n.t('Process %s', this._processId));
 
         try {
             this._catalog = await EntryTypeCatalog.load();
@@ -150,11 +151,11 @@ export class ProcessDetail extends BasePage {
             console.error(e);
         }
 
-        this._headCard = new Card2({title: Html.text(`Process ${this._processId}`), bodyType: CardBodyType2.none});
+        this._headCard = new Card2({title: Html.text(I18n.t('Process %s', this._processId)), bodyType: CardBodyType2.none});
         this._headCard.appendTo(this._addColumn());
         this._buildTools();
 
-        const graphCard = new Card2({title: 'Graph', bodyType: CardBodyType2.none});
+        const graphCard = new Card2({title: I18n.t('Graph'), bodyType: CardBodyType2.none});
         graphCard.appendTo(this._addColumn());
         this._container = jQuery('<div class="ft-editor ft-editor-small"/>').appendTo(graphCard.getBodyElement());
 
@@ -162,13 +163,13 @@ export class ProcessDetail extends BasePage {
 
         this._runs = new EntryRunsPanel(this._addColumn());
 
-        this._tokenCard = new Card2({title: 'Tokens', bodyType: CardBodyType2.table});
+        this._tokenCard = new Card2({title: I18n.t('Tokens'), bodyType: CardBodyType2.table});
         this._tokenCard.appendTo(this._addColumn());
 
-        this._dataCard = new Card2({title: 'Data', bodyType: CardBodyType2.none});
+        this._dataCard = new Card2({title: I18n.t('Data'), bodyType: CardBodyType2.none});
         this._dataCard.appendTo(this._addColumn());
 
-        this._childCard = new Card2({title: 'Child processes', bodyType: CardBodyType2.table});
+        this._childCard = new Card2({title: I18n.t('Child processes'), bodyType: CardBodyType2.table});
         this._childCard.appendTo(this._addColumn());
 
         await this._reload();
@@ -179,7 +180,7 @@ export class ProcessDetail extends BasePage {
             }
 
             if (event.id === this._processId && event.deleted === true) {
-                Toast.info('The process was deleted');
+                Toast.info(I18n.t('The process was deleted'));
                 Nav.load(new Processes()).then();
                 return;
             }
@@ -216,53 +217,53 @@ export class ProcessDetail extends BasePage {
             btn.appendTo(tools);
         };
 
-        this._live = new Switch2({label: 'Live', enable: true, class: 'd-inline-block me-2'});
+        this._live = new Switch2({label: I18n.t('Live'), enable: true, class: 'd-inline-block me-2'});
         this._live.appendTo(tools);
 
-        button('Refresh', 'fa-rotate', (): void => {
+        button(I18n.t('Refresh'), 'fa-rotate', (): void => {
             this._reload().then();
         });
 
-        button('State JSON', 'fa-code', (): void => {
-            JsonViewDialog.show(`Process ${this._processId}`, this._state);
+        button(I18n.t('State JSON'), 'fa-code', (): void => {
+            JsonViewDialog.show(I18n.t('Process %s', this._processId), this._state);
         });
 
         if (Session.canControlProcesses()) {
-            button('Resume', 'fa-forward', (): void => {
+            button(I18n.t('Resume'), 'fa-forward', (): void => {
                 ResumeDialog.open(this._processId, undefined, '', (): void => {
                     this._reload().then();
                 });
             });
 
-            button('Retry all', 'fa-rotate-right', (): void => {
-                this._run(async(): Promise<string> => `${await ProcessApi.retry(this._processId)} token(s) retried`).then();
+            button(I18n.t('Retry all'), 'fa-rotate-right', (): void => {
+                this._run(async(): Promise<string> => I18n.t('%d token(s) retried', await ProcessApi.retry(this._processId))).then();
             });
 
-            button('Adopt version', 'fa-code-compare', (): void => {
+            button(I18n.t('Adopt version'), 'fa-code-compare', (): void => {
                 this._openAdopt().then();
             });
 
-            button('Cancel', 'fa-ban', (): void => {
-                Confirm.ask('Cancel process', `Cancel process ${this._processId}?`, 'Cancel process', true).then(async(ok: boolean): Promise<void> => {
+            button(I18n.t('Cancel'), 'fa-ban', (): void => {
+                Confirm.ask(I18n.t('Cancel process'), I18n.t('Cancel process %s?', this._processId), I18n.t('Cancel process'), true).then(async(ok: boolean): Promise<void> => {
                     if (ok) {
                         await this._run(async(): Promise<string> => {
                             await ProcessApi.cancel(this._processId);
 
-                            return 'Process cancelled';
+                            return I18n.t('Process cancelled');
                         });
                     }
                 });
             }, ButtonClass2.warning);
 
-            button('Delete', 'fa-trash', (): void => {
-                Confirm.ask('Delete process', `Delete process ${this._processId} with its state?`, 'Delete', true).then(async(ok: boolean): Promise<void> => {
+            button(I18n.t('Delete'), 'fa-trash', (): void => {
+                Confirm.ask(I18n.t('Delete process'), I18n.t('Delete process %s with its state?', this._processId), I18n.t('Delete'), true).then(async(ok: boolean): Promise<void> => {
                     if (!ok) {
                         return;
                     }
 
                     try {
                         await ProcessApi.delete(this._processId);
-                        Toast.success('Process deleted');
+                        Toast.success(I18n.t('Process deleted'));
                         await Nav.load(new Processes());
                     } catch (e) {
                         Toast.error(e);
@@ -283,7 +284,7 @@ export class ProcessDetail extends BasePage {
             const response = await ProcessApi.get(this._processId);
 
             if (response.process === undefined) {
-                Toast.warning(`Process ${this._processId} not found`);
+                Toast.warning(I18n.t('Process %s not found', this._processId));
                 return;
             }
 
@@ -345,25 +346,25 @@ export class ProcessDetail extends BasePage {
         });
 
         list([
-            ['Status', new Badge2({text: state.status, type: StatusStyle.process(state.status)}).getElement()],
-            ['Workflow', workflowLink],
-            ['Hash', Html.code(state.hash)],
-            ['Auto adopt', state.autoAdopt ? 'yes' : 'no'],
-            ['Parent', processLink(state.parentId)],
-            ['Root', processLink(state.rootId)],
-            ['Owner node', state.owner],
-            ['Tenant', state.tenant],
-            ['Trigger', state.triggerSource]
+            [I18n.t('Status'), new Badge2({text: StatusStyle.processLabel(state.status), type: StatusStyle.process(state.status)}).getElement()],
+            [I18n.t('Workflow'), workflowLink],
+            [I18n.t('Hash'), Html.code(state.hash)],
+            [I18n.t('Auto adopt'), state.autoAdopt ? I18n.t('yes') : I18n.t('no')],
+            [I18n.t('Parent'), processLink(state.parentId)],
+            [I18n.t('Root'), processLink(state.rootId)],
+            [I18n.t('Owner node'), state.owner],
+            [I18n.t('Tenant'), state.tenant],
+            [I18n.t('Trigger'), state.triggerSource]
         ]);
 
         list([
-            ['Revision', `${state.revision}`],
-            ['Tokens', `${state.tokens.length}`],
-            ['Steps (run / total)', `${state.stats.steps} / ${state.stats.stepsTotal}`],
-            ['Run time / work time', `${Format.ms(state.stats.runTime)} / ${Format.ms(state.stats.workTime)}`],
-            ['Began', Format.dateTime(state.stats.began)],
-            ['Ended', Format.dateTime(state.stats.ended)],
-            ['Due', Format.dateTime(state.wakeAt)]
+            [I18n.t('Revision'), `${state.revision}`],
+            [I18n.t('Tokens'), `${state.tokens.length}`],
+            [I18n.t('Steps (run / total)'), `${state.stats.steps} / ${state.stats.stepsTotal}`],
+            [I18n.t('Run time / work time'), `${Format.ms(state.stats.runTime)} / ${Format.ms(state.stats.workTime)}`],
+            [I18n.t('Began'), Format.dateTime(state.stats.began)],
+            [I18n.t('Ended'), Format.dateTime(state.stats.ended)],
+            [I18n.t('Due'), Format.dateTime(state.wakeAt)]
         ]);
     }
 
@@ -380,7 +381,7 @@ export class ProcessDetail extends BasePage {
         }
 
         if (this._definition === null || this._catalog === null) {
-            container.empty().removeClass('ft-editor').append(Html.text('The definition of this process is not available.', 'div', 'text-muted'));
+            container.empty().removeClass('ft-editor').append(Html.text(I18n.t('The definition of this process is not available.'), 'div', 'text-muted'));
             return;
         }
 
@@ -416,7 +417,7 @@ export class ProcessDetail extends BasePage {
 
         for (const [entry, status] of statuses) {
             if (editor.getNode(entry) !== undefined) {
-                editor.setNodeStatus(entry, status.status, {message: status.message});
+                editor.setNodeStatus(entry, status.status, status.icon === undefined ? {message: status.message} : {message: status.message, icon: status.icon});
             }
         }
 
@@ -465,23 +466,23 @@ export class ProcessDetail extends BasePage {
             return;
         }
 
-        const table = new SimpleTable(['Token', 'Entry', 'Port', 'Status', 'Stop', 'Message', 'Wait', 'Attempt', 'Scope', ''], false);
+        const table = new SimpleTable([I18n.t('Token'), I18n.t('Entry'), I18n.t('Port'), I18n.t('Status'), I18n.t('Stop'), I18n.t('Message'), I18n.t('Wait'), I18n.t('Attempt'), I18n.t('Scope'), ''], false);
 
         body.empty().append(table.getResponsiveElement());
 
         if (state.tokens.length === 0) {
-            table.setEmpty('No tokens (the process has ended).');
+            table.setEmpty(I18n.t('No tokens (the process has ended).'));
             return;
         }
 
         for (const token of state.tokens) {
             const run = TokenStatusMapper.ofToken(token);
             const statusBadge = new Badge2({
-                text: token.status,
+                text: token.status === TokenStatus.ready ? I18n.t('ready') : I18n.t('stopped'),
                 type: token.status === TokenStatus.ready ? StatusStyle.process('running') : StatusStyle.process(run.status === 'error' ? 'failed' : 'waiting')
             });
 
-            const wait = token.wait === null ? null : TokenStatusMapper.waitText(token, token.wait.port === null ? 'retry' : `port ${token.wait.port}`);
+            const wait = token.wait === null ? null : TokenStatusMapper.waitText(token, token.wait.port === null ? I18n.t('retry') : I18n.t('port %s', token.wait.port));
             const message = token.stop?.error?.message ?? token.stop?.message ?? null;
 
             table.addRow([
@@ -491,7 +492,7 @@ export class ProcessDetail extends BasePage {
                 }),
                 token.port,
                 statusBadge.getElement(),
-                token.stop === null ? null : `${token.stop.reason} (${Format.dateTime(token.stop.at)})`,
+                token.stop === null ? null : `${StatusStyle.reasonLabel(token.stop.reason)} (${Format.dateTime(token.stop.at)})`,
                 message,
                 wait,
                 token.attempt,
@@ -510,13 +511,13 @@ export class ProcessDetail extends BasePage {
     protected _tokenMenu(token: Token): JQuery {
         const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
 
-        menu.addMenuItem('Params', (): void => {
-            JsonViewDialog.show(`Params of token ${token.id}`, token.params);
+        menu.addMenuItem(I18n.t('Params'), (): void => {
+            JsonViewDialog.show(I18n.t('Params of token %s', token.id), token.params);
         }, 'fa-solid fa-code');
 
         if (token.stop?.error !== undefined) {
-            menu.addMenuItem('Error', (): void => {
-                JsonViewDialog.show(`Error of token ${token.id}`, token.stop?.error);
+            menu.addMenuItem(I18n.t('Error'), (): void => {
+                JsonViewDialog.show(I18n.t('Error of token %s', token.id), token.stop?.error);
             }, 'fa-solid fa-bug');
         }
 
@@ -528,28 +529,28 @@ export class ProcessDetail extends BasePage {
             menu.addDivider();
 
             if (token.wait !== null) {
-                menu.addMenuItem('Resume', (): void => {
+                menu.addMenuItem(I18n.t('Resume'), (): void => {
                     ResumeDialog.open(this._processId, token.id, token.wait?.event ?? '', done);
                 }, 'fa-solid fa-forward');
             }
 
             if (token.status === TokenStatus.stopped) {
-                menu.addMenuItem('Retry', (): void => {
-                    this._run(async(): Promise<string> => `${await ProcessApi.retry(this._processId, token.id)} token(s) retried`).then();
+                menu.addMenuItem(I18n.t('Retry'), (): void => {
+                    this._run(async(): Promise<string> => I18n.t('%d token(s) retried', await ProcessApi.retry(this._processId, token.id))).then();
                 }, 'fa-solid fa-rotate-right');
             }
 
-            menu.addMenuItem('Move to ...', (): void => {
+            menu.addMenuItem(I18n.t('Move to ...'), (): void => {
                 MoveDialog.open(this._processId, token.id, token.entry, this._definition, done);
             }, 'fa-solid fa-arrows-up-down-left-right');
 
-            menu.addMenuItem('Cancel token', (): void => {
-                Confirm.ask('Cancel token', `Cancel token ${token.id}?`, 'Cancel token', true).then(async(ok: boolean): Promise<void> => {
+            menu.addMenuItem(I18n.t('Cancel token'), (): void => {
+                Confirm.ask(I18n.t('Cancel token'), I18n.t('Cancel token %s?', token.id), I18n.t('Cancel token'), true).then(async(ok: boolean): Promise<void> => {
                     if (ok) {
                         await this._run(async(): Promise<string> => {
                             await ProcessApi.cancel(this._processId, token.id);
 
-                            return 'Token cancelled';
+                            return I18n.t('Token cancelled');
                         });
                     }
                 });
@@ -576,19 +577,19 @@ export class ProcessDetail extends BasePage {
         const tabs = new NavTab2();
         tabs.appendTo(body);
 
-        tabs.addTab('Global').body.append(Html.json(state.global));
-        tabs.addTab('Result').body.append(state.result === null ? Html.muted('No result (the process has not reached an End).') : Html.json(state.result));
-        tabs.addTab('Meta').body.append(Html.json(state.meta));
-        tabs.addTab('Joins').body.append(Html.json(state.joins));
+        tabs.addTab(I18n.t('Global')).body.append(Html.json(state.global));
+        tabs.addTab(I18n.t('Result')).body.append(state.result === null ? Html.muted(I18n.t('No result (the process has not reached an End).')) : Html.json(state.result));
+        tabs.addTab(I18n.t('Meta')).body.append(Html.json(state.meta));
+        tabs.addTab(I18n.t('Joins')).body.append(Html.json(state.joins));
 
-        const trace = tabs.addTab(`Trace (${state.trace?.length ?? 0})`);
+        const trace = tabs.addTab(I18n.t('Trace (%d)', state.trace?.length ?? 0));
 
         if (state.trace === undefined || state.trace.length === 0) {
-            trace.body.append(Html.muted('No trace recorded.'));
+            trace.body.append(Html.muted(I18n.t('No trace recorded.')));
             return;
         }
 
-        const table = new SimpleTable(['At', 'Token', 'Entry', 'Type', 'Kind', 'Ports', 'Duration', 'Message', ''], false);
+        const table = new SimpleTable([I18n.t('At'), I18n.t('Token'), I18n.t('Entry'), I18n.t('Type'), I18n.t('Kind'), I18n.t('Ports'), I18n.t('Duration'), I18n.t('Message'), ''], false);
         trace.body.append(table.getResponsiveElement());
 
         for (const record of [...state.trace].reverse()) {
@@ -603,8 +604,8 @@ export class ProcessDetail extends BasePage {
                 record.ports === undefined ? null : record.ports.join(', '),
                 Format.ms(record.ms),
                 record.message ?? null,
-                params === undefined ? null : Html.link('params', (): void => {
-                    JsonViewDialog.show(`Params at ${Format.dateTime(record.at)}`, params);
+                params === undefined ? null : Html.link(I18n.t('params'), (): void => {
+                    JsonViewDialog.show(I18n.t('Params at %s', Format.dateTime(record.at)), params);
                 })
             ]);
         }
@@ -621,7 +622,7 @@ export class ProcessDetail extends BasePage {
             return;
         }
 
-        const table = new SimpleTable(['Process', 'Workflow', 'Status', 'Tokens', 'Updated']);
+        const table = new SimpleTable([I18n.t('Process'), I18n.t('Workflow'), I18n.t('Status'), I18n.t('Tokens'), I18n.t('Updated')]);
 
         body.empty().append(table.getResponsiveElement());
 
@@ -633,12 +634,12 @@ export class ProcessDetail extends BasePage {
             list = response.list;
             total = response.total;
         } catch (e) {
-            table.setEmpty(`Children could not be loaded: ${e instanceof Error ? e.message : String(e)}`);
+            table.setEmpty(I18n.t('Children could not be loaded: %s', e instanceof Error ? e.message : String(e)));
             return;
         }
 
         if (list.length === 0) {
-            table.setEmpty('No child processes.');
+            table.setEmpty(I18n.t('No child processes.'));
             return;
         }
 
@@ -648,14 +649,14 @@ export class ProcessDetail extends BasePage {
                     Nav.load(new ProcessDetail(child.id)).then();
                 }).addClass('font-monospace'),
                 `${child.name} v${child.version}`,
-                new Badge2({text: child.status, type: StatusStyle.process(child.status)}).getElement(),
+                new Badge2({text: StatusStyle.processLabel(child.status), type: StatusStyle.process(child.status)}).getElement(),
                 child.tokens,
                 Format.dateTime(child.updated)
             ]);
         }
 
         if (total > list.length) {
-            body.append(jQuery('<div class="p-2"/>').append(Html.link(`all ${total} children ...`, (): void => {
+            body.append(jQuery('<div class="p-2"/>').append(Html.link(I18n.t('all %d children ...', total), (): void => {
                 Nav.load(new Processes({parentId: this._processId})).then();
             })));
         }

@@ -1,4 +1,4 @@
-import {Card2, CardBodyType2, EmptyState2, Switch2} from 'bambooo';
+import {ActionList2, type ActionListBadge2, type ActionListItem2, BadgeType2, Card2, CardBodyType2, Switch2} from 'bambooo';
 import {Right, type TaskListItem, TaskScope, TaskStatus} from 'flowtree-node-schemas';
 import {Task as TaskApi} from '../Api/Task';
 import {Nav} from '../Nav';
@@ -7,16 +7,15 @@ import {TaskEvents} from '../Task/TaskEvents';
 import {TaskFormat} from '../Task/TaskFormat';
 import {TaskPanel} from '../Task/TaskPanel';
 import {Debounce} from '../Utils/Debounce';
+import {I18n} from '../I18n/I18n';
 import {Format} from '../Utils/Format';
-import {Html} from '../Utils/Html';
-import {SimpleTable} from '../Utils/SimpleTable';
 import {Toast} from '../Utils/Toast';
 import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
 
 /**
- * Inbox: my tasks, the queue of my groups / role, all tasks (task_admin); overdue first. A row opens the task panel.
- * Reloads on task events.
+ * Inbox: my tasks, the queue of my groups / role, all tasks (task_admin); overdue first, as a bambooo ActionList. An
+ * item opens the task panel. Reloads on task events.
  */
 export class Inbox extends BasePage {
 
@@ -49,22 +48,16 @@ export class Inbox extends BasePage {
     protected _card: Card2 | null = null;
 
     /**
-     * Table.
+     * List.
      * @protected
      */
-    protected _table: SimpleTable | null = null;
+    protected _list: ActionList2 | null = null;
 
     /**
-     * Responsive wrapper of the table (hidden while empty).
+     * "n of m shown" line.
      * @protected
      */
-    protected _tableBox: JQuery | null = null;
-
-    /**
-     * Empty placeholder.
-     * @protected
-     */
-    protected _empty: EmptyState2 | null = null;
+    protected _more: JQuery | null = null;
 
     /**
      * Show finished tasks.
@@ -102,17 +95,17 @@ export class Inbox extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Inbox');
+        this._setTitle(I18n.t('Inbox'));
 
-        this._card = new Card2({title: 'Tasks', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Tasks'), bodyType: CardBodyType2.none});
         this._card.appendTo(this._addColumn());
 
         const tools = this._card.getToolsElement();
         const group = jQuery('<div class="btn-group btn-group-sm me-3" role="group"/>').appendTo(tools);
-        const scopes: [TaskScope, string][] = [[TaskScope.mine, 'Mine'], [TaskScope.queue, 'Queue']];
+        const scopes: [TaskScope, string][] = [[TaskScope.mine, I18n.t('Mine')], [TaskScope.queue, I18n.t('Queue')]];
 
         if (Session.hasRight(Right.task_admin)) {
-            scopes.push([TaskScope.all, 'All']);
+            scopes.push([TaskScope.all, I18n.t('All')]);
         }
 
         for (const [scope, title] of scopes) {
@@ -128,20 +121,16 @@ export class Inbox extends BasePage {
 
         this._markScope();
 
-        this._finished = new Switch2({label: 'Finished', enable: false});
+        this._finished = new Switch2({label: I18n.t('Finished'), enable: false});
         this._finished.getElement().addClass('d-inline-block mb-0 align-middle');
         this._finished.setChangeFn((): void => {
             this._reload().then();
         });
         tools.append(this._finished.getElement());
 
-        this._table = new SimpleTable(['Task', 'Workflow', 'Priority', 'Due', 'Status', 'Claimed / done by', 'Created']);
-        this._tableBox = this._table.getResponsiveElement();
-        this._card.getBodyElement().append(this._tableBox);
-
-        this._empty = new EmptyState2({icon: 'fa-solid fa-inbox', title: 'No tasks', text: ''});
-        this._empty.getElement().addClass('d-none');
-        this._card.getBodyElement().append(this._empty.getElement());
+        this._list = new ActionList2({emptyIcon: 'fa-solid fa-inbox'});
+        this._card.getBodyElement().addClass('p-0').append(this._list.getElement());
+        this._more = jQuery('<div class="small text-body-secondary px-3 py-2 border-top d-none"/>').appendTo(this._card.getBodyElement());
 
         const off = TaskEvents.on((): void => {
             this._reloadLater.trigger();
@@ -170,9 +159,9 @@ export class Inbox extends BasePage {
      * @protected
      */
     protected async _reload(): Promise<void> {
-        const table = this._table;
+        const list = this._list;
 
-        if (table === null) {
+        if (list === null) {
             return;
         }
 
@@ -187,21 +176,9 @@ export class Inbox extends BasePage {
                 limit: Inbox.LIMIT
             });
 
-            table.clear();
-
-            for (const item of Inbox.sort(result.list, finished)) {
-                this._renderRow(table, item);
-            }
-
-            const empty = result.list.length === 0;
-
-            this._tableBox?.toggleClass('d-none', empty);
-            this._empty?.getElement().toggleClass('d-none', !empty);
-            this._empty?.setText(Inbox._emptyText(this._scope, finished));
-
-            if (result.total > result.list.length) {
-                table.addRow([Html.muted(`${result.list.length} of ${result.total} shown`), null, null, null, null, null, null]);
-            }
+            list.setEmptyText(Inbox._emptyText(this._scope, finished), I18n.t('No tasks'));
+            list.setItems(Inbox.sort(result.list, finished).map((item: TaskListItem): ActionListItem2 => this._item(item)));
+            this._more?.text(I18n.t('%d of %d shown', result.list.length, result.total)).toggleClass('d-none', result.total <= result.list.length);
         } catch (e) {
             Toast.error(e);
         } finally {
@@ -251,56 +228,60 @@ export class Inbox extends BasePage {
      */
     protected static _emptyText(scope: TaskScope, finished: boolean): string {
         if (finished) {
-            return 'No finished tasks.';
+            return I18n.t('No finished tasks.');
         }
 
         switch (scope) {
             case TaskScope.mine:
-                return 'Nothing to do. Tasks assigned to you or claimed by you show up here.';
+                return I18n.t('Nothing to do. Tasks assigned to you or claimed by you show up here.');
 
             case TaskScope.queue:
-                return 'The queue is empty. Tasks of your groups and role that nobody claimed show up here.';
+                return I18n.t('The queue is empty. Tasks of your groups and role that nobody claimed show up here.');
 
             default:
-                return 'No open tasks on this node.';
+                return I18n.t('No open tasks on this node.');
         }
     }
 
     /**
-     * One row (click: task panel).
-     * @param {SimpleTable} table
+     * One list item (click: task panel): workflow, who claimed / finished it and the outcome as subtitle, priority and
+     * status as badges, the due date (red when overdue) or the age as meta.
      * @param {TaskListItem} item
+     * @returns {ActionListItem2}
      * @protected
      */
-    protected _renderRow(table: SimpleTable, item: TaskListItem): void {
+    protected _item(item: TaskListItem): ActionListItem2 {
         const me = Session.getUser()?.id;
-        let by: JQuery | null = null;
+        const sub: string[] = [item.workflowName];
 
         if (item.completedByName !== null) {
-            by = Html.text(item.completedBy === me ? 'you' : item.completedByName);
+            sub.push(I18n.t('done by %s', item.completedBy === me ? I18n.t('you') : item.completedByName));
         } else if (item.claimedByName !== null) {
-            by = Html.text(item.claimedBy === me ? 'you' : item.claimedByName);
+            sub.push(I18n.t('claimed by %s', item.claimedBy === me ? I18n.t('you') : item.claimedByName));
         }
 
-        const title = Html.link(item.title, (): void => {
-            this._openTask(item.id);
-        });
+        if (item.outcome !== null) {
+            sub.push(`→ ${item.outcome}`);
+        }
 
-        const tr = table.addRow([
-            jQuery('<span/>').append(title, item.outcome === null ? '' : jQuery('<span/>').append(' ', Html.muted(`→ ${item.outcome}`))),
-            Html.text(item.workflowName),
-            TaskFormat.priority(item.priority),
-            TaskFormat.due(item.due, item.status),
-            TaskFormat.status(item.status),
-            by,
-            Format.dateTimeShort(item.created)
-        ]);
+        const badges: ActionListBadge2[] = [
+            {text: TaskFormat.priorityLabel(item.priority), type: TaskFormat.PRIORITY[item.priority] ?? BadgeType2.light},
+            {text: TaskFormat.statusLabel(item.status), type: TaskFormat.STATUS[item.status] ?? BadgeType2.secondary}
+        ];
+        const created = Format.dateTimeShort(item.created)?.text() ?? '';
 
-        tr.getElement().css('cursor', 'pointer').on('click', (e: JQuery.ClickEvent): void => {
-            if (jQuery(e.target).closest('a, button').length === 0) {
+        return {
+            id: item.id,
+            title: item.title,
+            subtitle: sub.join(' · '),
+            icon: TaskFormat.ACTIVE.includes(item.status) ? 'fa-solid fa-user-check text-primary' : 'fa-solid fa-check text-body-secondary',
+            badges: badges,
+            meta: item.due === null ? created : I18n.t('due %s', Format.dateTime(item.due)),
+            metaAlert: TaskFormat.isOverdue(item.due, item.status),
+            onClick: (): void => {
                 this._openTask(item.id);
             }
-        });
+        };
     }
 
     /**

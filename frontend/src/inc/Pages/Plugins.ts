@@ -7,6 +7,7 @@ import {Html} from '../Utils/Html';
 import {SimpleTable} from '../Utils/SimpleTable';
 import {Toast} from '../Utils/Toast';
 import {BasePage} from './BasePage';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Entry plugins of the node: found packages, their entries and state; enable / disable applies on the next start.
@@ -40,12 +41,12 @@ export class Plugins extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Plugins');
+        this._setTitle(I18n.t('Plugins'));
 
-        this._card = new Card2({title: 'Entry plugins', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Entry plugins'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
 
-        this._table = new SimpleTable(['Plugin', 'Version', 'State', 'Entries', 'Runs in', 'Next start', '']);
+        this._table = new SimpleTable([I18n.t('Plugin'), I18n.t('Version'), I18n.t('State'), I18n.t('Entries'), I18n.t('Runs in'), I18n.t('Next start'), '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
         await this._reload();
@@ -69,7 +70,7 @@ export class Plugins extends BasePage {
             table.clear();
 
             if (list.length === 0) {
-                table.setEmpty('No plugins found. Install a package with a "flowtree" manifest next to the backend and restart the node.');
+                table.setEmpty(I18n.t('No plugins found. Install a package with a "flowtree" manifest next to the backend and restart the node.'));
             }
 
             for (const plugin of list) {
@@ -91,13 +92,13 @@ export class Plugins extends BasePage {
     protected _stateBadge(plugin: PluginEntry): JQuery {
         switch (plugin.state) {
             case PluginStateName.loaded:
-                return new Badge2({text: 'loaded', type: BadgeType2.success}).getElement();
+                return new Badge2({text: I18n.t('loaded'), type: BadgeType2.success}).getElement();
 
             case PluginStateName.failed:
-                return jQuery('<span/>').append(new Badge2({text: 'failed', type: BadgeType2.danger}).getElement(), ' ', Html.text(plugin.error ?? '', 'small', 'text-danger'));
+                return jQuery('<span/>').append(new Badge2({text: I18n.t('failed'), type: BadgeType2.danger}).getElement(), ' ', Html.text(plugin.error ?? '', 'small', 'text-danger'));
 
             default:
-                return new Badge2({text: 'disabled', type: BadgeType2.secondary}).getElement();
+                return new Badge2({text: I18n.t('disabled'), type: BadgeType2.secondary}).getElement();
         }
     }
 
@@ -114,20 +115,20 @@ export class Plugins extends BasePage {
             action = jQuery('<div class="d-flex flex-column gap-1"/>').append(this._enableButton(plugin), this._isolateButton(plugin));
         }
 
-        const mode = (isolated: boolean): string => isolated ? 'worker threads' : 'node thread';
+        const mode = (isolated: boolean): string => isolated ? I18n.t('worker threads') : I18n.t('node thread');
         const pending = plugin.enabledNext !== plugin.enabled || plugin.isolatedNext !== plugin.isolated;
         const next = jQuery('<span/>').append(
-            Html.text(plugin.enabledNext ? 'enabled' : 'disabled', 'span', pending ? 'text-warning' : 'text-muted'),
+            Html.text(plugin.enabledNext ? I18n.t('enabled') : I18n.t('disabled'), 'span', pending ? 'text-warning' : 'text-muted'),
             jQuery('<br/>'),
             Html.text(mode(plugin.isolatedNext), 'span', pending ? 'text-warning' : 'text-muted'),
-            pending ? jQuery('<br/>').add(Html.text('restart pending', 'small', 'text-warning')) : ''
+            pending ? jQuery('<br/>').add(Html.text(I18n.t('restart pending'), 'small', 'text-warning')) : ''
         );
         let runsIn: JQuery = Html.muted('-');
 
         if (plugin.state === PluginStateName.loaded) {
             runsIn = plugin.isolated ?
-                new Badge2({text: 'worker threads', type: BadgeType2.info}).getElement() :
-                new Badge2({text: 'node thread', type: BadgeType2.secondary}).getElement();
+                new Badge2({text: I18n.t('worker threads'), type: BadgeType2.info}).getElement() :
+                new Badge2({text: I18n.t('node thread'), type: BadgeType2.secondary}).getElement();
         }
 
         table.addRow([
@@ -151,7 +152,7 @@ export class Plugins extends BasePage {
     protected async _save(plugin: PluginEntry, enabled: boolean, isolated?: boolean): Promise<void> {
         try {
             await PluginApi.save(plugin.name, enabled, isolated);
-            Toast.success('Saved — restart the node to apply');
+            Toast.success(I18n.t('Saved — restart the node to apply'));
         } catch (e) {
             Toast.error(e);
         }
@@ -168,17 +169,17 @@ export class Plugins extends BasePage {
     protected _isolateButton(plugin: PluginEntry): JQuery {
         const isolate = !plugin.isolatedNext;
         const button = new ButtonDefault2({
-            title: isolate ? 'Isolate' : 'Node thread',
+            title: isolate ? I18n.t('Isolate') : I18n.t('Node thread'),
             icon: isolate ? 'fa-solid fa-shield-halved' : 'fa-solid fa-microchip',
             btnClass: ButtonClass2.default
         });
 
         button.setOnClickFn((): void => {
             const text = isolate ?
-                `Run the steps of ${plugin.name} in own worker threads (heap limit, a blocking or crashing step does not stop the node)? Not a security sandbox. Its configs and params must be plain data. Applies on the next start.` :
-                `Run the steps of ${plugin.name} in the node thread again? Applies on the next start.`;
+                I18n.t('Run the steps of %s in own worker threads (heap limit, a blocking or crashing step does not stop the node)? Not a security sandbox. Its configs and params must be plain data. Applies on the next start.', plugin.name) :
+                I18n.t('Run the steps of %s in the node thread again? Applies on the next start.', plugin.name);
 
-            Confirm.ask(isolate ? 'Isolate plugin' : 'Node thread', text, isolate ? 'Isolate' : 'Node thread', false).then(async(ok: boolean): Promise<void> => {
+            Confirm.ask(isolate ? I18n.t('Isolate plugin') : I18n.t('Node thread'), text, isolate ? I18n.t('Isolate') : I18n.t('Node thread'), false).then(async(ok: boolean): Promise<void> => {
                 if (ok) {
                     await this._save(plugin, plugin.enabledNext, isolate);
                 }
@@ -197,17 +198,17 @@ export class Plugins extends BasePage {
     protected _enableButton(plugin: PluginEntry): JQuery {
         const enable = !plugin.enabledNext;
         const button = new ButtonDefault2({
-            title: enable ? 'Enable' : 'Disable',
+            title: enable ? I18n.t('Enable') : I18n.t('Disable'),
             icon: enable ? 'fa-solid fa-plug-circle-check' : 'fa-solid fa-plug-circle-xmark',
             btnClass: enable ? ButtonClass2.success : ButtonClass2.default
         });
 
         button.setOnClickFn((): void => {
             const text = enable ?
-                `Enable ${plugin.name}? Its code runs inside this node with the rights of the server (also credentials of its entries). Applies on the next start.` :
-                `Disable ${plugin.name}? Processes using its entries stop with "node-missing" after the next start unless a peer runs them.`;
+                I18n.t('Enable %s? Its code runs inside this node with the rights of the server (also credentials of its entries). Applies on the next start.', plugin.name) :
+                I18n.t('Disable %s? Processes using its entries stop with "node-missing" after the next start unless a peer runs them.', plugin.name);
 
-            Confirm.ask(enable ? 'Enable plugin' : 'Disable plugin', text, enable ? 'Enable' : 'Disable', !enable).then(async(ok: boolean): Promise<void> => {
+            Confirm.ask(enable ? I18n.t('Enable plugin') : I18n.t('Disable plugin'), text, enable ? I18n.t('Enable') : I18n.t('Disable'), !enable).then(async(ok: boolean): Promise<void> => {
                 if (ok) {
                     await this._save(plugin, enable);
                 }

@@ -8,6 +8,7 @@ import {SimpleTable} from '../Utils/SimpleTable';
 import {TaskEvents} from './TaskEvents';
 import {TaskFormat} from './TaskFormat';
 import {TaskPanel} from './TaskPanel';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Card "Tasks" of the process detail: the user tasks of one process (open and finished, who, when, outcome).
@@ -44,10 +45,10 @@ export class ProcessTaskCard {
      * @param {string} _processId
      */
     public constructor(target: JQuery, protected readonly _processId: string) {
-        this._card = new Card2({title: 'Tasks', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Tasks'), bodyType: CardBodyType2.table});
         this._card.appendTo(target);
         this._card.getElement().addClass('d-none');
-        this._table = new SimpleTable(['Task', 'Entry', 'Status', 'Priority', 'Due', 'Claimed / done by', 'Outcome', 'Created', 'Finished']);
+        this._table = new SimpleTable([I18n.t('Task'), I18n.t('Entry'), I18n.t('Status'), I18n.t('Priority'), I18n.t('Due'), I18n.t('Claimed / done by'), I18n.t('Outcome'), I18n.t('Created'), I18n.t('Finished')]);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
         this._off = TaskEvents.on((event): void => {
             if (event.process === this._processId) {
@@ -119,7 +120,7 @@ export class ProcessTaskCard {
                 TaskFormat.status(item.status),
                 TaskFormat.priority(item.priority),
                 active ? TaskFormat.due(item.due, item.status) : Format.dateTimeShort(item.due),
-                byName === null ? null : Html.text(byId === me ? 'you' : byName),
+                byName === null ? null : Html.text(byId === me ? I18n.t('you') : byName),
                 item.outcome,
                 Format.dateTimeShort(item.created),
                 Format.dateTimeShort(item.completedAt)

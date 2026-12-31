@@ -1,3 +1,5 @@
+import {I18n} from '../I18n/I18n';
+
 /**
  * Formatting of dates and durations.
  */
@@ -13,7 +15,7 @@ export class Format {
             return '-';
         }
 
-        return new Date(ms).toLocaleString();
+        return new Date(ms).toLocaleString(I18n.locale());
     }
 
     /**
@@ -24,7 +26,7 @@ export class Format {
     public static timeMs(ms: number): string {
         const date = new Date(ms);
 
-        return `${date.toLocaleTimeString()}.${String(date.getMilliseconds()).padStart(3, '0')}`;
+        return `${date.toLocaleTimeString(I18n.locale())}.${String(date.getMilliseconds()).padStart(3, '0')}`;
     }
 
     /**
@@ -43,14 +45,14 @@ export class Format {
         let text: string;
 
         if (date.toDateString() === now.toDateString()) {
-            text = date.toLocaleTimeString();
+            text = date.toLocaleTimeString(I18n.locale());
         } else if (date.getFullYear() === now.getFullYear()) {
-            text = `${date.toLocaleDateString(undefined, {day: '2-digit', month: '2-digit'})} ${date.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'})}`;
+            text = `${date.toLocaleDateString(I18n.locale(), {day: '2-digit', month: '2-digit'})} ${date.toLocaleTimeString(I18n.locale(), {hour: '2-digit', minute: '2-digit'})}`;
         } else {
-            text = date.toLocaleDateString();
+            text = date.toLocaleDateString(I18n.locale());
         }
 
-        return jQuery('<span/>').text(text).attr('title', date.toLocaleString());
+        return jQuery('<span/>').text(text).attr('title', date.toLocaleString(I18n.locale()));
     }
 
     /**

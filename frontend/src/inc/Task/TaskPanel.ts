@@ -1,6 +1,7 @@
 import {
     ButtonClass2,
     ButtonDefault2,
+    type FormFieldError2,
     type FormFieldSpec2,
     FormRenderer2,
     ModalDialog2,
@@ -14,6 +15,7 @@ import {ErrorText} from '../Utils/ErrorText';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
 import {TaskFormat} from './TaskFormat';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Work on one task: what the entry rendered (title, description, form), claim / release, one button per outcome.
@@ -67,7 +69,7 @@ export class TaskPanel {
         this._id = id;
         this._onChange = onChange;
         this._openProcess = openProcess;
-        this._modal = new ModalDialog2({title: Html.text('Task'), modalType: ModalDialogType2.large});
+        this._modal = new ModalDialog2({title: Html.text(I18n.t('Task')), modalType: ModalDialogType2.large});
         this._modal.setOnHidden(async(): Promise<void> => {
             this._modal.destroy();
         });
@@ -127,27 +129,27 @@ export class TaskPanel {
             meta.append(jQuery('<span/>').append(Html.icon('fa-regular fa-clock'), ' ', TaskFormat.due(task.due, task.status)));
         }
 
-        meta.append(jQuery('<span/>').append(Html.muted('Workflow: '), Html.text(task.workflowName)));
+        meta.append(jQuery('<span/>').append(Html.muted(`${I18n.t('Workflow')}: `), Html.text(task.workflowName)));
 
         if (this._openProcess !== null && Session.hasRight(Right.process_read)) {
             const open = this._openProcess;
 
-            meta.append(jQuery('<span/>').append(Html.muted('Process: '), Html.link(task.process.slice(0, 8), (): void => {
+            meta.append(jQuery('<span/>').append(Html.muted(`${I18n.t('Process')}: `), Html.link(task.process.slice(0, 8), (): void => {
                 this._modal.hide();
                 open(task.process);
             })));
         }
 
         if (task.claimedByName !== null && task.status === TaskStatus.claimed) {
-            meta.append(jQuery('<span/>').append(Html.muted('Claimed by: '), Html.text(task.claimedBy === me ? 'you' : task.claimedByName)));
+            meta.append(jQuery('<span/>').append(Html.muted(`${I18n.t('Claimed by')}: `), Html.text(task.claimedBy === me ? I18n.t('you') : task.claimedByName)));
         }
 
         const info = task.info;
 
         if (info === null) {
             const text = task.status === TaskStatus.done ?
-                `Done${task.outcome === null ? '' : `: ${task.outcome}`}${task.completedByName === null ? '' : ` by ${task.completedByName}`}.` :
-                `This task is no longer waiting (${task.status}).`;
+                `${I18n.t('Done')}${task.outcome === null ? '' : `: ${task.outcome}`}${task.completedByName === null ? '' : ` ${I18n.t('by %s', task.completedByName)}`}.` :
+                I18n.t('This task is no longer waiting (%s).', TaskFormat.statusLabel(task.status));
 
             body.append(jQuery('<div class="alert alert-secondary"/>').text(text));
             this._closeButton();
@@ -160,7 +162,7 @@ export class TaskPanel {
         }
 
         if (task.outcome !== null && TaskFormat.ACTIVE.includes(task.status)) {
-            body.append(jQuery('<div class="alert alert-info"/>').text('Your submission is being processed …'));
+            body.append(jQuery('<div class="alert alert-info"/>').text(I18n.t('Your submission is being processed …')));
         }
 
         let form: FormRenderer2 | null = null;
@@ -170,14 +172,14 @@ export class TaskPanel {
             form.appendTo(body);
 
             if (info.errors !== undefined && info.errors.length > 0) {
-                form.setErrors(info.errors);
+                form.setErrors(TaskPanel.fieldErrors(info.errors));
             }
         } else if (info.errors !== undefined && info.errors.length > 0) {
-            body.append(jQuery('<div class="alert alert-danger"/>').text(info.errors.map((e) => e.message).join('\n')));
+            body.append(jQuery('<div class="alert alert-danger"/>').text(info.errors.map((e): string => I18n.fieldError(e.message)).join('\n')));
         }
 
         if (task.needsClaim && task.canClaim) {
-            body.append(jQuery('<div class="form-text"/>').text('Claim the task to work on it; others no longer see it then.'));
+            body.append(jQuery('<div class="form-text"/>').text(I18n.t('Claim the task to work on it; others no longer see it then.')));
         }
 
         // footer: close | claim / release | outcomes
@@ -186,18 +188,18 @@ export class TaskPanel {
         const right = jQuery('<div class="d-flex gap-2 flex-wrap"/>').appendTo(footer);
 
         if (task.canClaim) {
-            this._button(right, 'Claim', ButtonClass2.default, 'fa-hand', async(): Promise<void> => {
+            this._button(right, I18n.t('Claim'), ButtonClass2.default, 'fa-hand', async(): Promise<void> => {
                 await TaskApi.claim(task.id);
-                Toast.success('Task claimed');
+                Toast.success(I18n.t('Task claimed'));
                 this._onChange();
                 await this.reload();
             });
         }
 
         if (task.claimedBy === me && TaskFormat.ACTIVE.includes(task.status) && task.outcome === null) {
-            this._button(right, 'Release', ButtonClass2.default, 'fa-hand-point-left', async(): Promise<void> => {
+            this._button(right, I18n.t('Release'), ButtonClass2.default, 'fa-hand-point-left', async(): Promise<void> => {
                 await TaskApi.release(task.id);
-                Toast.success('Task released');
+                Toast.success(I18n.t('Task released'));
                 this._onChange();
                 await this.reload();
             });
@@ -210,6 +212,15 @@ export class TaskPanel {
         for (const outcome of info.outcomes) {
             this._button(right, outcome.label, TaskPanel.STYLES[outcome.style ?? 'primary'] ?? ButtonClass2.primary, null, async(): Promise<void> => this._submit(task, outcome, form));
         }
+    }
+
+    /**
+     * Field errors of the server with translated messages.
+     * @param {FormFieldError2[]} errors
+     * @returns {FormFieldError2[]}
+     */
+    public static fieldErrors(errors: FormFieldError2[]): FormFieldError2[] {
+        return errors.map((e: FormFieldError2): FormFieldError2 => ({...e, message: I18n.fieldError(e.message)}));
     }
 
     /**
@@ -228,15 +239,15 @@ export class TaskPanel {
 
         if (!result.ok) {
             if (form === null) {
-                Toast.warning(result.errors.map((e) => e.message).join('\n'));
+                Toast.warning(result.errors.map((e): string => I18n.fieldError(e.message)).join('\n'));
             } else {
-                form.setErrors(result.errors);
+                form.setErrors(TaskPanel.fieldErrors(result.errors));
             }
 
             return;
         }
 
-        Toast.success(`${outcome.label}: submitted`);
+        Toast.success(`${outcome.label}: ${I18n.t('submitted')}`);
         this._onChange();
         this._modal.hide();
     }
@@ -246,7 +257,7 @@ export class TaskPanel {
      * @protected
      */
     protected _closeButton(): void {
-        const close = new ButtonDefault2({title: 'Close', btnClass: ButtonClass2.default});
+        const close = new ButtonDefault2({title: I18n.t('Close'), btnClass: ButtonClass2.default});
 
         close.setOnClickFn((): void => {
             this._modal.hide();

@@ -2,6 +2,7 @@ import type {EntryTypeInfo} from 'flowtree-node-schemas';
 import type {WorkflowNodeType, WorkflowPortSpec} from 'jsngraph/workflow';
 import {Workflow as WorkflowApi} from '../Api/Workflow';
 import type {EntryNodeData, EntryPorts} from './EntryNodeMeta';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Entry types of the node (workflow/entrytypes) and the jsNGraph node types built from them. Ports of an
@@ -90,7 +91,7 @@ export class EntryTypeCatalog {
      */
     public async portsFor(entry: EntryNodeData): Promise<EntryPorts & {errors: string[];}> {
         if (!this._types.has(entry.type)) {
-            return {inputs: [], outputs: [], errors: [`entry type "${entry.type}" is not available on this node`]};
+            return {inputs: [], outputs: [], errors: [I18n.t('entry type "%s" is not available on this node', entry.type)]};
         }
 
         const key = `${entry.type}|${entry.typeVersion}|${JSON.stringify(entry.config)}`;
@@ -162,7 +163,7 @@ export class EntryTypeCatalog {
 
         return {
             type: name,
-            label: info === undefined ? `${type} (not available)` : type,
+            label: info === undefined ? I18n.t('%s (not available)', type) : type,
             icon: (): HTMLElement => {
                 const el = document.createElement('i');
                 el.className = `fa-solid ${EntryTypeCatalog.iconOf(type, category, info?.start === true)}`;

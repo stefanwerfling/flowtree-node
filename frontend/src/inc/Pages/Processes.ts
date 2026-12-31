@@ -28,6 +28,7 @@ import {Toast} from '../Utils/Toast';
 import {EventStream} from '../Ws/EventStream';
 import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Preset filter of the process list.
@@ -147,12 +148,12 @@ export class Processes extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Processes');
+        this._setTitle(I18n.t('Processes'));
         this._buildFilter();
 
-        this._card = new Card2({title: 'Processes', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Processes'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
-        this._table = new SimpleTable(['Process', 'Workflow', 'Status', 'Tokens', 'Entries', 'Stop reasons', 'Tenant', 'Parent', 'Created', 'Updated', 'Due', '']);
+        this._table = new SimpleTable([I18n.t('Process'), I18n.t('Workflow'), I18n.t('Status'), I18n.t('Tokens'), I18n.t('Entries'), I18n.t('Stop reasons'), I18n.t('Tenant'), I18n.t('Parent'), I18n.t('Created'), I18n.t('Updated'), I18n.t('Due'), '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
         this._paging = jQuery('<div class="d-flex justify-content-between align-items-center"/>').appendTo(this._card.getFooterElement());
 
@@ -179,7 +180,7 @@ export class Processes extends BasePage {
      * @protected
      */
     protected _buildFilter(): void {
-        const card = new Card2({title: 'Filter', bodyType: CardBodyType2.none});
+        const card = new Card2({title: I18n.t('Filter'), bodyType: CardBodyType2.none});
         card.appendTo(this._addColumn());
 
         const body = card.getBodyElement();
@@ -188,22 +189,22 @@ export class Processes extends BasePage {
             jQuery('<div/>').addClass(size).append(jQuery('<label class="form-label small mb-1"/>').text(label), content).appendTo(row);
         };
 
-        this._workflow = new Select2({values: [{key: '', value: 'all workflows'}], class: 'form-select-sm'});
-        col('Workflow', this._workflow.getElement());
+        this._workflow = new Select2({values: [{key: '', value: I18n.t('all workflows')}], class: 'form-select-sm'});
+        col(I18n.t('Workflow'), this._workflow.getElement());
 
-        const reasons: SelectOption2[] = [{key: '', value: 'any'}, ...Object.values(StopReason).map((r: string): SelectOption2 => ({key: r, value: r}))];
+        const reasons: SelectOption2[] = [{key: '', value: I18n.t('any')}, ...Object.values(StopReason).map((r: string): SelectOption2 => ({key: r, value: StatusStyle.reasonLabel(r)}))];
         this._reason = new Select2({values: reasons, class: 'form-select-sm'});
         this._reason.setSelectedValue('');
-        col('Stop reason of a token', this._reason.getElement(), 'col-md-2');
+        col(I18n.t('Stop reason of a token'), this._reason.getElement(), 'col-md-2');
 
-        this._entry = new Input2({placeholder: 'entry id', class: 'form-control-sm'});
-        col('Token on entry', this._entry.getElement(), 'col-md-2');
+        this._entry = new Input2({placeholder: I18n.t('entry id'), class: 'form-control-sm'});
+        col(I18n.t('Token on entry'), this._entry.getElement(), 'col-md-2');
 
-        this._search = new Input2({placeholder: 'id prefix', class: 'form-control-sm'});
-        col('Process id', this._search.getElement(), 'col-md-2');
+        this._search = new Input2({placeholder: I18n.t('id prefix'), class: 'form-control-sm'});
+        col(I18n.t('Process id'), this._search.getElement(), 'col-md-2');
 
         const buttons = jQuery('<div class="col-md-3 d-flex gap-2 align-items-center"/>').appendTo(row);
-        const apply = new ButtonDefault2({title: 'Apply', icon: 'fa-filter', btnClass: ButtonClass2.primary});
+        const apply = new ButtonDefault2({title: I18n.t('Apply'), icon: 'fa-filter', btnClass: ButtonClass2.primary});
         apply.setOnClickFn((): void => {
             this._offset = 0;
             this._stream?.setFilter(this._streamFilter());
@@ -211,7 +212,7 @@ export class Processes extends BasePage {
         });
         apply.appendTo(buttons);
 
-        const reset = new ButtonDefault2({title: 'Reset', icon: 'fa-xmark'});
+        const reset = new ButtonDefault2({title: I18n.t('Reset'), icon: 'fa-xmark'});
         reset.setOnClickFn((): void => {
             this._workflow?.setSelectedValue('');
             this._reason?.setSelectedValue('');
@@ -228,14 +229,14 @@ export class Processes extends BasePage {
         });
         reset.appendTo(buttons);
 
-        this._live = new Switch2({label: 'Live', enable: true});
+        this._live = new Switch2({label: I18n.t('Live'), enable: true});
         this._live.appendTo(buttons);
 
         const statusRow = jQuery('<div class="mt-2"/>').appendTo(body);
-        statusRow.append(jQuery('<span class="small me-2"/>').text('Status:'));
+        statusRow.append(jQuery('<span class="small me-2"/>').text(`${I18n.t('Status')}:`));
 
         for (const status of Object.values(ProcessStatus)) {
-            const box = new CheckBox2({label: status, checked: this._preset.status?.includes(status) === true, class: 'form-check-inline'});
+            const box = new CheckBox2({label: StatusStyle.processLabel(status), checked: this._preset.status?.includes(status) === true, class: 'form-check-inline'});
             box.appendTo(statusRow);
             this._status.set(status, box);
         }
@@ -251,7 +252,7 @@ export class Processes extends BasePage {
 
         if (this._preset.parentId !== undefined) {
             const parentId = this._preset.parentId;
-            body.append(jQuery('<div class="mt-2 small"/>').append(Html.muted('Children of process '), Html.link(parentId, (): void => {
+            body.append(jQuery('<div class="mt-2 small"/>').append(Html.muted(`${I18n.t('Children of process')} `), Html.link(parentId, (): void => {
                 Nav.load(new ProcessDetail(parentId)).then();
             })));
         }
@@ -355,7 +356,7 @@ export class Processes extends BasePage {
             table.clear();
 
             if (response.list.length === 0) {
-                table.setEmpty('No processes.');
+                table.setEmpty(I18n.t('No processes.'));
             }
 
             for (const item of response.list) {
@@ -382,33 +383,33 @@ export class Processes extends BasePage {
         };
 
         const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', btnClass: ButtonClass2.default, shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
-        menu.addMenuItem('Open', open, 'fa-solid fa-magnifying-glass');
+        menu.addMenuItem(I18n.t('Open'), open, 'fa-solid fa-magnifying-glass');
 
         if (Session.canControlProcesses()) {
-            menu.addMenuItem('Retry stopped tokens', (): void => {
-                this._run(async(): Promise<string> => `${await ProcessApi.retry(item.id)} token(s) retried`).then();
+            menu.addMenuItem(I18n.t('Retry stopped tokens'), (): void => {
+                this._run(async(): Promise<string> => I18n.t('%d token(s) retried', await ProcessApi.retry(item.id))).then();
             }, 'fa-solid fa-rotate-right');
 
-            menu.addMenuItem('Cancel', (): void => {
-                Confirm.ask('Cancel process', `Cancel process ${item.id}?`, 'Cancel process', true).then(async(ok: boolean): Promise<void> => {
+            menu.addMenuItem(I18n.t('Cancel'), (): void => {
+                Confirm.ask(I18n.t('Cancel process'), I18n.t('Cancel process %s?', item.id), I18n.t('Cancel process'), true).then(async(ok: boolean): Promise<void> => {
                     if (ok) {
                         await this._run(async(): Promise<string> => {
                             await ProcessApi.cancel(item.id);
 
-                            return 'Process cancelled';
+                            return I18n.t('Process cancelled');
                         });
                     }
                 });
             }, 'fa-solid fa-ban');
 
             menu.addDivider();
-            menu.addMenuItem('Delete', (): void => {
-                Confirm.ask('Delete process', `Delete process ${item.id} with its state?`, 'Delete', true).then(async(ok: boolean): Promise<void> => {
+            menu.addMenuItem(I18n.t('Delete'), (): void => {
+                Confirm.ask(I18n.t('Delete process'), I18n.t('Delete process %s with its state?', item.id), I18n.t('Delete'), true).then(async(ok: boolean): Promise<void> => {
                     if (ok) {
                         await this._run(async(): Promise<string> => {
                             await ProcessApi.delete(item.id);
 
-                            return 'Process deleted';
+                            return I18n.t('Process deleted');
                         });
                     }
                 });
@@ -424,10 +425,10 @@ export class Processes extends BasePage {
             // short ids (the filter matches a prefix), the full one as tooltip
             Html.link(item.id.slice(0, 8), open).addClass('font-monospace').attr('title', item.id),
             workflow,
-            new Badge2({text: item.status, type: StatusStyle.process(item.status)}).getElement(),
+            new Badge2({text: StatusStyle.processLabel(item.status), type: StatusStyle.process(item.status)}).getElement(),
             item.tokens,
             item.entries.length === 0 ? null : item.entries.join(', '),
-            item.reasons.length === 0 ? null : item.reasons.join(', '),
+            item.reasons.length === 0 ? null : item.reasons.map((r: string): string => StatusStyle.reasonLabel(r)).join(', '),
             item.tenant,
             parent,
             Format.dateTimeShort(item.created),
@@ -453,17 +454,17 @@ export class Processes extends BasePage {
         paging.empty();
 
         const from = count === 0 ? 0 : this._offset + 1;
-        paging.append(Html.muted(`${from} - ${this._offset + count} of ${total}`));
+        paging.append(Html.muted(I18n.t('%d - %d of %d', from, this._offset + count, total)));
 
         const buttons = jQuery('<div class="btn-group"/>').appendTo(paging);
-        const prev = new ButtonDefault2({title: 'Previous', icon: 'fa-chevron-left', disabled: this._offset === 0});
+        const prev = new ButtonDefault2({title: I18n.t('Previous'), icon: 'fa-chevron-left', disabled: this._offset === 0});
         prev.setOnClickFn((): void => {
             this._offset = Math.max(0, this._offset - Processes.LIMIT);
             this._reload().then();
         });
         prev.appendTo(buttons);
 
-        const next = new ButtonDefault2({title: 'Next', icon: 'fa-chevron-right', disabled: this._offset + count >= total});
+        const next = new ButtonDefault2({title: I18n.t('Next'), icon: 'fa-chevron-right', disabled: this._offset + count >= total});
         next.setOnClickFn((): void => {
             this._offset += Processes.LIMIT;
             this._reload().then();

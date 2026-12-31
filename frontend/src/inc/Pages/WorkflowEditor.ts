@@ -34,6 +34,7 @@ import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
 import {Processes} from './Processes';
 import {Workflows} from './Workflows';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Workflow editor (jsNGraph): palette of the entry types, parameter dialogs, validate / save (each save is a
@@ -195,7 +196,7 @@ export class WorkflowEditor extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle(`Workflow ${this._workflowId}`);
+        this._setTitle(I18n.t('Workflow %s', this._workflowId));
 
         try {
             this._catalog = await EntryTypeCatalog.load();
@@ -259,17 +260,17 @@ export class WorkflowEditor extends BasePage {
             this._onVersionSelect(value).then();
         });
 
-        this._editOldButton = button('Edit as new version', 'fa-pen-to-square', (): void => {
+        this._editOldButton = button(I18n.t('Edit as new version'), 'fa-pen-to-square', (): void => {
             this._editOldVersion();
         }, ButtonClass2.warning);
 
-        button('Settings', 'fa-gear', (): void => {
+        button(I18n.t('Settings'), 'fa-gear', (): void => {
             this._openSettings();
         });
 
-        button('Permissions', 'fa-user-lock', (): void => {
+        button(I18n.t('Permissions'), 'fa-user-lock', (): void => {
             if (this._isNew) {
-                Toast.warning('Save the workflow first: permissions belong to a stored workflow.');
+                Toast.warning(I18n.t('Save the workflow first: permissions belong to a stored workflow.'));
                 return;
             }
 
@@ -278,34 +279,34 @@ export class WorkflowEditor extends BasePage {
             });
         });
 
-        this._writeButtons.push(button('Tidy up', 'fa-wand-magic-sparkles', (): void => {
+        this._writeButtons.push(button(I18n.t('Tidy up'), 'fa-wand-magic-sparkles', (): void => {
             this._editor?.tidyUp();
         }));
 
-        button('Fit', 'fa-expand', (): void => {
+        button(I18n.t('Fit'), 'fa-expand', (): void => {
             this._editor?.fit();
         });
 
         button('JSON', 'fa-code', (): void => {
-            JsonViewDialog.show(`Definition ${this._definition.id}`, this._mapDefinition().definition);
+            JsonViewDialog.show(I18n.t('Definition %s', this._definition.id), this._mapDefinition().definition);
         });
 
-        this._writeButtons.push(button('Validate', 'fa-list-check', (): void => {
+        this._writeButtons.push(button(I18n.t('Validate'), 'fa-list-check', (): void => {
             this._save(true).then();
         }, ButtonClass2.info));
 
-        this._writeButtons.push(button('Save', 'fa-floppy-disk', (): void => {
+        this._writeButtons.push(button(I18n.t('Save'), 'fa-floppy-disk', (): void => {
             this._save(false).then();
         }, ButtonClass2.primary));
 
         if (Session.canControlProcesses()) {
-            this._startButton = button('Start process', 'fa-play', (): void => {
+            this._startButton = button(I18n.t('Start process'), 'fa-play', (): void => {
                 this._startProcess();
             }, ButtonClass2.success);
         }
 
         if (Session.hasRight(Right.process_read)) {
-            button('Processes', 'fa-gears', (): void => {
+            button(I18n.t('Processes'), 'fa-gears', (): void => {
                 Nav.load(new Processes({workflow: this._definition.id})).then();
             });
         }
@@ -392,7 +393,7 @@ export class WorkflowEditor extends BasePage {
         });
 
         editor.on('connectRefused', (refused: WorkflowEditorEvents['connectRefused']): void => {
-            Toast.warning(`Connection refused: ${refused.reason}`);
+            Toast.warning(I18n.t('Connection refused: %s', refused.reason));
         });
     }
 
@@ -413,7 +414,7 @@ export class WorkflowEditor extends BasePage {
             this._latest = response.versions.reduce((max: number, v: WorkflowVersion): number => Math.max(max, v.version), 0);
 
             if (response.definition === undefined) {
-                Toast.warning(`Workflow ${this._workflowId}${version === undefined ? '' : ` version ${version}`} not found`);
+                Toast.warning(version === undefined ? I18n.t('Workflow %s not found', this._workflowId) : I18n.t('Workflow %s version %d not found', this._workflowId, version));
                 return;
             }
 
@@ -456,10 +457,10 @@ export class WorkflowEditor extends BasePage {
         this._renderVersions();
         this._updateInfo();
         this._card?.setTitle(Html.text(this._definition.name));
-        this._setTitle(`Workflow ${this._definition.name}`);
+        this._setTitle(I18n.t('Workflow %s', this._definition.name));
 
         if (this._external.length > 0) {
-            Toast.info(`${this._external.length} edge(s) to other workflows are not shown, they are kept on save.`);
+            Toast.info(I18n.t('%d edge(s) to other workflows are not shown, they are kept on save.', this._external.length));
         }
     }
 
@@ -521,12 +522,12 @@ export class WorkflowEditor extends BasePage {
         select.clearValues();
 
         if (this._latest === 0) {
-            select.addValue({key: '0', value: 'new (not saved)'});
+            select.addValue({key: '0', value: I18n.t('new (not saved)')});
         }
 
         const options = [...this._versions].sort((a, b): number => b.version - a.version).map((v: WorkflowVersion): SelectOption2 => ({
             key: `${v.version}`,
-            value: `v${v.version}${v.version === this._latest ? ' (latest)' : ''} - ${Format.dateTime(v.created)}${v.createdBy === null ? '' : ` - ${v.createdBy}`}${v.processes > 0 ? ` - ${v.processes} open` : ''}`
+            value: `v${v.version}${v.version === this._latest ? ` (${I18n.t('latest')})` : ''} - ${Format.dateTime(v.created)}${v.createdBy === null ? '' : ` - ${v.createdBy}`}${v.processes > 0 ? ` - ${I18n.t('%d open', v.processes)}` : ''}`
         }));
 
         select.setValues(options);
@@ -543,26 +544,26 @@ export class WorkflowEditor extends BasePage {
         }
 
         this._info.empty();
-        this._info.append(Html.muted('Id: '), Html.code(this._definition.id), ' ');
+        this._info.append(Html.muted(`${I18n.t('Id')}: `), Html.code(this._definition.id), ' ');
 
         if (this._shown === 0) {
-            this._info.append(jQuery('<span class="badge text-bg-info"/>').text('new workflow, not saved'));
+            this._info.append(jQuery('<span class="badge text-bg-info"/>').text(I18n.t('new workflow, not saved')));
         } else {
-            this._info.append(jQuery('<span class="badge text-bg-secondary"/>').text(`version ${this._shown}`));
+            this._info.append(jQuery('<span class="badge text-bg-secondary"/>').text(I18n.t('version %d', this._shown)));
         }
 
         if (this._shown !== 0 && this._shown !== this._latest) {
-            this._info.append(' ', jQuery('<span class="badge text-bg-warning"/>').text(`older version (latest: ${this._latest}) - read only`));
+            this._info.append(' ', jQuery('<span class="badge text-bg-warning"/>').text(I18n.t('older version (latest: %d) - read only', this._latest)));
         } else if (this._readOnly) {
-            this._info.append(' ', jQuery('<span class="badge text-bg-light"/>').text('read only'));
+            this._info.append(' ', jQuery('<span class="badge text-bg-light"/>').text(I18n.t('read only')));
         }
 
         if (this._dirty) {
-            this._info.append(' ', jQuery('<span class="badge text-bg-danger"/>').text('unsaved changes'));
+            this._info.append(' ', jQuery('<span class="badge text-bg-danger"/>').text(I18n.t('unsaved changes')));
         }
 
         if (!this._readOnly) {
-            this._info.append(' ', Html.muted('Drag entry types from the palette, connect ports, double click an entry for its parameters. Del deletes, Ctrl+Z undoes.'));
+            this._info.append(' ', Html.muted(I18n.t('Drag entry types from the palette, connect ports, double click an entry for its parameters. Del deletes, Ctrl+Z undoes.')));
         }
     }
 
@@ -578,7 +579,7 @@ export class WorkflowEditor extends BasePage {
             return;
         }
 
-        if (this._dirty && !this._readOnly && !await Confirm.ask('Unsaved changes', 'Discard the unsaved changes?', 'Discard', true)) {
+        if (this._dirty && !this._readOnly && !await Confirm.ask(I18n.t('Unsaved changes'), I18n.t('Discard the unsaved changes?'), I18n.t('Discard'), true)) {
             this._versionSelect?.getElement().val(`${this._shown}`);
             return;
         }
@@ -594,7 +595,7 @@ export class WorkflowEditor extends BasePage {
         this._setReadOnly(false);
         this._dirty = true;
         this._updateInfo();
-        Toast.info(`Editing version ${this._shown}: saving creates version ${this._latest + 1}`);
+        Toast.info(I18n.t('Editing version %d: saving creates version %d', this._shown, this._latest + 1));
     }
 
     /**
@@ -609,7 +610,7 @@ export class WorkflowEditor extends BasePage {
         const stream = new EventStream((event: NodeEvent): void => {
             if (event.type === 'workflow' && event.id === this._definition.id && event.version > this._latest) {
                 this._latest = event.version;
-                Toast.info(`Version ${event.version} of this workflow was saved`);
+                Toast.info(I18n.t('Version %d of this workflow was saved', event.version));
 
                 WorkflowApi.get(this._definition.id, event.version).then((response): void => {
                     this._versions = response.versions;
@@ -644,7 +645,7 @@ export class WorkflowEditor extends BasePage {
         if (change.kind === 'disable') {
             if (change.nodes.some((id: string): boolean => this._editor?.getNode(id)?.disabled === true)) {
                 this._editor.setDisabled(change.nodes, false);
-                Toast.warning('Disabling entries is not part of the workflow format.');
+                Toast.warning(I18n.t('Disabling entries is not part of the workflow format.'));
             }
 
             return;
@@ -792,11 +793,11 @@ export class WorkflowEditor extends BasePage {
             });
 
             if (removed > 0) {
-                Toast.warning(`${removed} connection(s) removed: their port does not exist with this config.`);
+                Toast.warning(I18n.t('%d connection(s) removed: their port does not exist with this config.', removed));
             }
 
             if (ports.errors.length > 0) {
-                Toast.warning(`Config: ${ports.errors.join('; ')}`);
+                Toast.warning(`${I18n.t('Config')}: ${ports.errors.join('; ')}`);
             }
 
             return true;
@@ -856,7 +857,7 @@ export class WorkflowEditor extends BasePage {
             this._workflowId = definition.id;
             this._dirty = true;
             this._card?.setTitle(Html.text(definition.name));
-            this._setTitle(`Workflow ${definition.name}`);
+            this._setTitle(I18n.t('Workflow %s', definition.name));
             this._updateInfo();
         });
     }
@@ -880,7 +881,7 @@ export class WorkflowEditor extends BasePage {
             this._showIssues(result.ok, result.errors, result.warnings, validateOnly, result.version);
 
             if (result.ok && !validateOnly && result.version !== undefined) {
-                Toast.success(`Saved as version ${result.version}`);
+                Toast.success(I18n.t('Saved as version %s', result.version));
                 this._isNew = false;
                 this._definition = {...mapped.definition, version: result.version};
                 this._latest = result.version;
@@ -913,13 +914,13 @@ export class WorkflowEditor extends BasePage {
         let headline: string;
 
         if (ok) {
-            headline = validateOnly ? 'The workflow is valid.' : `Saved as version ${version ?? '?'}.`;
+            headline = validateOnly ? I18n.t('The workflow is valid.') : `${I18n.t('Saved as version %s', version ?? '?')}.`;
         } else {
-            headline = `${errors.length} error(s)${validateOnly ? '' : ', not saved'}.`;
+            headline = validateOnly ? I18n.t('%d error(s).', errors.length) : I18n.t('%d error(s), not saved.', errors.length);
         }
 
         if (warnings.length > 0) {
-            headline += ` ${warnings.length} warning(s).`;
+            headline += ` ${I18n.t('%d warning(s).', warnings.length)}`;
         }
 
         this._issues?.show(headline, ok, errors, warnings);
@@ -945,7 +946,7 @@ export class WorkflowEditor extends BasePage {
             }
 
             if (target.connection !== undefined) {
-                editor.setConnectionStatus(target.connection, {status: 'error', label: error ? 'error' : 'warning'});
+                editor.setConnectionStatus(target.connection, {status: 'error', label: error ? I18n.t('error') : I18n.t('warning')});
             }
 
             this._statusShown = true;
@@ -1018,7 +1019,7 @@ export class WorkflowEditor extends BasePage {
      */
     protected _startProcess(): void {
         if (this._latest === 0) {
-            Toast.warning('Save the workflow first.');
+            Toast.warning(I18n.t('Save the workflow first.'));
             return;
         }
 

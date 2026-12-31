@@ -1,28 +1,28 @@
 import {
-    Badge2,
+    ActionList2,
+    type ActionListItem2,
     ButtonClass2,
-    ButtonDefault2,
     Card2,
     CardBodyType2,
-    ContentCol2,
-    ContentColSize2,
-    ContentRow2,
-    EmptyState2,
+    DashboardGrid2,
+    type DashboardGridItem2,
+    DashboardSize2,
+    StatTile2,
     Switch2
 } from 'bambooo';
-import {type MyProcessItem, Right, type StartableWorkflow, type TaskListItem, TaskScope} from 'flowtree-node-schemas';
+import {type MyProcessItem, Right, type StartableWorkflow, TaskScope} from 'flowtree-node-schemas';
 import {Start as StartApi} from '../Api/Start';
 import {Task as TaskApi} from '../Api/Task';
+import {DashboardLayout} from '../Dashboard/DashboardLayout';
+import {I18n} from '../I18n/I18n';
 import {Nav} from '../Nav';
 import {Session} from '../Session';
 import {StartDialog} from '../Start/StartDialog';
+import {TaskBell} from '../Task/TaskBell';
 import {TaskEvents} from '../Task/TaskEvents';
-import {TaskFormat} from '../Task/TaskFormat';
 import {TaskPanel} from '../Task/TaskPanel';
 import {Debounce} from '../Utils/Debounce';
 import {Format} from '../Utils/Format';
-import {Html} from '../Utils/Html';
-import {SimpleTable} from '../Utils/SimpleTable';
 import {StatusStyle} from '../Utils/StatusStyle';
 import {Toast} from '../Utils/Toast';
 import {BasePage} from './BasePage';
@@ -30,8 +30,9 @@ import {Inbox} from './Inbox';
 import {ProcessDetail} from './ProcessDetail';
 
 /**
- * Home of participants: my open tasks, the workflows I may start (start form) and my processes (started by me or
- * of workflows I may follow). Tasks and processes reload on task events.
+ * Home of participants, a dashboard grid (layout per user, editable): task counters, my open tasks, the workflows I
+ * may start (start form) and my processes (started by me or of workflows I may follow). Tasks and processes reload on
+ * task events.
  */
 export class Home extends BasePage {
 
@@ -41,7 +42,7 @@ export class Home extends BasePage {
     public static readonly NAME = 'home';
 
     /**
-     * Tasks shown per scope.
+     * Tasks shown.
      */
     public static readonly TASKS = 5;
 
@@ -52,20 +53,28 @@ export class Home extends BasePage {
     protected override _name: string = Home.NAME;
 
     /**
-     * Cards.
+     * Counter tiles.
      * @protected
      */
-    protected _taskCard: Card2 | null = null;
-    protected _startCard: Card2 | null = null;
-    protected _processCard: Card2 | null = null;
+    protected _mineTile: StatTile2 | null = null;
+    protected _queueTile: StatTile2 | null = null;
+    protected _overdueTile: StatTile2 | null = null;
+    protected _runningTile: StatTile2 | null = null;
 
     /**
-     * Process table and its wrapper.
+     * Lists.
      * @protected
      */
-    protected _processTable: SimpleTable | null = null;
-    protected _processBox: JQuery | null = null;
-    protected _processEmpty: EmptyState2 | null = null;
+    protected _taskList: ActionList2 | null = null;
+    protected _startList: ActionList2 | null = null;
+    protected _processList: ActionList2 | null = null;
+
+    /**
+     * Cards with a loading overlay.
+     * @protected
+     */
+    protected _startCard: Card2 | null = null;
+    protected _processCard: Card2 | null = null;
 
     /**
      * Show ended processes.
@@ -86,42 +95,71 @@ export class Home extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Home');
+        this._setTitle(I18n.t('Home'));
 
-        const row = new ContentRow2(this.getContent());
+        const tasks = Session.hasRight(Right.task_work);
+        const items: DashboardGridItem2[] = [];
 
-        if (Session.hasRight(Right.task_work)) {
-            this._taskCard = new Card2({title: 'My tasks', bodyType: CardBodyType2.none});
-            this._taskCard.appendTo(new ContentCol2(row, ContentColSize2.colLg6).getElement());
+        if (tasks) {
+            this._mineTile = new StatTile2({label: I18n.t('My tasks'), icon: 'fa-solid fa-user-check', color: 'primary', onClick: (): void => {
+                Nav.load(new Inbox(TaskScope.mine)).then();
+            }});
+            this._queueTile = new StatTile2({label: I18n.t('Queue'), icon: 'fa-solid fa-users', color: 'info', onClick: (): void => {
+                Nav.load(new Inbox(TaskScope.queue)).then();
+            }});
+            this._overdueTile = new StatTile2({label: I18n.t('Overdue'), icon: 'fa-solid fa-clock', color: 'danger'});
 
-            const inbox = jQuery('<button type="button" class="btn btn-sm btn-outline-primary"/>').append(Html.icon('fa-inbox'), ' Inbox').on('click', (): void => {
+            items.push(
+                {id: 'mine', size: DashboardSize2.S, title: I18n.t('My tasks'), content: this._mineTile},
+                {id: 'queue', size: DashboardSize2.S, title: I18n.t('Queue'), content: this._queueTile},
+                {id: 'overdue', size: DashboardSize2.S, title: I18n.t('Overdue'), content: this._overdueTile}
+            );
+        }
+
+        this._runningTile = new StatTile2({label: I18n.t('My running processes'), icon: 'fa-solid fa-gears', color: 'success'});
+        items.push({id: 'running', size: DashboardSize2.S, title: I18n.t('My running processes'), content: this._runningTile});
+
+        if (tasks) {
+            const card = Home._card(I18n.t('My tasks'));
+            const inbox = jQuery('<button type="button" class="btn btn-sm btn-outline-primary"/>')
+            .append(jQuery('<i class="fa-solid fa-inbox me-1" aria-hidden="true"/>'), jQuery('<span/>').text(I18n.t('Inbox')))
+            .on('click', (): void => {
                 Nav.load(new Inbox()).then();
             });
 
-            this._taskCard.getToolsElement().append(inbox);
+            card.getToolsElement().append(inbox);
+            this._taskList = new ActionList2({emptyIcon: 'fa-solid fa-inbox'});
+            this._taskList.setEmptyText(I18n.t('New tasks for you or your groups show up here.'), I18n.t('Nothing to do'));
+            card.getBodyElement().append(this._taskList.getElement());
+            items.push({id: 'tasks', size: DashboardSize2.M, title: I18n.t('My tasks'), content: card});
         }
 
-        this._startCard = new Card2({title: 'Start a workflow', bodyType: CardBodyType2.none});
-        this._startCard.appendTo(new ContentCol2(row, ContentColSize2.colLg6).getElement());
+        this._startCard = Home._card(I18n.t('Start a workflow'));
+        this._startList = new ActionList2({emptyIcon: 'fa-solid fa-play'});
+        this._startList.setEmptyText(I18n.t('Workflows show up here when you have a start permission for them.'), I18n.t('No workflow to start'));
+        this._startCard.getBodyElement().append(this._startList.getElement());
+        items.push({id: 'start', size: DashboardSize2.M, title: I18n.t('Start a workflow'), content: this._startCard});
 
-        this._processCard = new Card2({title: 'My processes', bodyType: CardBodyType2.table});
-        this._processCard.appendTo(this._addColumn());
-
-        this._ended = new Switch2({label: 'Ended', enable: false});
+        this._processCard = Home._card(I18n.t('My processes'));
+        this._ended = new Switch2({label: I18n.t('Ended'), enable: false});
         this._ended.getElement().addClass('d-inline-block mb-0 align-middle');
         this._ended.setChangeFn((): void => {
             this._loadProcesses().then();
         });
         this._processCard.getToolsElement().append(this._ended.getElement());
+        this._processList = new ActionList2({emptyIcon: 'fa-solid fa-gears'});
+        this._processCard.getBodyElement().append(this._processList.getElement());
+        items.push({id: 'processes', size: DashboardSize2.L, title: I18n.t('My processes'), content: this._processCard});
 
-        this._processTable = new SimpleTable(['Workflow', 'Status', 'Open tasks', 'Started by', 'Started', 'Updated']);
-        this._processBox = this._processTable.getResponsiveElement();
-        this._processCard.getBodyElement().append(this._processBox);
-        this._processEmpty = new EmptyState2({icon: 'fa-solid fa-gears', title: 'No processes', text: ''});
-        this._processEmpty.getElement().addClass('d-none');
-        this._processCard.getBodyElement().append(this._processEmpty.getElement());
+        const grid = new DashboardGrid2({items: items});
+        const layout = new DashboardLayout(Home.NAME, grid);
 
-        if (this._taskCard !== null) {
+        layout.addTools(this.getContent().getContentFluidElement(), (): void => {
+            Nav.load(new Home()).then();
+        });
+        this.getContent().getContentFluidElement().append(grid.getElement());
+
+        if (tasks) {
             const off = TaskEvents.on((): void => {
                 this._reloadLater.trigger();
             });
@@ -137,13 +175,28 @@ export class Home extends BasePage {
     }
 
     /**
-     * My open tasks: counts and the first ones of mine and my queues.
+     * Card of a grid cell (list body without padding).
+     * @param {string} title
+     * @returns {Card2}
+     * @protected
+     */
+    protected static _card(title: string): Card2 {
+        const card = new Card2({title: title, bodyType: CardBodyType2.none});
+
+        card.getElement().addClass('h-100 mb-0');
+        card.getBodyElement().addClass('p-0');
+
+        return card;
+    }
+
+    /**
+     * Counters and the first open tasks of mine and my queues.
      * @protected
      */
     protected async _loadTasks(): Promise<void> {
-        const card = this._taskCard;
+        const list = this._taskList;
 
-        if (card === null) {
+        if (list === null) {
             return;
         }
 
@@ -153,61 +206,33 @@ export class Home extends BasePage {
                 TaskApi.list({scope: TaskScope.mine, limit: Home.TASKS}),
                 TaskApi.list({scope: TaskScope.queue, limit: Home.TASKS})
             ]);
-            const body = card.getBodyElement().empty();
-            const list = Inbox.sort([...mine.list, ...queue.list], false).slice(0, Home.TASKS);
 
-            const stats = jQuery('<div class="d-flex flex-wrap gap-4 mb-3"/>').appendTo(body);
+            this._mineTile?.setValue(count.mine);
+            this._queueTile?.setValue(count.queue);
+            this._overdueTile?.setValue(count.overdue);
+            this._overdueTile?.setValueColor(count.overdue > 0 ? 'danger' : '');
 
-            Home._stat(stats, 'Mine', count.mine);
-            Home._stat(stats, 'Queue', count.queue);
-            Home._stat(stats, 'Overdue', count.overdue, count.overdue > 0 ? 'text-danger' : '');
-
-            if (list.length === 0) {
-                body.append(new EmptyState2({icon: 'fa-solid fa-inbox', title: 'Nothing to do', text: 'New tasks for you or your groups show up here.'}).getElement());
-                return;
-            }
-
-            const group = jQuery('<div class="list-group list-group-flush"/>').appendTo(body);
-
-            for (const item of list) {
-                group.append(this._taskItem(item));
-            }
+            list.setItems(Inbox.sort([...mine.list, ...queue.list], false).slice(0, Home.TASKS).map((item): ActionListItem2 => TaskBell.item(item, (id: string): void => {
+                this._openTask(id);
+            })));
         } catch (e) {
             Toast.error(e);
         }
     }
 
     /**
-     * One task in the list (click: task panel).
-     * @param {TaskListItem} item
-     * @returns {JQuery}
+     * Open the task panel.
+     * @param {string} id
      * @protected
      */
-    protected _taskItem(item: TaskListItem): JQuery {
-        const el = jQuery('<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-start gap-2"/>');
-        const text = jQuery('<div class="text-start"/>').appendTo(el);
-
-        text.append(jQuery('<div class="fw-semibold"/>').text(item.title), Html.muted(item.workflowName).addClass('small'));
-
-        const badges = jQuery('<div class="d-flex flex-column align-items-end gap-1 small"/>').appendTo(el);
-
-        badges.append(TaskFormat.status(item.status));
-
-        if (item.due !== null) {
-            badges.append(TaskFormat.due(item.due, item.status));
-        }
-
-        el.on('click', (): void => {
-            TaskPanel.open(item.id, (): void => {
-                this._reloadLater.trigger();
-            }, Session.hasRight(Right.process_read) ? (processId: string): void => {
-                Nav.load(new ProcessDetail(processId)).then();
-            } : null).catch((e: unknown): void => {
-                Toast.error(e);
-            });
+    protected _openTask(id: string): void {
+        TaskPanel.open(id, (): void => {
+            this._reloadLater.trigger();
+        }, Session.hasRight(Right.process_read) ? (processId: string): void => {
+            Nav.load(new ProcessDetail(processId)).then();
+        } : null).catch((e: unknown): void => {
+            Toast.error(e);
         });
-
-        return el;
     }
 
     /**
@@ -216,31 +241,29 @@ export class Home extends BasePage {
      */
     protected async _loadStarts(): Promise<void> {
         const card = this._startCard;
+        const list = this._startList;
 
-        if (card === null) {
+        if (card === null || list === null) {
             return;
         }
 
         card.showLoading();
 
         try {
-            const list = await StartApi.list();
-            const body = card.getBodyElement().empty();
-
-            if (list.length === 0) {
-                body.append(new EmptyState2({
+            list.setItems((await StartApi.list()).map((item: StartableWorkflow): ActionListItem2 => ({
+                id: item.workflow,
+                title: item.name,
+                subtitle: item.description,
+                icon: 'fa-solid fa-diagram-project text-body-secondary',
+                actions: [{
+                    title: I18n.t('Start'),
                     icon: 'fa-solid fa-play',
-                    title: 'No workflow to start',
-                    text: 'Workflows show up here when you have a start permission for them.'
-                }).getElement());
-                return;
-            }
-
-            const group = jQuery('<div class="list-group list-group-flush"/>').appendTo(body);
-
-            for (const item of list) {
-                group.append(this._startItem(item));
-            }
+                    btnClass: ButtonClass2.primary,
+                    onClick: (): void => {
+                        this._start(item);
+                    }
+                }]
+            })));
         } catch (e) {
             Toast.error(e);
         } finally {
@@ -249,37 +272,19 @@ export class Home extends BasePage {
     }
 
     /**
-     * One startable workflow.
+     * Start a workflow (start form dialog).
      * @param {StartableWorkflow} item
-     * @returns {JQuery}
      * @protected
      */
-    protected _startItem(item: StartableWorkflow): JQuery {
-        const el = jQuery('<div class="list-group-item d-flex justify-content-between align-items-center gap-2"/>');
-        const text = jQuery('<div/>').appendTo(el);
-
-        text.append(jQuery('<div class="fw-semibold"/>').text(item.name));
-
-        if (item.description !== undefined) {
-            text.append(Html.muted(item.description).addClass('small d-block'));
-        }
-
-        const button = new ButtonDefault2({title: 'Start', btnClass: ButtonClass2.primary, icon: 'fa-play'});
-
-        button.getElement().addClass('btn-sm text-nowrap');
-        button.setOnClickFn((): void => {
-            StartDialog.open(item).then((id: string | null): void => {
-                if (id !== null) {
-                    Toast.success(`${item.name}: started`);
-                    this._loadProcesses().then();
-                }
-            }).catch((e: unknown): void => {
-                Toast.error(e);
-            });
+    protected _start(item: StartableWorkflow): void {
+        StartDialog.open(item).then((id: string | null): void => {
+            if (id !== null) {
+                Toast.success(I18n.t('%s: started', item.name));
+                this._loadProcesses().then();
+            }
+        }).catch((e: unknown): void => {
+            Toast.error(e);
         });
-        el.append(button.getElement());
-
-        return el;
     }
 
     /**
@@ -287,9 +292,9 @@ export class Home extends BasePage {
      * @protected
      */
     protected async _loadProcesses(): Promise<void> {
-        const table = this._processTable;
+        const list = this._processList;
 
-        if (table === null) {
+        if (list === null) {
             return;
         }
 
@@ -298,23 +303,14 @@ export class Home extends BasePage {
         this._processCard?.showLoading();
 
         try {
-            const result = await StartApi.processes({ended: ended});
+            const [result, running] = await Promise.all([
+                StartApi.processes({ended: ended}),
+                ended ? StartApi.processes({ended: false, limit: 1}) : null
+            ]);
 
-            table.clear();
-
-            for (const item of result.list) {
-                this._processRow(table, item);
-            }
-
-            const empty = result.list.length === 0;
-
-            this._processBox?.toggleClass('d-none', empty);
-            this._processEmpty?.getElement().toggleClass('d-none', !empty);
-            this._processEmpty?.setText(ended ? 'No ended processes.' : 'Processes you start show up here.');
-
-            if (result.total > result.list.length) {
-                table.addRow([Html.muted(`${result.list.length} of ${result.total} shown`), null, null, null, null, null]);
-            }
+            this._runningTile?.setValue((running ?? result).total);
+            list.setEmptyText(ended ? I18n.t('No ended processes.') : I18n.t('Processes you start show up here.'), I18n.t('No processes'));
+            list.setItems(result.list.map((item: MyProcessItem): ActionListItem2 => this._processItem(item)));
         } catch (e) {
             Toast.error(e);
         } finally {
@@ -323,42 +319,37 @@ export class Home extends BasePage {
     }
 
     /**
-     * One process row (link to the detail with process_read).
-     * @param {SimpleTable} table
+     * One process (opens the detail with process_read).
      * @param {MyProcessItem} item
+     * @returns {ActionListItem2}
      * @protected
      */
-    protected _processRow(table: SimpleTable, item: MyProcessItem): void {
-        const name = Session.hasRight(Right.process_read) ?
-            Html.link(item.workflowName, (): void => {
+    protected _processItem(item: MyProcessItem): ActionListItem2 {
+        const sub: string[] = [item.id.slice(0, 8)];
+        const by = item.mine ? I18n.t('you') : item.startedBy;
+
+        if (by !== null) {
+            sub.push(I18n.t('started by %s', by));
+        }
+
+        sub.push(I18n.t('started %s', Format.dateTimeShort(item.created)?.text() ?? '-'));
+
+        const result: ActionListItem2 = {
+            id: item.id,
+            title: item.workflowName,
+            subtitle: sub.join(' · '),
+            icon: 'fa-solid fa-gears text-body-secondary',
+            badges: [{text: StatusStyle.processLabel(item.status), type: StatusStyle.process(item.status)}],
+            meta: item.openTasks === 0 ? Format.dateTimeShort(item.updated)?.text() ?? '' : I18n.t('%d open tasks', item.openTasks)
+        };
+
+        if (Session.hasRight(Right.process_read)) {
+            result.onClick = (): void => {
                 Nav.load(new ProcessDetail(item.id)).then();
-            }) :
-            Html.text(item.workflowName);
-        const me = item.mine ? 'you' : item.startedBy;
+            };
+        }
 
-        table.addRow([
-            jQuery('<span/>').append(name, ' ', Html.muted(item.id.slice(0, 8)).addClass('small')),
-            new Badge2({text: item.status, type: StatusStyle.process(item.status)}).getElement(),
-            item.openTasks === 0 ? Html.muted('–') : Html.text(item.openTasks),
-            me === null ? Html.muted('–') : Html.text(me),
-            Format.dateTimeShort(item.created),
-            Format.dateTimeShort(item.updated)
-        ]);
-    }
-
-    /**
-     * Number with a label.
-     * @param {JQuery} target
-     * @param {string} label
-     * @param {number} value
-     * @param {string} cssClass
-     * @protected
-     */
-    protected static _stat(target: JQuery, label: string, value: number, cssClass: string = ''): void {
-        jQuery('<div/>').append(
-            jQuery('<div class="fs-4 fw-semibold lh-1"/>').addClass(cssClass).text(value),
-            Html.muted(label).addClass('small')
-        ).appendTo(target);
+        return result;
     }
 
 }

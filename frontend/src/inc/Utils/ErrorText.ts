@@ -1,5 +1,6 @@
 import {HttpError, SchemaError, UnauthorizedError} from 'bambooo';
 import {ApiError} from '../Api/ApiError';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Readable message of an error thrown by an API call.
@@ -17,7 +18,7 @@ export class ErrorText {
         }
 
         if (e instanceof UnauthorizedError) {
-            return 'Not logged in (session expired).';
+            return I18n.t('Not logged in (session expired).');
         }
 
         if (e instanceof SchemaError) {

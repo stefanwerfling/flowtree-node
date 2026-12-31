@@ -11,6 +11,7 @@ import {Html} from '../Utils/Html';
 import {SimpleTable} from '../Utils/SimpleTable';
 import {Toast} from '../Utils/Toast';
 import {BasePage} from './BasePage';
+import {I18n} from '../I18n/I18n';
 
 /**
  * User administration.
@@ -62,12 +63,12 @@ export class Users extends BasePage {
      * Load the page.
      */
     public override async loadContent(): Promise<void> {
-        this._setTitle('Users');
+        this._setTitle(I18n.t('Users'));
 
-        this._card = new Card2({title: 'Users', bodyType: CardBodyType2.table});
+        this._card = new Card2({title: I18n.t('Users'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
 
-        const add = new ButtonDefault2({title: 'New user', icon: 'fa-user-plus', btnClass: ButtonClass2.primary});
+        const add = new ButtonDefault2({title: I18n.t('New user'), icon: 'fa-user-plus', btnClass: ButtonClass2.primary});
         add.setOnClickFn((): void => {
             UserDialog.open(null, (): void => {
                 this._reload().then();
@@ -75,13 +76,13 @@ export class Users extends BasePage {
         });
         add.appendTo(this._card.getToolsElement());
 
-        this._table = new SimpleTable(['User name', 'Role', 'State', 'Created', 'Id', '']);
+        this._table = new SimpleTable([I18n.t('User name'), I18n.t('Role'), I18n.t('State'), I18n.t('Created'), I18n.t('Id'), '']);
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
-        this._groupCard = new Card2({title: 'Groups', bodyType: CardBodyType2.table});
+        this._groupCard = new Card2({title: I18n.t('Groups'), bodyType: CardBodyType2.table});
         this._groupCard.appendTo(this._addColumn());
 
-        const addGroup = new ButtonDefault2({title: 'New group', icon: 'fa-users-rectangle', btnClass: ButtonClass2.primary});
+        const addGroup = new ButtonDefault2({title: I18n.t('New group'), icon: 'fa-users-rectangle', btnClass: ButtonClass2.primary});
 
         addGroup.setOnClickFn((): void => {
             GroupDialog.open(null, this._users, (): void => {
@@ -90,7 +91,7 @@ export class Users extends BasePage {
         });
         addGroup.appendTo(this._groupCard.getToolsElement());
 
-        this._groupTable = new SimpleTable(['Group', 'Description', 'Members', '']);
+        this._groupTable = new SimpleTable([I18n.t('Group'), I18n.t('Description'), I18n.t('Members'), '']);
         this._groupCard.getBodyElement().append(this._groupTable.getResponsiveElement());
 
         await this._reload();
@@ -151,7 +152,7 @@ export class Users extends BasePage {
             }
 
             if (groups.length === 0) {
-                table.setEmpty('No groups yet. Groups are used as assignees of user tasks.');
+                table.setEmpty(I18n.t('No groups yet. Groups are used as assignees of user tasks.'));
             }
         } catch (e) {
             Toast.error(e);
@@ -170,21 +171,21 @@ export class Users extends BasePage {
     protected _renderGroupRow(table: SimpleTable, group: GroupEntry, names: Map<string, string>): void {
         const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
 
-        menu.addMenuItem('Edit', (): void => {
+        menu.addMenuItem(I18n.t('Edit'), (): void => {
             GroupDialog.open(group, this._users, (): void => {
                 this._reload().then();
             });
         }, 'fa-solid fa-pen');
 
-        menu.addMenuItem('Delete', (): void => {
-            Confirm.ask('Delete group', `Delete group ${group.name}? Tasks assigned to it keep the name.`, 'Delete', true).then(async(ok: boolean): Promise<void> => {
+        menu.addMenuItem(I18n.t('Delete'), (): void => {
+            Confirm.ask(I18n.t('Delete group'), I18n.t('Delete group %s? Tasks assigned to it keep the name.', group.name), I18n.t('Delete'), true).then(async(ok: boolean): Promise<void> => {
                 if (!ok) {
                     return;
                 }
 
                 try {
                     await GroupApi.delete(group.id);
-                    Toast.success('Group deleted');
+                    Toast.success(I18n.t('Group deleted'));
                 } catch (e) {
                     Toast.error(e);
                 }
@@ -198,7 +199,7 @@ export class Users extends BasePage {
         table.addRow([
             Html.text(group.name),
             Html.text(group.description),
-            members.length === 0 ? Html.muted('none') : Html.text(members.join(', ')),
+            members.length === 0 ? Html.muted(I18n.t('none')) : Html.text(members.join(', ')),
             menu.getElement()
         ]);
     }
@@ -213,22 +214,22 @@ export class Users extends BasePage {
         const menu = new ButtonMenu2({icon: 'fa-solid fa-bars', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
         const own = Session.getUser()?.id === user.id;
 
-        menu.addMenuItem('Edit', (): void => {
+        menu.addMenuItem(I18n.t('Edit'), (): void => {
             UserDialog.open(user, (): void => {
                 this._reload().then();
             });
         }, 'fa-solid fa-pen');
 
         if (!own) {
-            menu.addMenuItem('Delete', (): void => {
-                Confirm.ask('Delete user', `Delete user ${user.username}?`, 'Delete', true).then(async(ok: boolean): Promise<void> => {
+            menu.addMenuItem(I18n.t('Delete'), (): void => {
+                Confirm.ask(I18n.t('Delete user'), I18n.t('Delete user %s?', user.username), I18n.t('Delete'), true).then(async(ok: boolean): Promise<void> => {
                     if (!ok) {
                         return;
                     }
 
                     try {
                         await UserApi.delete(user.id);
-                        Toast.success('User deleted');
+                        Toast.success(I18n.t('User deleted'));
                     } catch (e) {
                         Toast.error(e);
                     }
@@ -241,13 +242,13 @@ export class Users extends BasePage {
         const name = jQuery('<span/>').append(Html.text(user.username));
 
         if (own) {
-            name.append(' ', Html.muted('(you)'));
+            name.append(' ', Html.muted(I18n.t('(you)')));
         }
 
         table.addRow([
             name,
             new Badge2({text: user.role, type: BadgeType2.info}).getElement(),
-            new Badge2({text: user.disabled ? 'disabled' : 'active', type: user.disabled ? BadgeType2.secondary : BadgeType2.success}).getElement(),
+            new Badge2({text: user.disabled ? I18n.t('disabled') : I18n.t('active'), type: user.disabled ? BadgeType2.secondary : BadgeType2.success}).getElement(),
             Format.dateTime(user.created),
             Html.code(user.id),
             menu.getElement()

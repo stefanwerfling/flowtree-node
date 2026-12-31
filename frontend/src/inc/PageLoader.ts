@@ -31,6 +31,8 @@ import {Users as UsersPage} from './Pages/Users';
 import {Workflows as WorkflowsPage} from './Pages/Workflows';
 import {Session} from './Session';
 import {TaskBell} from './Task/TaskBell';
+import {I18n} from './I18n/I18n';
+import {LanguageMenu} from './I18n/LanguageMenu';
 import {TaskEvents} from './Task/TaskEvents';
 import {TaskPanel} from './Task/TaskPanel';
 
@@ -282,6 +284,8 @@ export class PageLoader {
 
         const right = navbar.getRightNavbar();
 
+        LanguageMenu.add(right);
+
         if (Session.hasRight(Right.task_work)) {
             const bell = new TaskBell(right, (): void => {
                 this.load(new InboxPage()).then();
@@ -303,10 +307,10 @@ export class PageLoader {
             PasswordDialog.open();
         });
 
-        password.getLiElement().attr('title', 'Change password');
+        password.getLiElement().attr('title', I18n.t('Change password'));
 
         const logout = new NavbarLinkButton2(right, 'fa-sign-out-alt', (): void => {
-            Confirm.ask('Logout', 'Log out of FlowTree Node?', 'Logout').then(async(ok: boolean): Promise<void> => {
+            Confirm.ask(I18n.t('Logout'), I18n.t('Log out of FlowTree Node?'), I18n.t('Logout')).then(async(ok: boolean): Promise<void> => {
                 if (ok) {
                     try {
                         await LoginApi.logout();
@@ -319,7 +323,7 @@ export class PageLoader {
             });
         });
 
-        logout.getLiElement().attr('title', 'Logout');
+        logout.getLiElement().attr('title', I18n.t('Logout'));
 
         this._navbarBuilt = true;
     }

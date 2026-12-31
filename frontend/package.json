@@ -11,19 +11,20 @@
     "build:dev": "gulp copy-data && webpack --mode development",
     "webpack": "webpack --mode production",
     "copy-data": "gulp copy-data",
-    "typecheck": "tsc --noEmit --project tsconfig.json"
+    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#71c1b3f816991d14009342b895930c12e284f2c2",
     "admin-lte": "^4.10.6",
-    "bambooo": "git+https://github.com/stefanwerfling/bambooo.git#429d6e8fcbfc14eebaa943e655888e97526d8c4e",
+    "bambooo": "git+https://github.com/stefanwerfling/bambooo.git#dff12362218f53d3c61906d4c84395f77ace3cf7",
     "bootstrap": "^5.3.9",
     "figtree-schemas": "git+https://github.com/stefanwerfling/figtree-schemas.git#e386e195f38d05fc8e7bcf22381d9f5c2784e984",
     "flowtree-node-schemas": "*",
     "jquery": "^3.7.1",
     "jquery-ui-dist": "^1.13.3",
-    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#941cf8cc3766ce4c4558a901a794316154580fce",
+    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#74b59a3a938bb1eb6853d544be5cf9fd26c38608",
     "select2": "^4.1.0-rc.0",
     "sweetalert2": "^11.27.0",
     "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"

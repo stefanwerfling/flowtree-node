@@ -2,6 +2,8 @@ import {type FormDesignerProblem2, FormDesigner2, type FormFieldSpec2, FormRende
 import {Role} from 'flowtree-node-schemas';
 import {Html} from '../../Utils/Html';
 import {JsonText} from '../../Utils/JsonText';
+import {TaskFormat} from '../../Task/TaskFormat';
+import {I18n} from '../../I18n/I18n';
 
 /**
  * Row of a list editor: the inputs and the original object (keys the editor does not show are kept).
@@ -79,7 +81,7 @@ export class UserTaskConfigForm {
         this._container = jQuery('<div/>').appendTo(this._element);
         this._build(structuredClone(config));
 
-        const rawSwitch = new Switch2({label: 'Edit as JSON'});
+        const rawSwitch = new Switch2({label: I18n.t('Edit as JSON')});
 
         rawSwitch.getElement().addClass('ft-small');
         rawSwitch.appendTo(switchBox);
@@ -122,7 +124,7 @@ export class UserTaskConfigForm {
             const value = this._json.getValue();
 
             if (!JsonText.isObject(value)) {
-                throw new Error('config: a JSON object {...} is expected');
+                throw new Error(`config: ${I18n.t('a JSON object {...} is expected')}`);
             }
 
             return value;
@@ -144,30 +146,30 @@ export class UserTaskConfigForm {
         const list = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
 
         // general --------------------------------------------------------------------------------------------------
-        UserTaskConfigForm._section(box, 'Task', 'Title and description are text templates, e.g. {{params.order}}.');
+        UserTaskConfigForm._section(box, I18n.t('Task'), I18n.t('Title and description are text templates, e.g. {{params.order}}.'));
 
-        const title = UserTaskConfigForm._input(str(config.title), ro, 'Approve order {{params.order}}');
+        const title = UserTaskConfigForm._input(str(config.title), ro, I18n.t('Approve order {{params.order}}'));
         const description = jQuery('<textarea class="form-control" rows="3"/>').val(str(config.description)).prop('readonly', ro);
-        const priority = UserTaskConfigForm._select(['', 'low', 'normal', 'high'], str(config.priority), ro, 'normal');
+        const priority = UserTaskConfigForm._select(['', 'low', 'normal', 'high'], str(config.priority), ro, I18n.t('normal'), {low: TaskFormat.priorityLabel('low'), normal: TaskFormat.priorityLabel('normal'), high: TaskFormat.priorityLabel('high')});
         const resultKey = UserTaskConfigForm._input(str(config.resultKey), ro, 'task');
         const claim = jQuery('<input type="checkbox" class="form-check-input"/>').prop('checked', config.claim !== false).prop('disabled', ro);
 
-        UserTaskConfigForm._row(box, 'Title', title);
-        UserTaskConfigForm._row(box, 'Description', description);
+        UserTaskConfigForm._row(box, I18n.t('Title'), title);
+        UserTaskConfigForm._row(box, I18n.t('Description'), description);
 
         const grid = jQuery('<div class="row g-3 mb-3"/>').appendTo(box);
 
-        UserTaskConfigForm._col(grid, 'Priority', priority);
-        UserTaskConfigForm._col(grid, 'Result key', resultKey, 'Param key of the submission.');
-        UserTaskConfigForm._col(grid, 'Claim', jQuery('<div class="form-check form-switch mt-2"/>').append(claim, jQuery('<label class="form-check-label"/>').text('required with several candidates')));
+        UserTaskConfigForm._col(grid, I18n.t('Priority'), priority);
+        UserTaskConfigForm._col(grid, I18n.t('Result key'), resultKey, I18n.t('Param key of the submission.'));
+        UserTaskConfigForm._col(grid, I18n.t('Claim'), jQuery('<div class="form-check form-switch mt-2"/>').append(claim, jQuery('<label class="form-check-label"/>').text(I18n.t('required with several candidates'))));
 
         // assignees ------------------------------------------------------------------------------------------------
         const assignees = obj(config.assignees);
 
-        UserTaskConfigForm._section(box, 'Assignees', 'Nobody named: every user with task rights may work on it.');
+        UserTaskConfigForm._section(box, I18n.t('Assignees'), I18n.t('Nobody named: every user with task rights may work on it.'));
 
-        const users = UserTaskConfigForm._input(list(assignees.users).join(', '), ro, 'user names, comma separated');
-        const groups = UserTaskConfigForm._input(list(assignees.groups).join(', '), ro, 'group names, comma separated');
+        const users = UserTaskConfigForm._input(list(assignees.users).join(', '), ro, I18n.t('user names, comma separated'));
+        const groups = UserTaskConfigForm._input(list(assignees.groups).join(', '), ro, I18n.t('group names, comma separated'));
         const expression = UserTaskConfigForm._input(str(assignees.expression), ro, '{{params.manager}}');
         const roles = jQuery('<div class="d-flex flex-wrap gap-3"/>');
         const roleSet = new Set(list(assignees.roles).map(String));
@@ -181,15 +183,15 @@ export class UserTaskConfigForm {
             ).appendTo(roles);
         }
 
-        UserTaskConfigForm._row(box, 'Users', users);
-        UserTaskConfigForm._row(box, 'Groups', groups);
-        UserTaskConfigForm._row(box, 'Roles', roles);
-        UserTaskConfigForm._row(box, 'Users from params', expression, 'Text template giving user names (comma separated).');
+        UserTaskConfigForm._row(box, I18n.t('Users'), users);
+        UserTaskConfigForm._row(box, I18n.t('Groups'), groups);
+        UserTaskConfigForm._row(box, I18n.t('Roles'), roles);
+        UserTaskConfigForm._row(box, I18n.t('Users from params'), expression, I18n.t('Text template giving user names (comma separated).'));
 
         // due ------------------------------------------------------------------------------------------------------
         const due = obj(config.due);
 
-        UserTaskConfigForm._section(box, 'Due', 'With a due time the entry gets a "timeout" port; the task expires then.');
+        UserTaskConfigForm._section(box, I18n.t('Due'), I18n.t('With a due time the entry gets a "timeout" port; the task expires then.'));
 
         let mode = '';
 
@@ -201,15 +203,15 @@ export class UserTaskConfigForm {
             mode = 'param';
         }
 
-        const dueMode = UserTaskConfigForm._select(['', 'after', 'until', 'param'], mode, ro, 'no due time');
+        const dueMode = UserTaskConfigForm._select(['', 'after', 'until', 'param'], mode, ro, I18n.t('no due time'), {after: I18n.t('after'), until: I18n.t('until'), param: I18n.t('param')});
         const unitOf = (seconds: number): string => ['days', 'hours', 'minutes'].find((u: string): boolean => seconds % (UserTaskConfigForm.UNITS[u] ?? 1) === 0) ?? 'minutes';
         const seconds = typeof due.seconds === 'number' ? due.seconds : 0;
         const unit = seconds > 0 ? unitOf(seconds) : 'days';
         const amount = UserTaskConfigForm._input(seconds > 0 ? `${seconds / (UserTaskConfigForm.UNITS[unit] ?? 1)}` : '', ro, '1').attr('type', 'number').attr('min', '0');
-        const amountUnit = UserTaskConfigForm._select(Object.keys(UserTaskConfigForm.UNITS), unit, ro);
+        const amountUnit = UserTaskConfigForm._select(Object.keys(UserTaskConfigForm.UNITS), unit, ro, '', {minutes: I18n.t('minutes'), hours: I18n.t('hours'), days: I18n.t('days')});
         const until = jQuery('<input type="datetime-local" class="form-control"/>').prop('readonly', ro)
         .val(typeof due.until === 'number' ? FormRenderer2.toDateTimeInput(due.until) : '');
-        const param = UserTaskConfigForm._input(str(due.param), ro, 'params path, e.g. deadline');
+        const param = UserTaskConfigForm._input(str(due.param), ro, I18n.t('params path, e.g. deadline'));
         const dueRow = jQuery('<div class="row g-2 mb-3 align-items-center"/>').appendTo(box);
 
         jQuery('<div class="col-md-3"/>').append(dueMode).appendTo(dueRow);
@@ -229,11 +231,11 @@ export class UserTaskConfigForm {
         showDue();
 
         // outcomes -------------------------------------------------------------------------------------------------
-        UserTaskConfigForm._section(box, 'Outcomes', 'One button and one output port each. None: "done".');
+        UserTaskConfigForm._section(box, I18n.t('Outcomes'), I18n.t('One button and one output port each. None: "done".'));
 
-        const outcomes = this._listEditor(box, list(config.outcomes).map(obj), ['Port', 'Label', 'Style', 'Check form', ''], (item: Record<string, unknown>): ListRow => {
+        const outcomes = this._listEditor(box, list(config.outcomes).map(obj), [I18n.t('Port'), I18n.t('Label'), I18n.t('Style'), I18n.t('Check form'), ''], (item: Record<string, unknown>): ListRow => {
             const id = UserTaskConfigForm._input(str(item.id), ro, 'approve');
-            const label = UserTaskConfigForm._input(str(item.label), ro, 'Approve');
+            const label = UserTaskConfigForm._input(str(item.label), ro, I18n.t('Approve'));
             const style = UserTaskConfigForm._select(['', ...UserTaskConfigForm.STYLES], str(item.style), ro, 'primary');
             const check = jQuery('<input type="checkbox" class="form-check-input"/>').prop('checked', item.validate !== false).prop('disabled', ro);
 
@@ -253,7 +255,7 @@ export class UserTaskConfigForm {
         // form fields ----------------------------------------------------------------------------------------------
         const form = obj(config.form);
 
-        UserTaskConfigForm._section(box, 'Form fields', 'The values are stored as params[resultKey].values; select a field to edit it.');
+        UserTaskConfigForm._section(box, I18n.t('Form fields'), I18n.t('The values are stored as params[resultKey].values; select a field to edit it.'));
 
         const designer = new FormDesigner2({
             fields: list(form.fields).map(obj) as FormFieldSpec2[],
@@ -279,7 +281,7 @@ export class UserTaskConfigForm {
             result.title = `${title.val()}`.trim();
 
             if (result.title === '') {
-                throw new Error('Task: the title is required.');
+                throw new Error(I18n.t('Task: the title is required.'));
             }
 
             UserTaskConfigForm._setOrDelete(result, 'description', `${description.val()}`.trim() === '' ? undefined : `${description.val()}`);
@@ -311,15 +313,15 @@ export class UserTaskConfigForm {
                 const id = `${outcome.id}`;
 
                 if (!UserTaskConfigForm.OUTCOME.test(id)) {
-                    throw new Error(`Outcomes: "${id}" is not a port name (lower case letters, digits, _, -).`);
+                    throw new Error(I18n.t('Outcomes: "%s" is not a port name (lower case letters, digits, _, -).', id));
                 }
 
                 if (id === 'timeout' || id === 'error') {
-                    throw new Error(`Outcomes: "${id}" is reserved.`);
+                    throw new Error(I18n.t('Outcomes: "%s" is reserved.', id));
                 }
 
                 if (ids.has(id)) {
-                    throw new Error(`Outcomes: "${id}" is used twice.`);
+                    throw new Error(I18n.t('Outcomes: "%s" is used twice.', id));
                 }
 
                 if (outcome.label === '') {
@@ -336,7 +338,7 @@ export class UserTaskConfigForm {
             const problem: FormDesignerProblem2 | undefined = designer.validate()[0];
 
             if (problem !== undefined) {
-                throw new Error(`Form fields: ${problem.key === '' ? `#${problem.index + 1}` : problem.key}: ${problem.message}.`);
+                throw new Error(`${I18n.t('Form fields')}: ${problem.key === '' ? `#${problem.index + 1}` : problem.key}: ${problem.message}.`);
             }
 
             UserTaskConfigForm._setOrDelete(result, 'form', fieldList.length === 0 ? undefined : {...form, fields: fieldList});
@@ -382,7 +384,7 @@ export class UserTaskConfigForm {
                 return;
             }
 
-            jQuery('<button type="button" class="btn btn-sm btn-link px-1" title="Move up"/>').append(Html.icon('fa-arrow-up')).appendTo(actions).on('click', (): void => {
+            jQuery('<button type="button" class="btn btn-sm btn-link px-1"/>').attr('title', I18n.t('Move up')).append(Html.icon('fa-arrow-up')).appendTo(actions).on('click', (): void => {
                 const i = rows.indexOf(r);
 
                 if (i > 0) {
@@ -392,7 +394,7 @@ export class UserTaskConfigForm {
                 }
             });
 
-            jQuery('<button type="button" class="btn btn-sm btn-link px-1 text-danger" title="Remove"/>').append(Html.icon('fa-trash')).appendTo(actions).on('click', (): void => {
+            jQuery('<button type="button" class="btn btn-sm btn-link px-1 text-danger"/>').attr('title', I18n.t('Remove')).append(Html.icon('fa-trash')).appendTo(actions).on('click', (): void => {
                 rows.splice(rows.indexOf(r), 1);
                 r.element.remove();
             });
@@ -403,7 +405,7 @@ export class UserTaskConfigForm {
         }
 
         if (!this._readOnly) {
-            jQuery('<button type="button" class="btn btn-sm btn-outline-primary mb-3"/>').append(Html.icon('fa-plus'), ' Add').appendTo(target).on('click', (): void => {
+            jQuery('<button type="button" class="btn btn-sm btn-outline-primary mb-3"/>').append(Html.icon('fa-plus'), ' ', I18n.t('Add')).appendTo(target).on('click', (): void => {
                 add(create());
             });
         }
@@ -438,7 +440,7 @@ export class UserTaskConfigForm {
                 const n = Number(amount);
 
                 if (amount.trim() === '' || !Number.isFinite(n) || n <= 0) {
-                    throw new Error('Due: enter a positive duration.');
+                    throw new Error(I18n.t('Due: enter a positive duration.'));
                 }
 
                 return {seconds: Math.round(n * (UserTaskConfigForm.UNITS[unit] ?? 1))};
@@ -448,7 +450,7 @@ export class UserTaskConfigForm {
                 const ms = new Date(until).getTime();
 
                 if (until === '' || Number.isNaN(ms)) {
-                    throw new Error('Due: enter a date and time.');
+                    throw new Error(I18n.t('Due: enter a date and time.'));
                 }
 
                 return {until: ms};
@@ -456,7 +458,7 @@ export class UserTaskConfigForm {
 
             case 'param':
                 if (param.trim() === '') {
-                    throw new Error('Due: enter a param path.');
+                    throw new Error(I18n.t('Due: enter a param path.'));
                 }
 
                 return {param: param.trim()};
@@ -542,14 +544,15 @@ export class UserTaskConfigForm {
      * @param {string} value
      * @param {boolean} readOnly
      * @param {string} [empty]
+     * @param {Record<string, string>} [labels] shown text per value (default: the value)
      * @returns {JQuery}
      * @protected
      */
-    protected static _select(values: string[], value: string, readOnly: boolean, empty: string = ''): JQuery {
+    protected static _select(values: string[], value: string, readOnly: boolean, empty: string = '', labels: Readonly<Record<string, string>> = {}): JQuery {
         const select = jQuery('<select class="form-select form-select-sm"/>').prop('disabled', readOnly);
 
         for (const v of values) {
-            jQuery('<option/>').val(v).text(v === '' ? empty : v).appendTo(select);
+            jQuery('<option/>').val(v).text(v === '' ? empty : labels[v] ?? v).appendTo(select);
         }
 
         if (value !== '' && !values.includes(value)) {

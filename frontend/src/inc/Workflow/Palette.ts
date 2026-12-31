@@ -1,6 +1,7 @@
 import type {EntryTypeInfo} from 'flowtree-node-schemas';
 import {Html} from '../Utils/Html';
 import {EntryTypeCatalog} from './EntryTypeCatalog';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Called on pointerdown of a palette item (the host starts the jsNGraph drag).
@@ -42,7 +43,7 @@ export class Palette {
     ) {
         this._element = jQuery('<div class="ft-palette"/>');
 
-        const filter = jQuery('<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter entry types"/>').appendTo(this._element);
+        const filter = jQuery('<input type="search" class="form-control form-control-sm mb-2"/>').attr('placeholder', I18n.t('Filter entry types')).appendTo(this._element);
         this._list = jQuery('<div class="ft-palette-list"/>').appendTo(this._element);
 
         filter.on('input', (): void => {
@@ -58,6 +59,32 @@ export class Palette {
      */
     public getElement(): JQuery {
         return this._element;
+    }
+
+    /**
+     * Label of a palette category: the built-in ones translated, plugin categories as they are.
+     * @param {string} category
+     * @returns {string}
+     */
+    public static categoryLabel(category: string): string {
+        switch (category) {
+            case 'trigger':
+                return I18n.t('trigger');
+
+            case 'flow':
+                return I18n.t('flow');
+
+            case 'data':
+                return I18n.t('data');
+
+            case 'integration':
+                return I18n.t('integration');
+
+            case 'other':
+                return I18n.t('other');
+        }
+
+        return category;
     }
 
     /**
@@ -96,12 +123,12 @@ export class Palette {
         });
 
         for (const category of categories) {
-            Html.text(category, 'div', 'ft-palette-category').appendTo(this._list);
+            Html.text(Palette.categoryLabel(category), 'div', 'ft-palette-category').appendTo(this._list);
 
             for (const info of groups.get(category) ?? []) {
                 const color = EntryTypeCatalog.colorOf(info.category ?? 'other', false);
                 const item = jQuery('<div class="ft-palette-item"/>')
-                .attr('title', `${info.description ?? info.type}${info.plugin === undefined ? '' : ` — plugin ${info.plugin}`} (drag into the editor, double click adds it)`)
+                .attr('title', `${info.description ?? info.type}${info.plugin === undefined ? '' : ` — ${I18n.t('plugin %s', info.plugin)}`} (${I18n.t('drag into the editor, double click adds it')})`)
                 .css('border-left-color', color)
                 .append(Html.icon(EntryTypeCatalog.iconOf(info.type, info.category ?? 'other', info.start)).css('color', color), ' ', Html.text(info.type))
                 .appendTo(this._list);
@@ -121,7 +148,7 @@ export class Palette {
         }
 
         if (categories.length === 0) {
-            Html.text('No entry type found.', 'div', 'text-muted small').appendTo(this._list);
+            Html.text(I18n.t('No entry type found.'), 'div', 'text-muted small').appendTo(this._list);
         }
     }
 

@@ -1,6 +1,7 @@
 import {type FormDesignerProblem2, FormDesigner2, type FormFieldSpec2, SchemaFieldJson2, Switch2} from 'bambooo';
 import {JsonText} from '../../Utils/JsonText';
 import {UserTaskConfigForm} from './UserTaskConfigForm';
+import {I18n} from '../../I18n/I18n';
 
 /**
  * Config form of the `Start` entry: the optional start form (bambooo FormDesigner) and the text above it. People
@@ -51,7 +52,7 @@ export class StartConfigForm {
         this._container = jQuery('<div/>').appendTo(this._element);
         this._build(structuredClone(config));
 
-        const rawSwitch = new Switch2({label: 'Edit as JSON'});
+        const rawSwitch = new Switch2({label: I18n.t('Edit as JSON')});
 
         rawSwitch.getElement().addClass('ft-small');
         rawSwitch.appendTo(switchBox);
@@ -94,7 +95,7 @@ export class StartConfigForm {
             const value = this._json.getValue();
 
             if (!JsonText.isObject(value)) {
-                throw new Error('config: a JSON object {...} is expected');
+                throw new Error(`config: ${I18n.t('a JSON object {...} is expected')}`);
             }
 
             return value;
@@ -115,18 +116,17 @@ export class StartConfigForm {
         const fields = Array.isArray(form.fields) ? form.fields : [];
 
         jQuery('<div class="form-text mt-0 mb-3"/>').text(
-            'Shown on the home page to people who may start this workflow (start permissions of the workflow). ' +
-            'The values become the start params; API, schedules and sub-workflows pass their params unchecked.'
+            I18n.t('Shown on the home page to people who may start this workflow (start permissions of the workflow). The values become the start params; API, schedules and sub-workflows pass their params unchecked.')
         ).appendTo(box);
 
         const description = jQuery('<textarea class="form-control" rows="3"/>').val(typeof config.description === 'string' ? config.description : '').prop('readonly', ro);
         const group = jQuery('<div class="mb-3"/>').appendTo(box);
 
-        group.append(jQuery('<label class="form-label"/>').text('Text above the form'), description);
-        group.append(jQuery('<div class="form-text"/>').text('Plain text, e.g. what happens after the start.'));
+        group.append(jQuery('<label class="form-label"/>').text(I18n.t('Text above the form')), description);
+        group.append(jQuery('<div class="form-text"/>').text(I18n.t('Plain text, e.g. what happens after the start.')));
 
-        jQuery('<h6 class="mt-3 mb-1"/>').text('Start form').appendTo(box);
-        jQuery('<div class="form-text mt-0 mb-2"/>').text('Without fields the workflow starts after a confirmation.').appendTo(box);
+        jQuery('<h6 class="mt-3 mb-1"/>').text(I18n.t('Start form')).appendTo(box);
+        jQuery('<div class="form-text mt-0 mb-2"/>').text(I18n.t('Without fields the workflow starts after a confirmation.')).appendTo(box);
 
         const designer = new FormDesigner2({
             fields: fields.map((f: unknown): Record<string, unknown> => JsonText.isObject(f) ? f : {}) as FormFieldSpec2[],
@@ -150,7 +150,7 @@ export class StartConfigForm {
             const problem: FormDesignerProblem2 | undefined = designer.validate()[0];
 
             if (problem !== undefined) {
-                throw new Error(`Start form: ${problem.key === '' ? `#${problem.index + 1}` : problem.key}: ${problem.message}.`);
+                throw new Error(`${I18n.t('Start form')}: ${problem.key === '' ? `#${problem.index + 1}` : problem.key}: ${problem.message}.`);
             }
 
             const list = designer.getFields();

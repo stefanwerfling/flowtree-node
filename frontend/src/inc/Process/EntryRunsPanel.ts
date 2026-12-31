@@ -2,6 +2,7 @@ import {Card2, CardBodyType2} from 'bambooo';
 import {type ProcessState, type TraceRecord, TraceMode, type WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {Format} from '../Utils/Format';
 import {Html} from '../Utils/Html';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Run data of one entry (trace records of the process): the runs of the entry clicked in the graph, newest first,
@@ -49,7 +50,7 @@ export class EntryRunsPanel {
      * @param {JQuery} column
      */
     public constructor(column: JQuery) {
-        this._card = new Card2({title: 'Run data', bodyType: CardBodyType2.none});
+        this._card = new Card2({title: I18n.t('Run data'), bodyType: CardBodyType2.none});
         this._card.appendTo(column);
     }
 
@@ -140,13 +141,13 @@ export class EntryRunsPanel {
 
         if (trace.length === 0) {
             body.append(Html.text(mode === TraceMode.off ?
-                'Run data is off for this workflow version. Switch it on in the workflow settings ("Run data"); new runs record it.' :
-                'No run data recorded yet.', 'div', 'text-muted'));
+                I18n.t('Run data is off for this workflow version. Switch it on in the workflow settings ("Run data"); new runs record it.') :
+                I18n.t('No run data recorded yet.'), 'div', 'text-muted'));
             return;
         }
 
         if (this._entry === null) {
-            body.append(Html.text(`Click an entry in the graph to see its runs (${trace.length} records).`, 'div', 'text-muted'));
+            body.append(Html.text(I18n.t('Click an entry in the graph to see its runs (%d records).', trace.length), 'div', 'text-muted'));
             return;
         }
 
@@ -156,11 +157,11 @@ export class EntryRunsPanel {
         body.append(jQuery('<h6 class="mb-2"/>').append(
             Html.text(entry?.name ?? entry?.type ?? this._entry),
             ' ',
-            Html.muted(`${entry?.type ?? ''} · ${this._entry} · ${runs.length} run(s)`)
+            Html.muted(`${entry?.type ?? ''} · ${this._entry} · ${I18n.t('%d run(s)', runs.length)}`)
         ));
 
         if (runs.length === 0) {
-            body.append(Html.text('No runs of this entry in the recorded data.', 'div', 'text-muted'));
+            body.append(Html.text(I18n.t('No runs of this entry in the recorded data.'), 'div', 'text-muted'));
             return;
         }
 
@@ -194,7 +195,7 @@ export class EntryRunsPanel {
         }
 
         if (runs.length > EntryRunsPanel.MAX_RUNS) {
-            list.append(Html.text(`${EntryRunsPanel.MAX_RUNS} of ${runs.length} runs shown (newest).`, 'div', 'text-muted ft-small mt-1'));
+            list.append(Html.text(I18n.t('%d of %d runs shown (newest).', EntryRunsPanel.MAX_RUNS, runs.length), 'div', 'text-muted ft-small mt-1'));
         }
 
         this._renderRun(detail, selected, mode);
@@ -212,7 +213,7 @@ export class EntryRunsPanel {
 
         facts.append(
             EntryRunsPanel._kind(run),
-            Html.text(` · ${Format.dateTime(run.at)} · token ${run.token} · ${Format.ms(run.ms)}`, 'span', 'text-muted')
+            Html.text(` · ${Format.dateTime(run.at)} · ${I18n.t('token %s', run.token)} · ${Format.ms(run.ms)}`, 'span', 'text-muted')
         );
 
         if (run.ports !== undefined) {
@@ -222,7 +223,7 @@ export class EntryRunsPanel {
                 counts.set(port, (counts.get(port) ?? 0) + 1);
             }
 
-            facts.append(Html.text(` · ports ${[...counts].map(([p, n]): string => n > 1 ? `${p} ×${n}` : p).join(', ')}`, 'span', 'text-muted'));
+            facts.append(Html.text(` · ${I18n.t('ports')} ${[...counts].map(([p, n]): string => n > 1 ? `${p} ×${n}` : p).join(', ')}`, 'span', 'text-muted'));
         }
 
         if (run.message !== undefined) {
@@ -231,8 +232,8 @@ export class EntryRunsPanel {
 
         if (run.params === undefined) {
             detail.append(Html.text(mode === TraceMode.params ?
-                'This run was recorded without data.' :
-                'Data is not recorded: set "Run data" to "Steps with input and output data" in the workflow settings.', 'div', 'text-muted'));
+                I18n.t('This run was recorded without data.') :
+                I18n.t('Data is not recorded: set "Run data" to "Steps with input and output data" in the workflow settings.'), 'div', 'text-muted'));
             return;
         }
 
@@ -244,13 +245,13 @@ export class EntryRunsPanel {
         const input = jQuery('<div class="col-md-6"/>').appendTo(cols);
         const output = jQuery('<div class="col-md-6"/>').appendTo(cols);
 
-        input.append(Html.text('Input', 'div', 'fw-semibold ft-small mb-1'), Html.json(run.params, '360px'));
-        output.append(Html.text('Output', 'div', 'fw-semibold ft-small mb-1'));
+        input.append(Html.text(I18n.t('Input'), 'div', 'fw-semibold ft-small mb-1'), Html.json(run.params, '360px'));
+        output.append(Html.text(I18n.t('Output'), 'div', 'fw-semibold ft-small mb-1'));
 
         if (run.output === undefined) {
             output.append(Html.text(run.ports !== undefined && run.ports.length > 1 ?
-                `Split into ${run.ports.length} tokens: see the runs of the next entry.` :
-                'No output (the token stopped or was absorbed).', 'div', 'text-muted ft-small'));
+                I18n.t('Split into %d tokens: see the runs of the next entry.', run.ports.length) :
+                I18n.t('No output (the token stopped or was absorbed).'), 'div', 'text-muted ft-small'));
         } else {
             output.append(Html.json(run.output, '360px'));
         }
@@ -264,12 +265,12 @@ export class EntryRunsPanel {
      * @protected
      */
     protected static _changes(input: Record<string, unknown>, output: Record<string, unknown>): JQuery {
-        const line = jQuery('<div class="ft-small mb-2"/>').append(Html.text('Changes: ', 'span', 'fw-semibold'));
+        const line = jQuery('<div class="ft-small mb-2"/>').append(Html.text(`${I18n.t('Changes')}: `, 'span', 'fw-semibold'));
         const changes = EntryRunsPanel.diff(input, output);
         const style = {'+': 'text-bg-success', '~': 'text-bg-warning', '-': 'text-bg-danger'};
 
         if (changes.length === 0) {
-            return line.append(Html.muted('none (passed on unchanged)'));
+            return line.append(Html.muted(I18n.t('none (passed on unchanged)')));
         }
 
         for (const {key, change} of changes.slice(0, 20)) {
@@ -277,7 +278,7 @@ export class EntryRunsPanel {
         }
 
         if (changes.length > 20) {
-            line.append(Html.muted(`+${changes.length - 20} more`));
+            line.append(Html.muted(I18n.t('+%d more', changes.length - 20)));
         }
 
         return line;

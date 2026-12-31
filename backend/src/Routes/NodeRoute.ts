@@ -1,9 +1,17 @@
 import {DefaultRoute, DefaultRouteCheckUserIsLoginACL} from '@stefanwerfling/figtree';
 import type {Router} from 'express';
 import {StatusCodes} from 'figtree-schemas';
-import {type NodeInfoResponse, Right, SchemaNodeInfoResponse} from 'flowtree-node-schemas';
+import {
+    type NodeInfoResponse,
+    type NodeStatsResponse,
+    Right,
+    SchemaNodeInfoResponse,
+    SchemaNodeStatsRequest,
+    SchemaNodeStatsResponse
+} from 'flowtree-node-schemas';
 import {NODE_VERSION} from '../Version.js';
 import {EngineService} from '../Services/EngineService.js';
+import {StatsService} from '../Services/StatsService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
 
 /**
@@ -31,6 +39,17 @@ export class NodeRoute extends DefaultRoute {
             description: 'Node, process and queue counters',
             tags: ['node'],
             responseBodySchema: SchemaNodeInfoResponse,
+            aclRight: Right.node_read
+        });
+
+        this._post(this._getUrl('v1', NodeRoute.BASE, 'stats'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<NodeStatsResponse> => ({
+            statusCode: StatusCodes.OK,
+            ...await StatsService.stats(data.body?.days)
+        }), {
+            description: 'Processes and user tasks per day over a period, with the totals of the period before',
+            tags: ['node'],
+            bodySchema: SchemaNodeStatsRequest,
+            responseBodySchema: SchemaNodeStatsResponse,
             aclRight: Right.node_read
         });
 

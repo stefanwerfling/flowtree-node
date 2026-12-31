@@ -4,6 +4,7 @@ import {Process as ProcessApi} from '../Api/Process';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
+import {I18n} from '../I18n/I18n';
 
 /**
  * Move a token to another entry.
@@ -19,25 +20,25 @@ export class MoveDialog {
      * @param {Function} onDone
      */
     public static open(processId: string, token: string, current: string, definition: WorkflowDefinition | null, onDone: () => void): void {
-        const dialog = new FormDialog({title: Html.text(`Move token ${token}`), size: ModalDialogType2.small, saveTitle: 'Move'});
+        const dialog = new FormDialog({title: Html.text(I18n.t('Move token %s', token)), size: ModalDialogType2.small, saveTitle: I18n.t('Move')});
         const options: SelectOption2[] = (definition?.entries ?? []).map((e): SelectOption2 => ({
             key: e.id,
-            value: `${e.name ?? e.type} (${e.id})${e.id === current ? ' - current' : ''}`
+            value: `${e.name ?? e.type} (${e.id})${e.id === current ? ` - ${I18n.t('current')}` : ''}`
         }));
 
         if (options.length === 0) {
-            dialog.getBody().append(Html.text('The definition of this process is not available.', 'div', 'text-muted'));
+            dialog.getBody().append(Html.text(I18n.t('The definition of this process is not available.'), 'div', 'text-muted'));
             dialog.open();
             return;
         }
 
         const select = new Select2({values: options});
         select.setSelectedValue(current);
-        dialog.addGroup('Target entry', select, 'The token runs the target entry next.');
+        dialog.addGroup(I18n.t('Target entry'), select, I18n.t('The token runs the target entry next.'));
 
         dialog.setOnSave(async(): Promise<boolean> => {
             await ProcessApi.moveTo(processId, token, select.getSelectedValue());
-            Toast.success('Token moved');
+            Toast.success(I18n.t('Token moved'));
             onDone();
 
             return true;
