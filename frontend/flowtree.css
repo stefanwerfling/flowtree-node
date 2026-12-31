@@ -86,3 +86,25 @@
 .ft-palette-item:hover { background: var(--bs-tertiary-bg); }
 
 .ft-issues { margin-top: 0.5rem; max-height: 200px; overflow-y: auto; }
+
+/* lists (U6): several lines per cell, the whole row opens */
+.ft-row-click {
+    cursor: pointer;
+}
+
+.ft-row-child > td {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.ft-process-list .ft-cell {
+    min-width: 7rem;
+}
+
+.ft-process-list .ft-cell-error {
+    max-width: 32rem;
+}
+
+.ft-process-list .ft-cell-status {
+    min-width: 6rem;
+    max-width: 9rem;
+}

@@ -1,12 +1,10 @@
 import {
-    Badge2,
     ButtonClass2,
     ButtonDefault2,
     ButtonMenu2,
     ButtonMenuPosition2,
     Card2,
     CardBodyType2,
-    CheckBox2,
     Input2,
     Select2,
     type SelectOption2,
@@ -26,6 +24,7 @@ import {SimpleTable} from '../Utils/SimpleTable';
 import {StatusStyle} from '../Utils/StatusStyle';
 import {Toast} from '../Utils/Toast';
 import {EventStream} from '../Ws/EventStream';
+import {ProcessListCells} from '../Process/ProcessListCells';
 import {BasePage} from './BasePage';
 import {ProcessDetail} from './ProcessDetail';
 import {I18n} from '../I18n/I18n';
@@ -40,8 +39,9 @@ export type ProcessesFilter = {
 };
 
 /**
- * Process list: filters (workflow, status, stop reason, entry, id search), paging, live refresh over the web
- * socket (debounced).
+ * Process list (U6 of flowtree docs/ui-roadmap.md): one row per top-level process with several lines per cell (what,
+ * where, error; status with progress; who is responsible; times), child processes expandable, a click on the row opens
+ * the process. Filters in the card header, paging, live refresh over the web socket (debounced).
  */
 export class Processes extends BasePage {
 
@@ -74,10 +74,10 @@ export class Processes extends BasePage {
     protected _workflow: Select2 | null = null;
 
     /**
-     * Status checkboxes.
+     * Status toggle buttons.
      * @protected
      */
-    protected _status: Map<ProcessStatus, CheckBox2> = new Map<ProcessStatus, CheckBox2>();
+    protected _status: Map<ProcessStatus, JQuery> = new Map<ProcessStatus, JQuery>();
 
     /**
      * Stop reason.
@@ -134,6 +134,24 @@ export class Processes extends BasePage {
     protected _reloadLater: Debounce;
 
     /**
+     * Processes whose children are shown (kept over reloads).
+     * @protected
+     */
+    protected _expanded: Set<string> = new Set<string>();
+
+    /**
+     * Child rows per parent process.
+     * @protected
+     */
+    protected _childRows: Map<string, JQuery[]> = new Map<string, JQuery[]>();
+
+    /**
+     * Child ids per shown parent (collapse removes the grandchildren too).
+     * @protected
+     */
+    protected _childIds: Map<string, string[]> = new Map<string, string[]>();
+
+    /**
      * Constructor.
      * @param {ProcessesFilter} _preset
      */
@@ -149,11 +167,12 @@ export class Processes extends BasePage {
      */
     public override async loadContent(): Promise<void> {
         this._setTitle(I18n.t('Processes'));
-        this._buildFilter();
 
         this._card = new Card2({title: I18n.t('Processes'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
-        this._table = new SimpleTable([I18n.t('Process'), I18n.t('Workflow'), I18n.t('Status'), I18n.t('Tokens'), I18n.t('Entries'), I18n.t('Stop reasons'), I18n.t('Tenant'), I18n.t('Parent'), I18n.t('Created'), I18n.t('Updated'), I18n.t('Due'), '']);
+        this._buildFilter(this._card);
+        this._table = new SimpleTable(['', I18n.t('Process'), I18n.t('Status'), I18n.t('Responsible'), I18n.t('Started'), I18n.t('Updated'), ''], false);
+        this._table.getElement().addClass('ft-process-list align-top');
         this._card.getBodyElement().append(this._table.getResponsiveElement());
         this._paging = jQuery('<div class="d-flex justify-content-between align-items-center"/>').appendTo(this._card.getFooterElement());
 
@@ -176,83 +195,101 @@ export class Processes extends BasePage {
     }
 
     /**
-     * Filter card.
+     * Filters in the header of the list: status buttons, workflow, id search, live; stop reason and entry behind
+     * "More filters".
+     * @param {Card2} card
      * @protected
      */
-    protected _buildFilter(): void {
-        const card = new Card2({title: I18n.t('Filter'), bodyType: CardBodyType2.none});
-        card.appendTo(this._addColumn());
-
-        const body = card.getBodyElement();
-        const row = jQuery('<div class="row g-2 align-items-end"/>').appendTo(body);
-        const col = (label: string, content: JQuery, size: string = 'col-md-3'): void => {
-            jQuery('<div/>').addClass(size).append(jQuery('<label class="form-label small mb-1"/>').text(label), content).appendTo(row);
-        };
-
-        this._workflow = new Select2({values: [{key: '', value: I18n.t('all workflows')}], class: 'form-select-sm'});
-        col(I18n.t('Workflow'), this._workflow.getElement());
-
-        const reasons: SelectOption2[] = [{key: '', value: I18n.t('any')}, ...Object.values(StopReason).map((r: string): SelectOption2 => ({key: r, value: StatusStyle.reasonLabel(r)}))];
-        this._reason = new Select2({values: reasons, class: 'form-select-sm'});
-        this._reason.setSelectedValue('');
-        col(I18n.t('Stop reason of a token'), this._reason.getElement(), 'col-md-2');
-
-        this._entry = new Input2({placeholder: I18n.t('entry id'), class: 'form-control-sm'});
-        col(I18n.t('Token on entry'), this._entry.getElement(), 'col-md-2');
-
-        this._search = new Input2({placeholder: I18n.t('id prefix'), class: 'form-control-sm'});
-        col(I18n.t('Process id'), this._search.getElement(), 'col-md-2');
-
-        const buttons = jQuery('<div class="col-md-3 d-flex gap-2 align-items-center"/>').appendTo(row);
-        const apply = new ButtonDefault2({title: I18n.t('Apply'), icon: 'fa-filter', btnClass: ButtonClass2.primary});
-        apply.setOnClickFn((): void => {
+    protected _buildFilter(card: Card2): void {
+        const bar = jQuery('<div class="ft-list-filter d-flex flex-wrap gap-2 align-items-center p-2 border-bottom"/>').appendTo(card.getBodyElement());
+        const apply = (): void => {
             this._offset = 0;
             this._stream?.setFilter(this._streamFilter());
             this._reload().then();
-        });
-        apply.appendTo(buttons);
+        };
 
-        const reset = new ButtonDefault2({title: I18n.t('Reset'), icon: 'fa-xmark'});
+        // status as toggle buttons ---------------------------------------------------------------------------------
+        const group = jQuery('<div class="btn-group btn-group-sm flex-wrap" role="group"/>').attr('aria-label', I18n.t('Status')).appendTo(bar);
+
+        for (const status of Object.values(ProcessStatus)) {
+            const button = jQuery('<button type="button" class="btn btn-outline-secondary"/>')
+            .text(StatusStyle.processLabel(status))
+            .toggleClass('active', this._preset.status?.includes(status) === true)
+            .on('click', (): void => {
+                button.toggleClass('active');
+                button.attr('aria-pressed', button.hasClass('active') ? 'true' : 'false');
+                apply();
+            })
+            .appendTo(group);
+
+            button.attr('aria-pressed', button.hasClass('active') ? 'true' : 'false');
+            this._status.set(status, button);
+        }
+
+        // workflow, search ---------------------------------------------------------------------------------------
+        this._workflow = new Select2({values: [{key: '', value: I18n.t('all workflows')}], class: 'form-select-sm'});
+        this._workflow.getElement().css('max-width', '16rem').attr('aria-label', I18n.t('Workflow'));
+        this._workflow.getElement().on('change', apply);
+        bar.append(this._workflow.getElement());
+
+        this._search = new Input2({placeholder: I18n.t('Process id'), class: 'form-control-sm'});
+        this._search.getElement().css('max-width', '11rem');
+        bar.append(this._search.getElement());
+
+        // more filters -------------------------------------------------------------------------------------------
+        const more = jQuery('<div class="w-100 d-none d-flex flex-wrap gap-2 align-items-center"/>');
+        const moreLink = Html.link(I18n.t('More filters'), (): void => {
+            more.toggleClass('d-none');
+        }).addClass('small');
+
+        bar.append(moreLink);
+
+        const tools = jQuery('<div class="ms-auto d-flex gap-2 align-items-center"/>').appendTo(bar);
+        const reset = new ButtonDefault2({title: I18n.t('Reset'), icon: 'fa-xmark', shape: 'btn-sm'});
+
         reset.setOnClickFn((): void => {
             this._workflow?.setSelectedValue('');
             this._reason?.setSelectedValue('');
             this._entry?.setValue('');
             this._search?.setValue('');
 
-            for (const box of this._status.values()) {
-                box.setChecked(false);
+            for (const button of this._status.values()) {
+                button.removeClass('active').attr('aria-pressed', 'false');
             }
 
-            this._offset = 0;
-            this._stream?.setFilter(this._streamFilter());
-            this._reload().then();
+            apply();
         });
-        reset.appendTo(buttons);
+        reset.appendTo(tools);
 
         this._live = new Switch2({label: I18n.t('Live'), enable: true});
-        this._live.appendTo(buttons);
+        this._live.appendTo(tools);
 
-        const statusRow = jQuery('<div class="mt-2"/>').appendTo(body);
-        statusRow.append(jQuery('<span class="small me-2"/>').text(`${I18n.t('Status')}:`));
+        bar.append(more);
 
-        for (const status of Object.values(ProcessStatus)) {
-            const box = new CheckBox2({label: StatusStyle.processLabel(status), checked: this._preset.status?.includes(status) === true, class: 'form-check-inline'});
-            box.appendTo(statusRow);
-            this._status.set(status, box);
-        }
+        const reasons: SelectOption2[] = [{key: '', value: I18n.t('any stop reason')}, ...Object.values(StopReason).map((r: string): SelectOption2 => ({key: r, value: StatusStyle.reasonLabel(r)}))];
+
+        this._reason = new Select2({values: reasons, class: 'form-select-sm'});
+        this._reason.setSelectedValue('');
+        this._reason.getElement().css('max-width', '14rem').attr('aria-label', I18n.t('Stop reason of a token'));
+        this._reason.getElement().on('change', apply);
+        more.append(this._reason.getElement());
+
+        this._entry = new Input2({placeholder: I18n.t('Token on entry (id)'), class: 'form-control-sm'});
+        this._entry.getElement().css('max-width', '14rem');
+        more.append(this._entry.getElement());
 
         for (const input of [this._entry, this._search]) {
             input.getElement().on('keypress', (event: JQuery.KeyPressEvent): void => {
                 if (event.key === 'Enter') {
-                    this._offset = 0;
-                    this._reload().then();
+                    apply();
                 }
             });
         }
 
         if (this._preset.parentId !== undefined) {
             const parentId = this._preset.parentId;
-            body.append(jQuery('<div class="mt-2 small"/>').append(Html.muted(`${I18n.t('Children of process')} `), Html.link(parentId, (): void => {
+
+            bar.append(jQuery('<div class="w-100 small"/>').append(Html.muted(`${I18n.t('Children of process')} `), Html.link(parentId, (): void => {
                 Nav.load(new ProcessDetail(parentId)).then();
             })));
         }
@@ -267,7 +304,7 @@ export class Processes extends BasePage {
             const list = await WorkflowApi.list();
 
             for (const wf of list.sort((a, b): number => a.name.localeCompare(b.name))) {
-                this._workflow?.addValue({key: wf.id, value: `${wf.name} (${wf.id})`});
+                this._workflow?.addValue({key: wf.id, value: wf.name});
             }
         } catch (e) {
             console.error(e);
@@ -283,7 +320,8 @@ export class Processes extends BasePage {
     }
 
     /**
-     * Current filter.
+     * Current filter. Without a filter on status, stop reason, entry or id only top-level processes are listed,
+     * children are expanded in their parent's row.
      * @returns {ProcessListRequest}
      * @protected
      */
@@ -293,7 +331,7 @@ export class Processes extends BasePage {
         const reason = this._reason?.getSelectedValue() ?? '';
         const entry = this._entry?.getValue().trim() ?? '';
         const search = this._search?.getValue().trim() ?? '';
-        const status = [...this._status.entries()].filter(([, box]): boolean => box.isChecked()).map(([s]): ProcessStatus => s);
+        const status = [...this._status.entries()].filter(([, button]): boolean => button.hasClass('active')).map(([s]): ProcessStatus => s);
 
         if (workflow !== '') {
             filter.workflow = workflow;
@@ -317,6 +355,8 @@ export class Processes extends BasePage {
 
         if (this._preset.parentId !== undefined) {
             filter.parentId = this._preset.parentId;
+        } else if (reason === '' && entry === '' && search === '' && status.length === 0) {
+            filter.roots = true;
         }
 
         return filter;
@@ -354,16 +394,25 @@ export class Processes extends BasePage {
             const response = await ProcessApi.list(this._filter());
 
             table.clear();
+            this._childRows.clear();
+            this._childIds.clear();
 
             if (response.list.length === 0) {
                 table.setEmpty(I18n.t('No processes.'));
             }
 
+            const reopen: Promise<void>[] = [];
+
             for (const item of response.list) {
-                this._renderRow(table, item);
+                const row = this._renderRow(table, item, 0, null);
+
+                if (this._expanded.has(item.id) && item.children > 0) {
+                    reopen.push(this._expand(table, item, 0, row));
+                }
             }
 
             this._renderPaging(response.total, response.list.length);
+            await Promise.all(reopen);
         } catch (e) {
             Toast.error(e);
         } finally {
@@ -375,9 +424,12 @@ export class Processes extends BasePage {
      * One process row.
      * @param {SimpleTable} table
      * @param {ProcessListItem} item
+     * @param {number} depth 0 = top level, children below their parent
+     * @param {JQuery|null} after insert after this row (children), else append
+     * @returns {JQuery} the row
      * @protected
      */
-    protected _renderRow(table: SimpleTable, item: ProcessListItem): void {
+    protected _renderRow(table: SimpleTable, item: ProcessListItem, depth: number, after: JQuery | null): JQuery {
         const open = (): void => {
             Nav.load(new ProcessDetail(item.id)).then();
         };
@@ -416,26 +468,148 @@ export class Processes extends BasePage {
             }, 'fa-solid fa-trash');
         }
 
-        const workflow = jQuery('<span/>').append(Html.text(item.name), ' ', Html.muted(`v${item.version}`));
-        const parent = item.parentId === null ? null : Html.link(item.parentId.slice(0, 8), (): void => {
-            Nav.load(new ProcessDetail(item.parentId ?? '')).then();
-        }).addClass('font-monospace').attr('title', item.parentId);
+        // expand toggle of the children
+        const toggle = jQuery('<span class="text-nowrap"/>');
+        let row: JQuery | null = null;
 
-        table.addRow([
-            // short ids (the filter matches a prefix), the full one as tooltip
-            Html.link(item.id.slice(0, 8), open).addClass('font-monospace').attr('title', item.id),
-            workflow,
-            new Badge2({text: StatusStyle.processLabel(item.status), type: StatusStyle.process(item.status)}).getElement(),
-            item.tokens,
-            item.entries.length === 0 ? null : item.entries.join(', '),
-            item.reasons.length === 0 ? null : item.reasons.map((r: string): string => StatusStyle.reasonLabel(r)).join(', '),
-            item.tenant,
-            parent,
-            Format.dateTimeShort(item.created),
+        if (item.children > 0) {
+            const button = jQuery('<button type="button" class="btn btn-sm btn-link p-0 text-decoration-none"/>')
+            .attr('aria-expanded', this._expanded.has(item.id) ? 'true' : 'false')
+            .attr('title', I18n.t('%d child process(es)', item.children))
+            .append(Html.icon(this._expanded.has(item.id) ? 'fa-chevron-down' : 'fa-chevron-right'), ` ${item.children}`)
+            .on('click', (): void => {
+                if (row === null) {
+                    return;
+                }
+
+                if (this._expanded.has(item.id)) {
+                    this._expanded.delete(item.id);
+                    this._collapse(item.id);
+                    button.attr('aria-expanded', 'false').find('i').removeClass('fa-chevron-down').addClass('fa-chevron-right');
+                } else {
+                    this._expanded.add(item.id);
+                    button.attr('aria-expanded', 'true').find('i').removeClass('fa-chevron-right').addClass('fa-chevron-down');
+                    this._expand(table, item, depth, row).then();
+                }
+            });
+
+            toggle.append(button);
+        }
+
+        const processCell = ProcessListCells.process(item, open);
+
+        if (depth > 0) {
+            processCell.css('padding-left', `${depth * 1.25}rem`).prepend(jQuery('<span class="text-body-secondary me-1 float-start" aria-hidden="true"/>').text('↳'));
+        }
+
+        const tr = table.addRow([
+            toggle,
+            processCell,
+            ProcessListCells.status(item),
+            ProcessListCells.responsible(item),
+            ProcessListCells.time(item),
             Format.dateTimeShort(item.updated),
-            Format.dateTimeShort(item.wakeAt),
             menu.getElement()
-        ]);
+        ]).getElement();
+
+        tr.addClass('ft-row-click').on('click', (event: JQuery.ClickEvent): void => {
+            if (jQuery(event.target).closest('a, button, input, select, .dropdown-menu').length === 0) {
+                open();
+            }
+        });
+
+        if (depth > 0) {
+            tr.addClass('ft-row-child');
+        }
+
+        if (after !== null) {
+            tr.insertAfter(after);
+        }
+
+        row = tr;
+
+        return tr;
+    }
+
+    /**
+     * Show the children of a process below its row.
+     * @param {SimpleTable} table
+     * @param {ProcessListItem} parent
+     * @param {number} depth of the parent
+     * @param {JQuery} row of the parent
+     * @protected
+     */
+    protected async _expand(table: SimpleTable, parent: ProcessListItem, depth: number, row: JQuery): Promise<void> {
+        try {
+            const response = await ProcessApi.list({parentId: parent.id, limit: Processes.LIMIT});
+            const rows: JQuery[] = [];
+            let after = row;
+
+            this._collapse(parent.id);
+
+            for (const child of response.list) {
+                after = this._renderRow(table, child, depth + 1, after);
+                rows.push(after);
+
+                if (this._expanded.has(child.id) && child.children > 0) {
+                    // eslint-disable-next-line no-await-in-loop -- nested children in order below their parent
+                    await this._expand(table, child, depth + 1, after);
+                    after = this._lastRow(child.id, after);
+                }
+            }
+
+            if (response.total > response.list.length) {
+                const more = table.addRow(['', jQuery('<span/>').css('padding-left', `${(depth + 1) * 1.25}rem`).append(Html.link(I18n.t('All %d child processes', response.total), (): void => {
+                    Nav.load(new Processes({parentId: parent.id})).then();
+                }))]).getElement().insertAfter(after);
+
+                rows.push(more);
+            }
+
+            this._childRows.set(parent.id, rows);
+            this._childIds.set(parent.id, response.list.map((c: ProcessListItem): string => c.id));
+        } catch (e) {
+            Toast.error(e);
+        }
+    }
+
+    /**
+     * Last row of a process with its expanded children.
+     * @param {string} id
+     * @param {JQuery} row
+     * @returns {JQuery}
+     * @protected
+     */
+    protected _lastRow(id: string, row: JQuery): JQuery {
+        const children = this._childRows.get(id);
+
+        if (children === undefined || children.length === 0) {
+            return row;
+        }
+
+        const ids = this._childIds.get(id) ?? [];
+        const last = children[children.length - 1];
+
+        // the last child may have shown children itself (not when the last row is the "all children" link)
+        return ids.length === children.length ? this._lastRow(ids[ids.length - 1], last) : last;
+    }
+
+    /**
+     * Remove the child rows of a process (and theirs).
+     * @param {string} id
+     * @protected
+     */
+    protected _collapse(id: string): void {
+        for (const child of this._childIds.get(id) ?? []) {
+            this._collapse(child);
+        }
+
+        for (const row of this._childRows.get(id) ?? []) {
+            row.remove();
+        }
+
+        this._childRows.delete(id);
+        this._childIds.delete(id);
     }
 
     /**

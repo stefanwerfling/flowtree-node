@@ -85,6 +85,14 @@ export class WorkflowService {
         .getRawMany<{id: string; version: string | number; versions: string | number;}>();
 
         const open = await WorkflowService._openCounts('workflow_id');
+        const runs = await (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
+        .select('p.workflow_id', 'id')
+        .addSelect('MAX(p.created)', 'last')
+        .addSelect('SUM(CASE WHEN p.status = :failed THEN 1 ELSE 0 END)', 'failed')
+        .setParameter('failed', ProcessStatus.failed)
+        .groupBy('p.workflow_id')
+        .getRawMany<{id: string; last: string | number | null; failed: string | number | null;}>();
+        const runMap = new Map(runs.map((r): [string, {last: number | null; failed: number;}] => [r.id, {last: r.last === null ? null : Number(r.last), failed: Number(r.failed ?? 0)}]));
         const result: WorkflowSummary[] = [];
 
         for (const row of latest) {
@@ -100,6 +108,8 @@ export class WorkflowService {
                     tenant: def.tenant,
                     versions: Number(row.versions),
                     processes: open.get(def.workflowId) ?? 0,
+                    failed: runMap.get(def.workflowId)?.failed ?? 0,
+                    lastRun: runMap.get(def.workflowId)?.last ?? null,
                     updated: def.created
                 };
 

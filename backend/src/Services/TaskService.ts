@@ -18,6 +18,7 @@ import {
     TaskChange,
     type TaskCandidates,
     type TaskDetail,
+    type ProcessListTask,
     type TaskListItem,
     type TaskListRequest,
     TaskScope,
@@ -571,6 +572,42 @@ export class TaskService {
         const key = (entry?.config as {resultKey?: unknown;} | undefined)?.resultKey;
 
         return typeof key === 'string' && key !== '' ? key : 'task';
+    }
+
+    /**
+     * Open tasks of processes for the process list (who is responsible), without the viewer check: the process list
+     * needs process_read and shows titles and names only.
+     * @param {string[]} processIds
+     * @returns {Promise<Map<string, ProcessListTask[]>>}
+     */
+    public async openByProcess(processIds: string[]): Promise<Map<string, ProcessListTask[]>> {
+        const result = new Map<string, ProcessListTask[]>();
+
+        if (processIds.length === 0) {
+            return result;
+        }
+
+        const rows = await (await DBHelper.getRepository(TaskEntity)).find({
+            where: {processId: In(processIds), status: In([...TaskService.ACTIVE])},
+            order: {created: 'ASC'}
+        });
+        const items = await this._items(rows, new Map());
+
+        rows.forEach((row: TaskEntity, index: number): void => {
+            const item = items[index];
+            const list = result.get(row.processId) ?? [];
+
+            list.push({
+                title: item.title,
+                claimedByName: item.claimedByName,
+                users: item.candidates.users,
+                groups: item.candidates.groups,
+                roles: item.candidates.roles
+            });
+            result.set(row.processId, list);
+        });
+
+        return result;
     }
 
     /**

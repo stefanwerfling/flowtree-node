@@ -729,5 +729,22 @@ export const DE_UI: Readonly<Record<string, string>> = {
     '%d of %d entries reached': '%d von %d Elementen erreicht',
     'Next due': 'Nächste Fälligkeit',
     'Started by process': 'Gestartet von Prozess',
-    'Running for %s': 'Läuft seit %s'
+    'Running for %s': 'Läuft seit %s',
+    'All %d child processes': 'Alle %d Kindprozesse',
+    'any stop reason': 'jeder Stoppgrund',
+    '%d active': '%d aktiv',
+    '%d child process(es)': '%d Kindprozess(e)',
+    '%d failed': '%d fehlgeschlagen',
+    '%d more branches': '%d weitere Zweige',
+    '%d more tasks': '%d weitere Aufgaben',
+    '%d versions': '%d Versionen',
+    'every user': 'jeder Benutzer',
+    'Failed at %s': 'Fehlgeschlagen bei %s',
+    'for %s': 'seit %s',
+    'Last run': 'Letzter Lauf',
+    'More filters': 'Weitere Filter',
+    'none active': 'keine aktiv',
+    'Responsible': 'Verantwortlich',
+    'Runs at %s': 'Läuft bei %s',
+    'Token on entry (id)': 'Token an Element (ID)'
 };

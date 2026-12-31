@@ -8,12 +8,31 @@ export const SchemaProcessListRequest = Vts.object({
     reason: Vts.optional(Vts.enum(StopReason, {description: 'Stop reason of a token'})),
     entry: Vts.optional(Vts.string({description: 'Entry a token is on'})),
     parentId: Vts.optional(Vts.string({description: 'Parent process'})),
+    roots: Vts.optional(Vts.boolean({description: 'Only processes without a parent (children are expanded on demand)'})),
     search: Vts.optional(Vts.string({description: 'Process id prefix'})),
     offset: Vts.optional(Vts.number({description: 'Offset'})),
     limit: Vts.optional(Vts.number({description: 'Limit, default 50, max 500'}))
 }, {description: 'Process filter'});
 
 export type ProcessListRequest = ExtractSchemaResultType<typeof SchemaProcessListRequest>;
+
+export const SchemaProcessListPosition = Vts.object({
+    entry: Vts.string({description: 'Entry id'}),
+    name: Vts.string({description: 'Entry name (the id without one)'}),
+    reason: Vts.or([Vts.string(), Vts.null()], {description: 'Stop reason of the token there'})
+}, {description: 'Where a branch of the process is'});
+
+export type ProcessListPosition = ExtractSchemaResultType<typeof SchemaProcessListPosition>;
+
+export const SchemaProcessListTask = Vts.object({
+    title: Vts.string({description: 'Task title'}),
+    claimedByName: Vts.or([Vts.string(), Vts.null()], {description: 'User working on it'}),
+    users: Vts.array(Vts.string({description: 'Candidate user names'})),
+    groups: Vts.array(Vts.string({description: 'Candidate groups'})),
+    roles: Vts.array(Vts.string({description: 'Candidate roles'}))
+}, {description: 'Open task of a process (who is responsible)'});
+
+export type ProcessListTask = ExtractSchemaResultType<typeof SchemaProcessListTask>;
 
 export const SchemaProcessListItem = Vts.object({
     id: Vts.string({description: 'Process id'}),
@@ -28,7 +47,16 @@ export const SchemaProcessListItem = Vts.object({
     reasons: Vts.array(Vts.string({description: 'Stop reasons'})),
     created: Vts.number({description: 'Unix ms'}),
     updated: Vts.number({description: 'Unix ms'}),
-    wakeAt: Vts.or([Vts.number(), Vts.null()], {description: 'Due time, Unix ms'})
+    wakeAt: Vts.or([Vts.number(), Vts.null()], {description: 'Due time, Unix ms'}),
+    began: Vts.or([Vts.number(), Vts.null()], {description: 'First run, Unix ms'}),
+    ended: Vts.or([Vts.number(), Vts.null()], {description: 'End, Unix ms'}),
+    runTime: Vts.number({description: 'Ms of the current/last run'}),
+    reached: Vts.or([Vts.number(), Vts.null()], {description: 'Entries reached (null without run data)'}),
+    total: Vts.or([Vts.number(), Vts.null()], {description: 'Entries of the workflow version'}),
+    error: Vts.or([Vts.string(), Vts.null()], {description: 'First error message'}),
+    positions: Vts.array(SchemaProcessListPosition),
+    tasks: Vts.array(SchemaProcessListTask),
+    children: Vts.number({description: 'Child processes'})
 }, {description: 'Process in the list'});
 
 export type ProcessListItem = ExtractSchemaResultType<typeof SchemaProcessListItem>;

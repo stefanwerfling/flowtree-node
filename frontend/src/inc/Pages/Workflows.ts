@@ -1,5 +1,5 @@
 import {ButtonClass2, ButtonDefault2, ButtonMenu2, ButtonMenuPosition2, Card2, CardBodyType2, Input2, ModalDialogType2} from 'bambooo';
-import type {WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {ProcessStatus, type WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {Right, type WorkflowSummary} from 'flowtree-node-schemas';
 import {Workflow as WorkflowApi} from '../Api/Workflow';
 import {FormDialog} from '../Dialogs/FormDialog';
@@ -70,7 +70,8 @@ export class Workflows extends BasePage {
             add.appendTo(this._card.getToolsElement());
         }
 
-        this._table = new SimpleTable([I18n.t('Name'), I18n.t('Id'), I18n.t('Latest version'), I18n.t('Versions'), I18n.t('Open processes'), I18n.t('Tenant'), I18n.t('Updated'), '']);
+        this._table = new SimpleTable([I18n.t('Workflow'), I18n.t('Processes'), I18n.t('Last run'), I18n.t('Updated'), ''], false);
+        this._table.getElement().addClass('align-top');
         this._card.getBodyElement().append(this._table.getResponsiveElement());
 
         await this._reload();
@@ -133,28 +134,76 @@ export class Workflows extends BasePage {
             });
         }, 'fa-solid fa-user-lock');
 
-        if (Session.canControlProcesses()) {
-            menu.addMenuItem(I18n.t('Start process'), (): void => {
-                this._start(wf).then();
-            }, 'fa-solid fa-play');
-        }
+        // name, description, id + version + tenant
+        const name = jQuery('<div class="ft-cell"/>');
 
-        const name = jQuery('<span/>').append(Html.link(wf.name, open));
+        name.append(jQuery('<div/>').append(Html.link(wf.name, open).addClass('fw-semibold')));
 
         if (wf.description !== undefined && wf.description !== '') {
-            name.append('<br/>', Html.muted(wf.description));
+            name.append(jQuery('<div class="small ft-cell-text"/>').text(wf.description));
         }
 
-        table.addRow([
+        name.append(jQuery('<div class="small text-body-secondary"/>').append(
+            jQuery('<span class="font-monospace"/>').text(wf.id),
+            document.createTextNode(` · v${wf.version}${wf.versions > 1 ? ` (${I18n.t('%d versions', wf.versions)})` : ''}${wf.tenant === null ? '' : ` · ${wf.tenant}`}`)
+        ));
+
+        // active / failed processes, linked to the filtered process list
+        const processes = jQuery('<div class="ft-cell small"/>');
+        const canRead = Session.hasRight(Right.process_read);
+        const count = (text: string, filter: ProcessStatus[], css: string): void => {
+            const line = jQuery('<div/>').addClass(css);
+
+            if (canRead) {
+                line.append(Html.link(text, (): void => {
+                    Nav.load(new Processes({workflow: wf.id, status: filter})).then();
+                }));
+            } else {
+                line.text(text);
+            }
+
+            processes.append(line);
+        };
+
+        if (wf.processes > 0) {
+            count(I18n.t('%d active', wf.processes - wf.failed), [ProcessStatus.new, ProcessStatus.running, ProcessStatus.waiting], '');
+        }
+
+        if (wf.failed > 0) {
+            count(I18n.t('%d failed', wf.failed), [ProcessStatus.failed], 'text-danger');
+        }
+
+        if (wf.processes === 0 && wf.failed === 0) {
+            processes.append(Html.muted(I18n.t('none active')));
+        }
+
+        // start button beside the menu
+        const actions = jQuery('<div class="d-flex gap-1 justify-content-end"/>');
+
+        if (Session.canControlProcesses()) {
+            const start = new ButtonDefault2({title: I18n.t('Start'), icon: 'fa-play', btnClass: ButtonClass2.success, shape: 'btn-sm'});
+
+            start.setOnClickFn((): void => {
+                this._start(wf).then();
+            });
+            start.appendTo(actions);
+        }
+
+        actions.append(menu.getElement());
+
+        const tr = table.addRow([
             name,
-            Html.code(wf.id),
-            `v${wf.version}`,
-            wf.versions,
-            wf.processes,
-            wf.tenant,
-            Format.dateTime(wf.updated),
-            menu.getElement()
-        ]);
+            processes,
+            Format.dateTimeShort(wf.lastRun),
+            Format.dateTimeShort(wf.updated),
+            actions
+        ]).getElement();
+
+        tr.addClass('ft-row-click').on('click', (event: JQuery.ClickEvent): void => {
+            if (jQuery(event.target).closest('a, button, input, select, .dropdown-menu').length === 0) {
+                open();
+            }
+        });
     }
 
     /**

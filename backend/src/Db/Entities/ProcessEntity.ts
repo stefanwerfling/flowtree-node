@@ -44,6 +44,24 @@ export class ProcessEntity extends BaseEntity {
     @Column({type: 'bigint', nullable: true, name: 'wake_at', transformer: NumberTransformer})
     public wakeAt!: number | null;
 
+    // summary for the list, filled on save (null for rows saved before)
+    @Column({type: 'bigint', nullable: true, transformer: NumberTransformer})
+    public began!: number | null;
+
+    @Column({type: 'bigint', nullable: true, transformer: NumberTransformer})
+    public ended!: number | null;
+
+    @Column({type: 'bigint', name: 'run_time', default: 0, transformer: NumberTransformer})
+    public runTime!: number;
+
+    // entries reached (trace + token positions), null without run data
+    @Column({type: 'int', nullable: true})
+    public reached!: number | null;
+
+    // first error message of a stopped token
+    @Column({type: 'varchar', length: 512, nullable: true})
+    public error!: string | null;
+
     @Column({type: 'int'})
     public revision!: number;
 

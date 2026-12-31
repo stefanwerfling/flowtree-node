@@ -10,6 +10,8 @@ export const SchemaWorkflowSummary = Vts.object({
     tenant: Vts.or([Vts.string(), Vts.null()], {description: 'Tenant'}),
     versions: Vts.number({description: 'Stored versions'}),
     processes: Vts.number({description: 'Processes not ended'}),
+    failed: Vts.number({description: 'Failed processes'}),
+    lastRun: Vts.or([Vts.number(), Vts.null()], {description: 'Start of the latest process, Unix ms'}),
     updated: Vts.number({description: 'Unix ms of the latest version'})
 }, {description: 'Workflow in the list'});
 

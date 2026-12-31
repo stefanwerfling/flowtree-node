@@ -1,5 +1,5 @@
 import {DefaultRoute, DefaultRouteCheckUserIsLoginACL, RouteError} from '@stefanwerfling/figtree';
-import type {ProcessFilter, ProcessStatus} from '@stefanwerfling/flowtree';
+import type {ProcessFilter, ProcessStatus, WorkflowDefinition} from '@stefanwerfling/flowtree';
 import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {
@@ -7,6 +7,7 @@ import {
     type ProcessCountResponse,
     type ProcessGetResponse,
     type ProcessListItem,
+    type ProcessListPosition,
     type ProcessListResponse,
     type ProcessStartResponse,
     Right,
@@ -26,6 +27,7 @@ import {
 import type {ProcessTokenEntity} from '../Db/Entities/ProcessTokenEntity.js';
 import type {ProcessRow} from '../Engine/MariaDbProcessStore.js';
 import {EngineService} from '../Services/EngineService.js';
+import {TaskService} from '../Services/TaskService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
 import {need, routeRun} from './RouteHelper.js';
 
@@ -41,7 +43,7 @@ export class ProcessRoute extends DefaultRoute {
 
         this._post(this._getUrl('v1', ProcessRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessListResponse> => routeRun(async() => {
             const body = need(data.body);
-            const filter: ProcessFilter & {search?: string;} = {};
+            const filter: ProcessFilter & {search?: string; roots?: boolean;} = {};
 
             if (body.workflow !== undefined) {
                 filter.workflow = body.workflow;
@@ -67,9 +69,34 @@ export class ProcessRoute extends DefaultRoute {
                 filter.search = body.search;
             }
 
+            if (body.roots === true && body.parentId === undefined) {
+                filter.roots = true;
+            }
+
             const limit = Math.min(500, Math.max(1, body.limit ?? 50));
             const {rows, total} = await engine().getStore().list(filter, Math.max(0, body.offset ?? 0), limit);
             const names = new Map((await WorkflowService.list()).map((w) => [w.id, w.name]));
+            const ids = rows.map((r: ProcessRow): string => r.process.id);
+            const [children, tasks] = await Promise.all([
+                engine().getStore().childCounts(ids),
+                new TaskService(engine().getEngine(), engine().getStore()).openByProcess(ids)
+            ]);
+            const definitions = new Map<string, WorkflowDefinition | null>();
+
+            for (const r of rows) {
+                const key = `${r.process.workflowId}@${r.process.version}`;
+
+                if (!definitions.has(key)) {
+                    // eslint-disable-next-line no-await-in-loop -- one load per workflow version of the page
+                    definitions.set(key, await engine().getStore().loadDefinition(r.process.workflowId, r.process.version));
+                }
+            }
+
+            const position = (r: ProcessRow, t: ProcessTokenEntity): ProcessListPosition => {
+                const entry = definitions.get(`${r.process.workflowId}@${r.process.version}`)?.entries.find((e): boolean => e.id === t.entry);
+
+                return {entry: t.entry, name: entry?.name ?? t.entry, reason: t.reason};
+            };
 
             return {
                 statusCode: StatusCodes.OK,
@@ -87,7 +114,16 @@ export class ProcessRoute extends DefaultRoute {
                     reasons: [...new Set(r.tokens.map((t: ProcessTokenEntity) => t.reason).filter((x): x is string => x !== null))],
                     created: r.process.created,
                     updated: r.process.updated,
-                    wakeAt: r.process.wakeAt
+                    wakeAt: r.process.wakeAt,
+                    began: r.process.began,
+                    ended: r.process.ended,
+                    runTime: r.process.runTime,
+                    reached: r.process.reached,
+                    total: definitions.get(`${r.process.workflowId}@${r.process.version}`)?.entries.length ?? null,
+                    error: r.process.error,
+                    positions: r.tokens.map((t: ProcessTokenEntity): ProcessListPosition => position(r, t)),
+                    tasks: tasks.get(r.process.id) ?? [],
+                    children: children.get(r.process.id) ?? 0
                 }))
             };
         }), {

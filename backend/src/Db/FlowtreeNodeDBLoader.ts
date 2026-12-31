@@ -14,6 +14,7 @@ import {WorkflowPermissionEntity} from './Entities/WorkflowPermissionEntity.js';
 import {
     AlterTablePluginIsolated1767000000008,
     AlterTableProcessStartedBy1767000000012,
+    AlterTableProcessSummary1767000000013,
     CreateTableCredential1767000000005,
     CreateTablePeer1767000000006,
     CreateTablePlugin1767000000007,
@@ -57,7 +58,8 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTableUserGroup1767000000009,
             CreateTableTask1767000000010,
             CreateTableWorkflowPermission1767000000011,
-            AlterTableProcessStartedBy1767000000012
+            AlterTableProcessStartedBy1767000000012,
+            AlterTableProcessSummary1767000000013
         ];
     }
 

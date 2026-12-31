@@ -4,6 +4,7 @@ import {
     type ProcessFilter,
     type ProcessState,
     type ProcessStore,
+    StopReason,
     StoreException,
     type Token,
     type WorkflowDefinition
@@ -79,6 +80,36 @@ export class MariaDbProcessStore implements ProcessStore {
     }
 
     /**
+     * Summary columns of a state for the list: times, entries reached (null without run data), first error.
+     * @param {ProcessState} state
+     * @returns {object}
+     */
+    public static summary(state: ProcessState): {began: number | null; ended: number | null; runTime: number; reached: number | null; error: string | null;} {
+        let reached: number | null = null;
+
+        if (state.trace !== undefined && state.trace.length > 0) {
+            const entries = new Set<string>(state.trace.map((r): string => r.entry));
+
+            for (const token of state.tokens) {
+                entries.add(token.entry);
+            }
+
+            reached = entries.size;
+        }
+
+        const failed = state.tokens.find((t): boolean => t.stop?.reason === StopReason.error);
+        const message = failed === undefined ? null : failed.stop?.error?.message ?? failed.stop?.message ?? null;
+
+        return {
+            began: state.stats.began,
+            ended: state.stats.ended,
+            runTime: Math.max(0, Math.round(state.stats.runTime)),
+            reached: reached,
+            error: message === null ? null : message.slice(0, 512)
+        };
+    }
+
+    /**
      * Constructor.
      * @param {LeaseProvider} lease
      * @param {number} pageSize rows per query in find()
@@ -122,6 +153,7 @@ export class MariaDbProcessStore implements ProcessStore {
                 triggerSource: state.triggerSource,
                 startedBy: MariaDbProcessStore.startedBy(state),
                 wakeAt: state.wakeAt,
+                ...MariaDbProcessStore.summary(state),
                 revision: revision,
                 tokens: state.tokens.length,
                 updated: now,
@@ -287,15 +319,19 @@ export class MariaDbProcessStore implements ProcessStore {
      * @param {number} limit
      * @returns {Promise<{rows: ProcessRow[]; total: number}>}
      */
-    public async list(filter: ProcessFilter & {search?: string;}, offset: number, limit: number): Promise<{rows: ProcessRow[]; total: number;}> {
+    public async list(filter: ProcessFilter & {search?: string; roots?: boolean;}, offset: number, limit: number): Promise<{rows: ProcessRow[]; total: number;}> {
         const query = await this._query(filter);
+
+        if (filter.roots === true) {
+            query.andWhere('p.parent_id IS NULL');
+        }
 
         if (filter.search !== undefined && filter.search !== '') {
             query.andWhere('p.id LIKE :search', {search: `${filter.search.replace(/[%_\\]/gu, '\\$&')}%`});
         }
 
         const [processes, total] = await query
-        .select(['p.id', 'p.workflowId', 'p.version', 'p.status', 'p.tenant', 'p.parentId', 'p.rootId', 'p.wakeAt', 'p.revision', 'p.tokens', 'p.created', 'p.updated'])
+        .select(['p.id', 'p.workflowId', 'p.version', 'p.status', 'p.tenant', 'p.parentId', 'p.rootId', 'p.wakeAt', 'p.began', 'p.ended', 'p.runTime', 'p.reached', 'p.error', 'p.revision', 'p.tokens', 'p.created', 'p.updated'])
         .orderBy('p.updated', 'DESC')
         .skip(offset)
         .take(limit)
@@ -310,6 +346,32 @@ export class MariaDbProcessStore implements ProcessStore {
             rows: processes.map((p: ProcessEntity): ProcessRow => ({process: p, tokens: tokens.filter((t: ProcessTokenEntity): boolean => t.processId === p.id)})),
             total: total
         };
+    }
+
+    /**
+     * Child processes per parent.
+     * @param {string[]} parents
+     * @returns {Promise<Map<string, number>>}
+     */
+    public async childCounts(parents: string[]): Promise<Map<string, number>> {
+        const result = new Map<string, number>();
+
+        if (parents.length === 0) {
+            return result;
+        }
+
+        const rows = await (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
+        .select('p.parent_id', 'parent')
+        .addSelect('COUNT(*)', 'count')
+        .where('p.parent_id IN (:...parents)', {parents: parents})
+        .groupBy('p.parent_id')
+        .getRawMany<{parent: string; count: string | number;}>();
+
+        for (const row of rows) {
+            result.set(row.parent, Number(row.count));
+        }
+
+        return result;
     }
 
     /**

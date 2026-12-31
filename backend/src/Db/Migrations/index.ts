@@ -10,3 +10,4 @@ export {CreateTableUserGroup1767000000009} from './UserGroup/1-C.js';
 export {CreateTableTask1767000000010} from './Task/1-C.js';
 export {CreateTableWorkflowPermission1767000000011} from './WorkflowPermission/1-C.js';
 export {AlterTableProcessStartedBy1767000000012} from './Process/2-A.js';
+export {AlterTableProcessSummary1767000000013} from './Process/3-A.js';
