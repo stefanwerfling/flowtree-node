@@ -18,7 +18,7 @@
     "compile": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#de3600b49baef6134374c363807bf3b170bd33f1",
+    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#24e1f68dec4546230ae6d1c53507d906ef6f9b4d",
     "figtree-schemas": "git+https://github.com/stefanwerfling/figtree-schemas.git#e386e195f38d05fc8e7bcf22381d9f5c2784e984",
     "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"
   }

@@ -58,9 +58,27 @@ export class HttpRequestHandler implements EntryHandler<HttpRequestConfig> {
     public readonly description = 'HTTP request (JSON or text), result in params.response';
     public readonly configSchema = SchemaHttpRequestConfig;
     public readonly configHints: readonly ConfigFieldHint[] = [
-        {path: 'urlParam', widget: ConfigWidget.path},
-        {path: 'bodyParam', widget: ConfigWidget.path}
+        {path: 'method', label: 'Method'},
+        {path: 'url', label: 'URL'},
+        {path: 'urlParam', label: 'URL from', widget: ConfigWidget.path},
+        {path: 'query', label: 'Query parameters', widget: ConfigWidget.textMap},
+        {path: 'headers', label: 'Headers', widget: ConfigWidget.textMap},
+        {path: 'bodyParam', label: 'Body from', widget: ConfigWidget.path},
+        {path: 'responseParam', label: 'Response name'},
+        {path: 'timeoutMs', label: 'Timeout', widget: ConfigWidget.milliseconds},
+        {path: 'failOnStatus', label: 'Error on status 400 and above'},
+        {path: 'maxBytes', label: 'Max response size (bytes)'},
+        {path: 'allowPrivateNetwork', label: 'Allow private network'}
     ];
+    public readonly docs = [
+        'Sends an HTTP request and stores the answer in the params.',
+        '',
+        'The answer is stored as *Response name* (default `response`) with `status`, `headers` and `body` (JSON is parsed).',
+        'The body is the value of *Body from*, sent as JSON. A credential *auth* (http-header) adds its header.',
+        '',
+        'Addresses in private networks are blocked unless *Allow private network* is set. **Ports:** `action`;',
+        'a status of 400 and above is an error (*On error* and *Retry* apply) unless *Error on status 400 and above* is off.'
+    ].join('\n');
     public readonly credentials = [{name: 'auth', type: 'http-header', required: false}];
 
     public outputs(): readonly PortDefinition[] {

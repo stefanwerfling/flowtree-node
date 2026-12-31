@@ -32,6 +32,16 @@ export class I18n {
     ];
 
     /**
+     * Translate a text of the server (labels of entry types and plugins): known texts in the language packs, else
+     * the English text. Not checked by i18n:check (not literal).
+     * @param {string} text
+     * @returns {string}
+     */
+    public static server(text: string): string {
+        return Lang2.t(text);
+    }
+
+    /**
      * Current language.
      * @protected
      */

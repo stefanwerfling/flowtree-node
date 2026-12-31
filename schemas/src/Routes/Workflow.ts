@@ -88,7 +88,8 @@ export const SchemaEntryTypeInfo = Vts.object({
     outputs: Vts.array(SchemaPortInfo),
     credentials: Vts.array(SchemaEntryTypeCredential),
     configSchema: Vts.optional(Vts.unknown({description: 'vts schema description (Schema.describe()) of the config'})),
-    configHints: Vts.optional(Vts.array(SchemaConfigFieldHint))
+    configHints: Vts.optional(Vts.array(SchemaConfigFieldHint)),
+    docs: Vts.optional(Vts.string({description: 'Documentation of the entry type (markdown subset, English)'}))
 }, {description: 'Entry type (handler) available on this node; ports for the default config'});
 
 export type EntryTypeInfo = ExtractSchemaResultType<typeof SchemaEntryTypeInfo>;

@@ -243,6 +243,12 @@ export class ParamWidgets {
                     keyTitle: I18n.t('Value'), valueTitle: I18n.t('New name'), addText: I18n.t('Add a rename')
                 });
 
+            case ConfigWidget.textMap:
+                return new KeyValueInput2({
+                    value: value, readOnly: readOnly, separator: 'fa-equals',
+                    keyTitle: I18n.t('Name'), valueTitle: I18n.t('Value'), addText: I18n.t('Add')
+                });
+
             default:
                 return new KeyValueInput2({
                     value: value, readOnly: readOnly, keyControl: target, valueControl: literal,
@@ -312,7 +318,8 @@ export class ParamWidgets {
 
                 case ConfigWidget.valueMap:
                 case ConfigWidget.copyMap:
-                case ConfigWidget.renameMap: {
+                case ConfigWidget.renameMap:
+                case ConfigWidget.textMap: {
                     const map = this.map(hint.widget, ParamWidgets.record(value), readOnly);
                     const record = (): unknown => {
                         const r = map.getValue();

@@ -19,6 +19,7 @@ import {Format} from '../Utils/Format';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
 import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
+import {EntryInspector} from '../Workflow/EntryInspector';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {GraphLoader} from '../Workflow/GraphLoader';
@@ -143,6 +144,24 @@ export class WorkflowEditor extends BasePage {
      * @protected
      */
     protected _paletteCol: JQuery | null = null;
+
+    /**
+     * Editor column.
+     * @protected
+     */
+    protected _editorCol: JQuery | null = null;
+
+    /**
+     * Inspector column.
+     * @protected
+     */
+    protected _inspectorCol: JQuery | null = null;
+
+    /**
+     * Entry inspector (panel beside the graph).
+     * @protected
+     */
+    protected _inspector: EntryInspector | null = null;
 
     /**
      * Editor container.
@@ -317,7 +336,12 @@ export class WorkflowEditor extends BasePage {
         const row = jQuery('<div class="row g-2"/>').appendTo(body);
         this._paletteCol = jQuery('<div class="col-lg-2 col-md-3"/>').appendTo(row);
         const editorCol = jQuery('<div/>').appendTo(row);
+        this._editorCol = editorCol;
         this._container = jQuery('<div class="ft-editor"/>').appendTo(editorCol);
+        this._inspector = new EntryInspector((): void => {
+            this._layout();
+        });
+        this._inspectorCol = jQuery('<div class="ft-inspector-col"/>').append(this._inspector.getElement()).appendTo(row);
 
         this._issues = new IssuePanel((path: string): void => {
             this._focusPath(path);
@@ -337,7 +361,36 @@ export class WorkflowEditor extends BasePage {
             this._paletteCol.append(palette.getElement());
         }
 
-        editorCol.addClass('col-lg-10 col-md-9');
+        this._layout();
+    }
+
+    /**
+     * Column widths: palette (when editable), editor, inspector (when open).
+     * @protected
+     */
+    protected _layout(): void {
+        const inspecting = (this._inspector?.currentId() ?? null) !== null;
+        const cols = 'col-12 col-xxl-2 col-xxl-5 col-lg-2 col-lg-6 col-lg-10 col-md-3 col-md-9 d-none d-xxl-block';
+        const palette = !this._readOnly;
+
+        let paletteCols = 'd-none';
+
+        if (palette) {
+            paletteCols = inspecting ? 'd-none d-xxl-block col-xxl-2' : 'col-lg-2 col-md-3';
+        }
+
+        this._paletteCol?.removeClass(cols).addClass(paletteCols);
+
+        let editor = 'col-12';
+
+        if (inspecting) {
+            editor = palette ? 'col-12 col-lg-6 col-xxl-5' : 'col-12 col-lg-6';
+        } else if (palette) {
+            editor = 'col-lg-10 col-md-9';
+        }
+
+        this._editorCol?.removeClass(cols).addClass(editor);
+        this._inspectorCol?.removeClass(cols).addClass(inspecting ? `col-12 col-lg-6${palette ? ' col-xxl-5' : ''}` : 'd-none');
     }
 
     /**
@@ -438,6 +491,7 @@ export class WorkflowEditor extends BasePage {
         }
 
         this._loading = true;
+        this._inspector?.close();
 
         try {
             this._definition = definition;
@@ -481,13 +535,7 @@ export class WorkflowEditor extends BasePage {
             }
         }
 
-        if (readOnly) {
-            this._paletteCol?.hide();
-            this._paletteCol?.next().removeClass('col-lg-10 col-md-9').addClass('col-12');
-        } else {
-            this._paletteCol?.show();
-            this._paletteCol?.next().removeClass('col-12').addClass('col-lg-10 col-md-9');
-        }
+        this._layout();
 
         const oldVersion = this._shown !== 0 && this._shown !== this._latest;
 
@@ -651,6 +699,12 @@ export class WorkflowEditor extends BasePage {
             return;
         }
 
+        const inspected = this._inspector?.currentId() ?? null;
+
+        if (inspected !== null && this._editor.getNode(inspected) === undefined) {
+            this._inspector?.close();
+        }
+
         if (change.kind === 'addNode' || change.kind === 'insertNode' || change.kind === 'paste') {
             for (const id of change.nodes) {
                 this._prepareNode(id);
@@ -759,7 +813,7 @@ export class WorkflowEditor extends BasePage {
     }
 
     /**
-     * Parameter dialog of an entry; on save the ports are asked for the new config and the node is updated.
+     * Show an entry in the inspector; on apply the ports are asked for the new config and the node is updated.
      * @param {string} id
      * @protected
      */
@@ -782,7 +836,7 @@ export class WorkflowEditor extends BasePage {
             }
         };
 
-        await EntryDialog.open(id, node.label ?? '', data, catalog.get(data.type), this._readOnly, async(label: string, newData: EntryNodeData): Promise<boolean> => {
+        await this._inspector?.show(id, node.label ?? '', data, catalog.get(data.type), this._readOnly, async(label: string, newData: EntryNodeData): Promise<boolean> => {
             const ports = await catalog.portsFor(newData);
             const own = !EntryTypeCatalog.samePorts(ports, catalog.defaultPorts(newData.type));
             const typeName = EntryTypeCatalog.nodeTypeName(newData.type, id, own);
@@ -796,6 +850,7 @@ export class WorkflowEditor extends BasePage {
 
             editor.updateNode(id, {
                 label: label === '' ? undefined : label,
+                note: newData.ui?.note,
                 type: typeName,
                 meta: meta
             });
@@ -877,6 +932,10 @@ export class WorkflowEditor extends BasePage {
      */
     protected async _save(validateOnly: boolean): Promise<void> {
         if (this._readOnly) {
+            return;
+        }
+
+        if (this._inspector !== null && !await this._inspector.confirmLeave()) {
             return;
         }
 

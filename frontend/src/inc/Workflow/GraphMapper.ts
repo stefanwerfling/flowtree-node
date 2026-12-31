@@ -215,6 +215,10 @@ export class GraphMapper {
                 node.label = entry.name;
             }
 
+            if (entry.ui?.note !== undefined && entry.ui.note !== '') {
+                node.note = entry.ui.note;
+            }
+
             nodes.push(node);
         }
 

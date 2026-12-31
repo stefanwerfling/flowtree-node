@@ -16,15 +16,15 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#de3600b49baef6134374c363807bf3b170bd33f1",
+    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#24e1f68dec4546230ae6d1c53507d906ef6f9b4d",
     "admin-lte": "^4.10.6",
-    "bambooo": "git+https://github.com/stefanwerfling/bambooo.git#dafb530cb584bef0b91b7f9266aa3f4335cdfbfd",
+    "bambooo": "git+https://github.com/stefanwerfling/bambooo.git#3a098f2fd3e5a48a542f7d6d260f3f84beaabac3",
     "bootstrap": "^5.3.9",
     "figtree-schemas": "git+https://github.com/stefanwerfling/figtree-schemas.git#e386e195f38d05fc8e7bcf22381d9f5c2784e984",
     "flowtree-node-schemas": "*",
     "jquery": "^3.7.1",
     "jquery-ui-dist": "^1.13.3",
-    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#57ab7c47a18db0d3c05fc53ff47206933f63f7d1",
+    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#1d1e17c368f7855a3ac375f8e6d889791c551f5d",
     "select2": "^4.1.0-rc.0",
     "sweetalert2": "^11.27.0",
     "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"
