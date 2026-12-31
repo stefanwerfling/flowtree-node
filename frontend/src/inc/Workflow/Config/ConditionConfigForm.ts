@@ -6,7 +6,7 @@ import {ParamWidgets} from '../ParamWidgets';
 /**
  * Editor of one comparison row.
  */
-type RuleRow = {
+export type RuleRow = {
     element: JQuery;
     read(): Record<string, unknown>;
 };
@@ -14,7 +14,7 @@ type RuleRow = {
 /**
  * Editor of a rule: a comparison or a group.
  */
-type RuleEditor = {
+export type RuleEditor = {
     element: JQuery;
     read(): Record<string, unknown>;
 };
@@ -117,6 +117,26 @@ export class ConditionConfigForm {
     }
 
     /**
+     * Rule set (match all / any, rules, groups) for other forms, e.g. the cases of a Switch.
+     * @param {string} match
+     * @param {Record<string, unknown>[]} rules
+     * @returns {RuleEditor} reads {match?, rules}
+     */
+    public ruleSet(match: string, rules: Record<string, unknown>[]): RuleEditor {
+        return this._group(match, rules, true);
+    }
+
+    /**
+     * Comparison without its own value (operator - fixed value or another value), e.g. a case of a Switch: the value
+     * tested is the one of the Switch.
+     * @param {Record<string, unknown>} rule
+     * @returns {RuleRow} reads {op, value | valueFrom, ignoreCase?}
+     */
+    public comparison(rule: Record<string, unknown>): RuleRow {
+        return this._rule(rule, false, false);
+    }
+
+    /**
      * Rule group: match select, rules, add buttons.
      * @param {string} match
      * @param {Record<string, unknown>[]} rules
@@ -216,10 +236,12 @@ export class ConditionConfigForm {
     /**
      * Comparison row: value - operator - fixed value or another value - case.
      * @param {Record<string, unknown>} rule
+     * @param {boolean} withField the value tested is chosen in the row
+     * @param {boolean} removable with a remove button
      * @returns {RuleRow}
      * @protected
      */
-    protected _rule(rule: Record<string, unknown>): RuleRow {
+    protected _rule(rule: Record<string, unknown>, withField: boolean = true, removable: boolean = true): RuleRow {
         const ro = this._readOnly;
         const row = jQuery('<div class="row g-2 align-items-start mb-2 ft-rule"/>');
         const field = this._widgets.path(typeof rule.field === 'string' ? rule.field : '', ro);
@@ -253,13 +275,18 @@ export class ConditionConfigForm {
         .append(ignoreCase, jQuery('<span class="form-check-label"/>').text(I18n.t('ignore case')))
         .appendTo(valueCol);
 
-        row.append(
-            jQuery('<div class="col-md-4"/>').append(field.getElement()),
-            jQuery('<div class="col-md-2"/>').append(op),
-            valueCol
-        );
+        if (withField) {
+            row.append(
+                jQuery('<div class="col-md-4"/>').append(field.getElement()),
+                jQuery('<div class="col-md-2"/>').append(op),
+                valueCol
+            );
+        } else {
+            valueCol.removeClass('col-md-5').addClass('col-md-8');
+            row.append(jQuery('<div class="col-md-4"/>').append(op), valueCol);
+        }
 
-        if (!ro) {
+        if (!ro && removable) {
             jQuery('<div class="col-auto"/>').append(ConditionConfigForm._removeButton()).appendTo(row);
         }
 
@@ -281,11 +308,12 @@ export class ConditionConfigForm {
             read: (): Record<string, unknown> => {
                 const path = field.getValue().trim();
 
-                if (path === '') {
+                if (withField && path === '') {
                     throw new Error(I18n.t('Every rule needs a value to test.'));
                 }
 
-                const result: Record<string, unknown> = {field: path, op: `${op.val()}`};
+                // key order as before: field first
+                const result: Record<string, unknown> = withField ? {field: path, op: `${op.val()}`} : {op: `${op.val()}`};
 
                 if (!ConditionConfigForm.UNARY.includes(`${op.val()}`)) {
                     if (`${source.val()}` === 'param') {

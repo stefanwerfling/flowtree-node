@@ -28,8 +28,10 @@ import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
+import {SwitchConfigForm} from './Config/SwitchConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
+import {EnumLabels} from './EnumLabels';
 import {ParamList} from './ParamList';
 import {ParamWidgets} from './ParamWidgets';
 
@@ -139,6 +141,8 @@ export class EntryForm {
             configForm = new UserTaskConfigForm(data.config, readOnly, widgets);
         } else if (data.type === ConditionConfigForm.TYPE) {
             configForm = new ConditionConfigForm(data.config, readOnly, widgets);
+        } else if (data.type === SwitchConfigForm.TYPE) {
+            configForm = new SwitchConfigForm(data.config, readOnly, widgets);
         } else if (data.type === StartConfigForm.TYPE) {
             configForm = new StartConfigForm(data.config, readOnly);
         } else {
@@ -148,6 +152,7 @@ export class EntryForm {
                 readOnly: readOnly,
                 fieldFactory: widgets.fieldFactory(hints),
                 labelFn: EntryForm.labelFn(hints),
+                valueLabelFn: EnumLabels.fn(),
                 texts: {noSchema: I18n.t('This entry type has no config form, edit the config as JSON.'), noFields: I18n.t('This entry type has no parameters.')}
             });
         }
