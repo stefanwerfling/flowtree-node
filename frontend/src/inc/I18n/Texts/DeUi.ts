@@ -532,5 +532,10 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'The workflow is valid.': 'Der Workflow ist gültig.',
     '%d error(s).': '%d Fehler.',
     '%d error(s), not saved.': '%d Fehler, nicht gespeichert.',
-    '%d warning(s).': '%d Warnung(en).'
+    '%d warning(s).': '%d Warnung(en).',
+
+    // run timeline
+    'Run timeline': 'Ablauf-Zeitleiste',
+    'Replay in the graph': 'Im Graphen abspielen',
+    'Token %d': 'Token %d'
 };

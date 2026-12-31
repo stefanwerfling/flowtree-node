@@ -9,6 +9,7 @@ import {JsonViewDialog} from '../Dialogs/JsonViewDialog';
 import {Nav} from '../Nav';
 import {AdoptDialog} from '../Process/AdoptDialog';
 import {EntryRunsPanel} from '../Process/EntryRunsPanel';
+import {RunTimelineCard} from '../Process/RunTimelineCard';
 import {MoveDialog} from '../Process/MoveDialog';
 import {ResumeDialog} from '../Process/ResumeDialog';
 import {TokenStatusMapper} from '../Process/TokenStatusMapper';
@@ -99,6 +100,12 @@ export class ProcessDetail extends BasePage {
     protected _runs: EntryRunsPanel | null = null;
 
     /**
+     * Run timeline + replay.
+     * @protected
+     */
+    protected _timeline: RunTimelineCard | null = null;
+
+    /**
      * Children card.
      * @protected
      */
@@ -161,6 +168,12 @@ export class ProcessDetail extends BasePage {
 
         this._tasks = new ProcessTaskCard(this._addColumn(), this._processId);
 
+        this._timeline = new RunTimelineCard(this._addColumn(), (): GraphEditor | null => this._editor, (entry: string): void => {
+            this._runs?.select(entry);
+        }, (): void => {
+            this._renderGraph().then();
+        });
+
         this._runs = new EntryRunsPanel(this._addColumn());
 
         this._tokenCard = new Card2({title: I18n.t('Tokens'), bodyType: CardBodyType2.table});
@@ -195,6 +208,8 @@ export class ProcessDetail extends BasePage {
             stream.close();
             this._tasks?.destroy();
             this._tasks = null;
+            this._timeline?.destroy();
+            this._timeline = null;
             this._editor?.destroy();
             this._editor = null;
         });
@@ -296,6 +311,7 @@ export class ProcessDetail extends BasePage {
             this._renderTokens();
             this._renderData();
             this._runs?.update(response.process, this._definition);
+            this._timeline?.update(response.process, (entry: string): string => this._entryName(entry));
             await this._renderChildren();
             await this._tasks?.reload();
         } catch (e) {
@@ -408,6 +424,11 @@ export class ProcessDetail extends BasePage {
         if (this._graphKey !== key) {
             await GraphLoader.load(this._editor, this._definition, this._catalog);
             this._graphKey = key;
+        }
+
+        if (this._timeline?.isReplaying() === true) {
+            // the replay owns the picture until it is closed
+            return;
         }
 
         const editor = this._editor;
