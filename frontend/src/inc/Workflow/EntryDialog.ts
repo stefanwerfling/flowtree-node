@@ -16,6 +16,7 @@ import {StartConfigForm} from './Config/StartConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
 import {ParamList} from './ParamList';
+import {ParamWidgets} from './ParamWidgets';
 import {I18n} from '../I18n/I18n';
 
 /**
@@ -96,8 +97,10 @@ export class EntryDialog {
         const paramTab = tabs.addTab(I18n.t('Parameters'));
         let configForm: {getElement(): JQuery; getValue(): Record<string, unknown>;};
 
+        const widgets = new ParamWidgets(context.params, context.entryName);
+
         if (data.type === UserTaskConfigForm.TYPE) {
-            configForm = new UserTaskConfigForm(data.config, readOnly);
+            configForm = new UserTaskConfigForm(data.config, readOnly, widgets);
         } else if (data.type === StartConfigForm.TYPE) {
             configForm = new StartConfigForm(data.config, readOnly);
         } else {
@@ -105,6 +108,7 @@ export class EntryDialog {
                 schema: info?.configSchema,
                 value: data.config,
                 readOnly: readOnly,
+                fieldFactory: widgets.fieldFactory(info?.configHints ?? []),
                 texts: {noSchema: I18n.t('This entry type has no config form, edit the config as JSON.'), noFields: I18n.t('This entry type has no parameters.')}
             });
         }

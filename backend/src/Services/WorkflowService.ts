@@ -224,6 +224,10 @@ export class WorkflowService {
                     info.configSchema = handler.configSchema.describe();
                 }
 
+                if (handler.configHints !== undefined && handler.configHints.length > 0) {
+                    info.configHints = handler.configHints.map((h) => ({...h}));
+                }
+
                 result.push(info);
             }
         }

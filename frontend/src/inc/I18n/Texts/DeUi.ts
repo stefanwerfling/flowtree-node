@@ -560,5 +560,11 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'not always set': 'nicht immer gesetzt',
     'Not set on every path to this entry': 'Nicht auf jedem Weg zu diesem Element gesetzt',
     'Set by': 'Gesetzt von',
-    'Copied %s': '%s kopiert'
+    'Copied %s': '%s kopiert',
+
+    // value pickers (U2)
+    'Title and description can contain values of the process: insert them with the {{ }} button or by typing {{.': 'Titel und Beschreibung können Werte des Prozesses enthalten: mit dem Knopf {{ }} oder durch Tippen von {{ einfügen.',
+    'e.g. Approve the order': 'z. B. Bestellung freigeben',
+    'e.g. deadline': 'z. B. deadline',
+    'e.g. order.total': 'z. B. order.total'
 };

@@ -1,4 +1,18 @@
-import {type EntryHandler, ParamPath, type Params, type PortDefinition, Ports, type RunContext, Step, type StepResult} from '@stefanwerfling/flowtree';
+import {
+    type ConfigFieldHint,
+    ConfigWidget,
+    type EntryHandler,
+    ParamPath,
+    type Params,
+    type ParamSpec,
+    ParamSpecs,
+    ParamType,
+    type PortDefinition,
+    Ports,
+    type RunContext,
+    Step,
+    type StepResult
+} from '@stefanwerfling/flowtree';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 import {NetworkGuard} from './NetworkGuard.js';
 
@@ -43,10 +57,35 @@ export class HttpRequestHandler implements EntryHandler<HttpRequestConfig> {
     public readonly category = 'integration';
     public readonly description = 'HTTP request (JSON or text), result in params.response';
     public readonly configSchema = SchemaHttpRequestConfig;
+    public readonly configHints: readonly ConfigFieldHint[] = [
+        {path: 'urlParam', widget: ConfigWidget.path},
+        {path: 'bodyParam', widget: ConfigWidget.path}
+    ];
     public readonly credentials = [{name: 'auth', type: 'http-header', required: false}];
 
     public outputs(): readonly PortDefinition[] {
         return [{name: Ports.ACTION}];
+    }
+
+    /**
+     * The response under responseParam (default response): status, headers, body.
+     * @param {HttpRequestConfig} config
+     * @param {readonly ParamSpec[]} input
+     * @param {string} port
+     * @returns {ParamSpec[]}
+     */
+    public params(config: HttpRequestConfig, input: readonly ParamSpec[], port: string): ParamSpec[] {
+        if (port !== Ports.ACTION) {
+            return [...input];
+        }
+
+        const key = config.responseParam ?? 'response';
+
+        return ParamSpecs.set(input,
+            {path: key, type: ParamType.object, description: 'HTTP response'},
+            {path: `${key}.status`, type: ParamType.number, description: 'HTTP status code'},
+            {path: `${key}.headers`, type: ParamType.object, description: 'Response headers'},
+            {path: `${key}.body`, type: ParamType.unknown, description: 'Response body (JSON parsed when possible)'});
     }
 
     public compile(config: HttpRequestConfig): HttpRequestConfig {

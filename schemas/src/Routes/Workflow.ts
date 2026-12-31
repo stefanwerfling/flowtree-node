@@ -1,4 +1,4 @@
-import {SchemaCompileIssueData, SchemaParamSpec, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {SchemaCompileIssueData, SchemaConfigFieldHint, SchemaParamSpec, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
@@ -87,7 +87,8 @@ export const SchemaEntryTypeInfo = Vts.object({
     inputs: Vts.array(SchemaPortInfo),
     outputs: Vts.array(SchemaPortInfo),
     credentials: Vts.array(SchemaEntryTypeCredential),
-    configSchema: Vts.optional(Vts.unknown({description: 'vts schema description (Schema.describe()) of the config'}))
+    configSchema: Vts.optional(Vts.unknown({description: 'vts schema description (Schema.describe()) of the config'})),
+    configHints: Vts.optional(Vts.array(SchemaConfigFieldHint))
 }, {description: 'Entry type (handler) available on this node; ports for the default config'});
 
 export type EntryTypeInfo = ExtractSchemaResultType<typeof SchemaEntryTypeInfo>;
