@@ -20,7 +20,7 @@ import {ProcessDetail} from './ProcessDetail';
 import {Processes} from './Processes';
 import {WorkflowEditor} from './WorkflowEditor';
 import {I18n} from '../I18n/I18n';
-import {TriggerFilterText} from '../Workflow/TriggerFilterText';
+import {RuleText} from '../Workflow/RuleText';
 
 /**
  * Workflow list (latest version each): new, open in the editor, processes, start.
@@ -243,7 +243,7 @@ export class Workflows extends BasePage {
                 badge.append(Html.icon('fa-triangle-exclamation'), ' ', I18n.t('on errors'));
         }
 
-        const filter = TriggerFilterText.short(trigger.filter);
+        const filter = RuleText.short(trigger.filter);
 
         if (filter !== '') {
             badge.append(' ', Html.icon('fa-filter'), ' ', filter).attr('title', I18n.t('Starts only when the filter applies'));

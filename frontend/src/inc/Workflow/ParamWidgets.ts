@@ -255,6 +255,25 @@ export class ParamWidgets {
     }
 
     /**
+     * Type of a known param path (undefined: not known or not loaded yet).
+     * @param {string} path
+     * @returns {string|undefined}
+     */
+    public typeOf(path: string): string | undefined {
+        return this._items?.find((i: PathItem2): boolean => i.path === path)?.type;
+    }
+
+    /**
+     * Run once the params are loaded (at once when they are).
+     * @param {() => void} fn
+     */
+    public whenLoaded(fn: () => void): void {
+        this._loaded.then(fn).catch((): void => {
+            // no params: nothing to do
+        });
+    }
+
+    /**
      * Path picker (one param path).
      * @param {string} value
      * @param {boolean} readOnly
@@ -268,7 +287,7 @@ export class ParamWidgets {
             readOnly: readOnly,
             allowNew: allowNew,
             placeholder: placeholder ?? I18n.t('e.g. order.total'),
-            texts: {...ParamWidgets.texts(), unknown: I18n.t('Not known here - check the path.'), choose: I18n.t('Choose a value'), newValue: I18n.t('New value')}
+            texts: {...ParamWidgets.texts(), unknown: I18n.t('Not known here - check the path.'), choose: I18n.t('Choose a value'), newValue: I18n.t('New value'), inside: I18n.t('Inside %s')}
         }));
     }
 

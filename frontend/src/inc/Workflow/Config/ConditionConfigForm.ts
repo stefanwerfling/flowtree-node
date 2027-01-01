@@ -1,5 +1,5 @@
 import {LiteralInput2, type PathPicker2} from 'bambooo';
-import {ConditionMatch, ConditionOperator} from '@stefanwerfling/flowtree/schemas';
+import {ConditionMatch, ConditionOperator, ParamType} from '@stefanwerfling/flowtree/schemas';
 import {I18n} from '../../I18n/I18n';
 import {ParamWidgets} from '../ParamWidgets';
 
@@ -99,6 +99,37 @@ export class ConditionConfigForm {
             [ConditionOperator.exists]: I18n.t('is set'),
             [ConditionOperator.empty]: I18n.t('is empty')
         };
+    }
+
+    /**
+     * Operators that make sense for a param type (unknown or no type: all). Dates are numbers (Unix ms) at run time,
+     * texts are not ordered here (they would compare by alphabet).
+     * @param {string|undefined} type
+     * @returns {string[]}
+     */
+    public static operatorsFor(type: string | undefined): string[] {
+        const o = ConditionOperator;
+
+        switch (type) {
+            case ParamType.number:
+            case ParamType.date:
+                return [o.eq, o.ne, o.gt, o.gte, o.lt, o.lte, o.in, o.exists, o.empty];
+
+            case ParamType.string:
+                return [o.eq, o.ne, o.contains, o.in, o.regex, o.exists, o.empty];
+
+            case ParamType.boolean:
+                return [o.eq, o.ne, o.exists];
+
+            case ParamType.array:
+                return [o.contains, o.empty, o.exists];
+
+            case ParamType.object:
+                return [o.exists, o.empty];
+
+            default:
+                return Object.keys(ConditionConfigForm.operators());
+        }
     }
 
     /**
@@ -247,12 +278,28 @@ export class ConditionConfigForm {
         const row = jQuery('<div class="row g-2 align-items-start mb-2 ft-rule"/>');
         const field = this._widgets.path(typeof rule.field === 'string' ? rule.field : '', ro);
         const op = jQuery('<select class="form-select"/>').prop('disabled', ro);
+        const labels = ConditionConfigForm.operators();
 
-        for (const [value, label] of Object.entries(ConditionConfigForm.operators())) {
-            jQuery('<option/>').val(value).text(label).appendTo(op);
-        }
+        // the operators of the type of the tested value; the chosen one stays, also when it does not fit
+        const fill = (type: string | undefined): void => {
+            const current = `${op.val() ?? ''}`;
+            const list = ConditionConfigForm.operatorsFor(type);
 
-        op.val(typeof rule.op === 'string' ? rule.op : ConditionOperator.eq);
+            if (current !== '' && !list.includes(current)) {
+                list.push(current);
+            }
+
+            op.empty();
+
+            for (const value of list) {
+                jQuery('<option/>').val(value).text(labels[value] ?? value).appendTo(op);
+            }
+
+            op.val(list.includes(current) ? current : list[0] ?? ConditionOperator.eq);
+        };
+
+        jQuery('<option/>').val(typeof rule.op === 'string' ? rule.op : ConditionOperator.eq).appendTo(op);
+        fill(undefined);
 
         const fromParam = typeof rule.valueFrom === 'string';
         const source = jQuery('<select class="form-select" style="max-width:9.5rem"/>')
@@ -303,6 +350,16 @@ export class ConditionConfigForm {
         op.on('change', sync);
         source.on('change', sync);
         sync();
+
+        if (withField) {
+            const typed = (): void => {
+                fill(this._widgets.typeOf(field.getValue().trim()));
+                sync();
+            };
+
+            field.setChangeFn(typed);
+            this._widgets.whenLoaded(typed);
+        }
 
         return {
             element: row,

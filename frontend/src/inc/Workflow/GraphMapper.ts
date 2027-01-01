@@ -11,7 +11,7 @@ import {I18n} from '../I18n/I18n';
 import {JsonText} from '../Utils/JsonText';
 import type {EntryNodeData, EntryNodeMeta, EntryPorts} from './EntryNodeMeta';
 import {EntryTypeCatalog} from './EntryTypeCatalog';
-import {TriggerFilterText} from './TriggerFilterText';
+import {RuleText} from './RuleText';
 
 /**
  * Editor data stored in the definition meta (sticky notes and groups of jsNGraph).
@@ -93,7 +93,8 @@ export class GraphMapper {
 
     /**
      * Subtitle of a node: the entry type, for some types with the key config (Jump / Anchor name, child workflow,
-     * outcome, max tries, global keys), so jumps and outcomes can be read off the graph.
+     * outcome, max tries, global keys, rules of Condition / Switch / Filter, trigger filters), so jumps, outcomes and
+     * decisions can be read off the graph.
      * @param {string} type
      * @param {unknown} config
      * @returns {string}
@@ -124,10 +125,25 @@ export class GraphMapper {
                 detail = typeof c.max === 'number' ? `× ${c.max}` : '';
                 break;
 
+            case 'Condition':
+                detail = RuleText.short(c);
+                break;
+
+            case 'Filter': {
+                const rules = RuleText.short({match: c.match, rules: c.rules});
+
+                detail = rules === '' ? text(c.field) : `${text(c.field)}: ${rules}`;
+                break;
+            }
+
+            case 'Switch':
+                detail = RuleText.switchText(c);
+                break;
+
             case 'Schedule':
             case 'ErrorTrigger':
             case 'Webhook': {
-                const filter = TriggerFilterText.short(c.filter);
+                const filter = RuleText.short(c.filter);
 
                 detail = filter === '' ? '' : I18n.t('only if %s', filter);
                 break;
