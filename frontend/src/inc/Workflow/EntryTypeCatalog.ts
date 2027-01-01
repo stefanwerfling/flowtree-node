@@ -256,7 +256,8 @@ export class EntryTypeCatalog {
             Calculate: 'fa-calculator',
             StopError: 'fa-circle-stop',
             Counter: 'fa-arrow-up-1-9',
-            SharedCounter: 'fa-hashtag'
+            SharedCounter: 'fa-hashtag',
+            Notify: 'fa-envelope'
         };
 
         if (byType[type] !== undefined) {

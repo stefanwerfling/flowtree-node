@@ -48,7 +48,14 @@ export const SchemaTaskEvent = Vts.object({
 
 export type TaskEvent = ExtractSchemaResultType<typeof SchemaTaskEvent>;
 
-export const SchemaNodeEvent = Vts.or([SchemaProcessEvent, SchemaWorkflowEvent, SchemaTaskEvent], {description: 'Event of the node'});
+export const SchemaNotificationEvent = Vts.object({
+    type: Vts.equal('notification' as const, {description: 'Event type'}),
+    user: Vts.string({description: 'User id of the receiver (only that user gets the event)'})
+}, {description: 'A new message for a user (no content: the client reloads its messages)'});
+
+export type NotificationEvent = ExtractSchemaResultType<typeof SchemaNotificationEvent>;
+
+export const SchemaNodeEvent = Vts.or([SchemaProcessEvent, SchemaWorkflowEvent, SchemaTaskEvent, SchemaNotificationEvent], {description: 'Event of the node'});
 
 export type NodeEvent = ExtractSchemaResultType<typeof SchemaNodeEvent>;
 

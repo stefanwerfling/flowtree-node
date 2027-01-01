@@ -12,3 +12,4 @@ export {CreateTableWorkflowPermission1767000000011} from './WorkflowPermission/1
 export {AlterTableProcessStartedBy1767000000012} from './Process/2-A.js';
 export {AlterTableProcessSummary1767000000013} from './Process/3-A.js';
 export {CreateTableCounter1767000000014} from './Counter/1-C.js';
+export {CreateTableNotification1767000000015} from './Notification/1-C.js';

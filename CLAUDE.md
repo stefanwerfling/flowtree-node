@@ -50,7 +50,10 @@ the node-only entries `Webhook` + `RespondWebhook` are in `Entries/` (`registerN
 without session (auth by credential http-header `{name, value}` / basic-auth `{user, password}`, rate per hook
 `webhook_rate`). `EngineService._startTriggers` registers the latest version of every workflow at start and on the
 cluster `workflow` event. `SharedCounter` (E2) counts across the processes of a tenant in table `counter`
-(`Engine/CounterStore`, row locked per count). Entries that need the server go into `Entries/`, integrations with outside systems into
+(`Engine/CounterStore`, row locked per count). `Notify` (E3) stores one row per user in table `notification`
+(`Services/NotificationService`, users / groups / roles resolved to enabled users); the live event `notification` carries
+only the user id and goes to that user only; the message bell is `frontend/src/inc/Notification/MessageBell`; old rows
+are removed by `NotificationCleanupJob` (`notification_days`, default 30). Entries that need the server go into `Entries/`, integrations with outside systems into
 plugins, everything that works on params alone into the flowtree core.
 
 ## Commands

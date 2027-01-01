@@ -37,6 +37,7 @@ export const SchemaFlowtreeOptions = Vts.object({
     schedule_cron: Vts.optional(Vts.string({description: 'Cron of the schedule tick (Schedule entries), default every second'})),
     webhook_rate: Vts.optional(Vts.number({description: 'Calls per webhook and minute, default 120'})),
     lease_ms: Vts.optional(Vts.number({description: 'Process lease, default 60000'})),
+    notification_days: Vts.optional(Vts.number({description: 'Days a message of the Notify entry is kept, default 30'})),
     trace_limit: Vts.optional(Vts.number({description: 'Max. run data records per process (newest kept), default 1000'})),
     admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'})),
     federation: Vts.optional(SchemaFederationOptions),

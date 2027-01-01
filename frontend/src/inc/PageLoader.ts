@@ -30,6 +30,7 @@ import {Processes as ProcessesPage} from './Pages/Processes';
 import {Users as UsersPage} from './Pages/Users';
 import {Workflows as WorkflowsPage} from './Pages/Workflows';
 import {Session} from './Session';
+import {MessageBell} from './Notification/MessageBell';
 import {TaskBell} from './Task/TaskBell';
 import {I18n} from './I18n/I18n';
 import {LanguageMenu} from './I18n/LanguageMenu';
@@ -299,8 +300,13 @@ export class PageLoader {
                 });
             });
 
+            const messages = new MessageBell(right, (processId: string): void => {
+                this.load(new ProcessDetailPage(processId)).then();
+            });
+
             TaskEvents.start();
             bell.refresh().then();
+            messages.refresh().then();
         }
 
         const password = new NavbarLinkButton2(right, 'fa-user-lock', (): void => {

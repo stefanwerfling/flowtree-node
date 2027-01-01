@@ -65,6 +65,16 @@ export class EventHub {
     }
 
     /**
+     * New or read messages of a user (the event carries only the user id; only that user gets it).
+     * @param {string} user
+     */
+    public static notification(user: string): void {
+        const event: NodeEvent = {type: 'notification', user: user};
+
+        ClusterEvents.emitSafe(EventHub.CHANNEL_NODE, event);
+    }
+
+    /**
      * Credentials changed.
      */
     public static credentials(): void {

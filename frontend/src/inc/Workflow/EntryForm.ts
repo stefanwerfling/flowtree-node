@@ -28,6 +28,7 @@ import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
 import {FilterConfigForm} from './Config/FilterConfigForm';
+import {NotifyConfigForm} from './Config/NotifyConfigForm';
 import {ScheduleConfigForm} from './Config/ScheduleConfigForm';
 import {SortConfigForm} from './Config/SortConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
@@ -154,6 +155,8 @@ export class EntryForm {
             configForm = new SwitchConfigForm(data.config, readOnly, widgets);
         } else if (data.type === FilterConfigForm.TYPE) {
             configForm = new FilterConfigForm(data.config, readOnly, widgets);
+        } else if (data.type === NotifyConfigForm.TYPE) {
+            configForm = new NotifyConfigForm(data.config, readOnly, widgets);
         } else if (data.type === SortConfigForm.TYPE) {
             configForm = new SortConfigForm(data.config, readOnly, widgets);
         } else if (data.type === ScheduleConfigForm.TYPE) {

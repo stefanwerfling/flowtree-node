@@ -49,6 +49,10 @@ export class EventsEndpoint extends WebSocketEndpoint<EventSubscribe, SessionDat
         const event = message as NodeEvent;
         const filter = this._filters.get(ctx.ws) ?? {};
 
+        if (event.type === 'notification') {
+            return ctx.session?.user.isLogin === true && ctx.session.user.userid === event.user;
+        }
+
         if (event.type === 'task') {
             return EventsEndpoint.hasRight(ctx, Right.task_work) &&
                 (filter.workflow === undefined || filter.workflow === event.workflow) &&

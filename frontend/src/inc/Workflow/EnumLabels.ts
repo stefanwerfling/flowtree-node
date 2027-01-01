@@ -16,7 +16,7 @@ import {
     TaskPriority,
     TextOperation
 } from '@stefanwerfling/flowtree/schemas';
-import {WebhookAuth, WebhookResponse} from 'flowtree-node-schemas';
+import {NotifyLevel, WebhookAuth, WebhookResponse} from 'flowtree-node-schemas';
 import {I18n} from '../I18n/I18n';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
 
@@ -125,6 +125,12 @@ export class EnumLabels {
                 [SortKind.number]: I18n.t('as numbers'),
                 [SortKind.text]: I18n.t('as texts'),
                 [SortKind.date]: I18n.t('as dates')
+            },
+            {
+                [NotifyLevel.info]: I18n.t('information'),
+                [NotifyLevel.success]: I18n.t('success'),
+                [NotifyLevel.warning]: I18n.t('warning'),
+                [NotifyLevel.danger]: I18n.t('danger')
             },
             {
                 [LimitFrom.first]: I18n.t('the first ones'),

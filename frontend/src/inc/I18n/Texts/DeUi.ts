@@ -955,5 +955,19 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Decimals': 'Nachkommastellen',
     'Start value': 'Startwert',
     'Value to': 'Wert nach',
-    'Number of units': 'Anzahl Einheiten'
+    'Number of units': 'Anzahl Einheiten',
+    'Newest messages': 'Neueste Nachrichten',
+    'No messages': 'Keine Nachrichten',
+    'Mark all as read': 'Alle als gelesen markieren',
+    'Messages: %d unread': 'Nachrichten: %d ungelesen',
+    'information': 'Information',
+    'success': 'Erfolg',
+    'danger': 'Gefahr',
+    'new': 'neu',
+    'Look': 'Darstellung',
+    'Users': 'Benutzer',
+    'Link to the process': 'Link zum Prozess',
+    'Recipients': 'Empfänger',
+    'Every enabled user named here gets the message once.': 'Jeder hier genannte aktive Benutzer bekommt die Nachricht einmal.',
+    'A click on the message opens the process': 'Ein Klick auf die Nachricht öffnet den Prozess'
 };
