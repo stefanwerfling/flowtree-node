@@ -33,6 +33,7 @@ import {NotifyConfigForm} from './Config/NotifyConfigForm';
 import {ScheduleConfigForm} from './Config/ScheduleConfigForm';
 import {SortConfigForm} from './Config/SortConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
+import {SubWorkflowConfigForm} from './Config/SubWorkflowConfigForm';
 import {SwitchConfigForm} from './Config/SwitchConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
@@ -164,6 +165,8 @@ export class EntryForm {
             configForm = new SortConfigForm(data.config, readOnly, widgets);
         } else if (data.type === ScheduleConfigForm.TYPE) {
             configForm = new ScheduleConfigForm(data.config, readOnly, widgets);
+        } else if (data.type === SubWorkflowConfigForm.TYPE) {
+            configForm = new SubWorkflowConfigForm(data.config, readOnly);
         } else if (data.type === StartConfigForm.TYPE) {
             configForm = new StartConfigForm(data.config, readOnly);
         } else {

@@ -19,7 +19,7 @@
     "@influxdata/influxdb-client": "^1.35.0",
     "@qdrant/js-client-rest": "^1.18.0",
     "@stefanwerfling/figtree": "git+https://github.com/stefanwerfling/figtree.git#a1976b4545c73f219273bea7dc4de5e472c54ca8",
-    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#750d41573f759d801164862d733e6dad188d5a65",
+    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#b7c27f81d8f33b71019604add46dea2f6371a79e",
     "async-exit-hook": "^2.0.1",
     "body-parser": "^2.4.0",
     "chromadb": "^3.0.3",

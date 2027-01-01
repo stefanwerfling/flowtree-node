@@ -23,7 +23,8 @@ export const SchemaWorkflowSummary = Vts.object({
     failed: Vts.number({description: 'Failed processes'}),
     lastRun: Vts.or([Vts.number(), Vts.null()], {description: 'Start of the latest process, Unix ms'}),
     updated: Vts.number({description: 'Unix ms of the latest version'}),
-    triggers: Vts.optional(Vts.array(SchemaWorkflowTrigger, {description: 'Triggers of the latest version (Schedule, Webhook, ErrorTrigger)'}))
+    triggers: Vts.optional(Vts.array(SchemaWorkflowTrigger, {description: 'Triggers of the latest version (Schedule, Webhook, ErrorTrigger)'})),
+    outcomes: Vts.optional(Vts.array(Vts.string(), {description: 'End outcomes of the latest version (ports of a SubWorkflow)'}))
 }, {description: 'Workflow in the list'});
 
 export type WorkflowSummary = ExtractSchemaResultType<typeof SchemaWorkflowSummary>;

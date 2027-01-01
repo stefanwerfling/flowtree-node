@@ -984,5 +984,19 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Query': 'Abfrage',
     'Read only': 'Nur lesen',
     'Max. rows': 'Max. Zeilen',
-    'Error on more rows': 'Fehler bei mehr Zeilen'
+    'Error on more rows': 'Fehler bei mehr Zeilen',
+    'Choose a workflow': 'Workflow wählen',
+    'Empty: the latest version when the entry runs.': 'Leer: die neueste Version, wenn das Element läuft.',
+    'default: the first start': 'Standard: der erste Start',
+    'default: merged into the params': 'Standard: in die Parameter übernommen',
+    'Outcomes as ports': 'Ergebnisse als Ausgänge',
+    'Each checked outcome of the child (the outcome of the End it reached) gets a port of its own; other ends continue on action.': 'Jedes angehakte Ergebnis des Kind-Prozesses (das Ergebnis des erreichten Endes) bekommt einen eigenen Ausgang; andere Enden gehen über action weiter.',
+    'The workflow has no End with an outcome.': 'Der Workflow hat kein Ende mit Ergebnis.',
+    'not in the workflow': 'nicht im Workflow',
+    'not found': 'nicht gefunden',
+    'Tries': 'Versuche',
+    'Keep counting after tryout': 'Nach tryout weiterzählen',
+    'Try number to': 'Versuchsnummer nach',
+    'Tries used up': 'Versuche aufgebraucht',
+    'Anchor': 'Anker'
 };

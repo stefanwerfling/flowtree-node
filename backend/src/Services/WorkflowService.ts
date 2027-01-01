@@ -13,6 +13,7 @@ import {
     ErrorTriggerHandler,
     type TraceRecord,
     StoreException,
+    SubWorkflowHandler,
     type WorkflowDefinition,
     WorkflowCompiler,
     WorkflowParams
@@ -104,6 +105,12 @@ export class WorkflowService {
 
                 if (triggers.length > 0) {
                     summary.triggers = triggers;
+                }
+
+                const outcomes = SubWorkflowHandler.outcomesOf(parsed);
+
+                if (outcomes.length > 0) {
+                    summary.outcomes = outcomes;
                 }
 
                 result.push(summary);
