@@ -1001,5 +1001,14 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Anchor': 'Anker',
     'Go to the anchor "%s"': 'Zum Anker „%s“',
     'Jump from "%s"': 'Sprung von „%s“',
-    'Open the workflow "%s"': 'Workflow „%s“ öffnen'
+    'Open the workflow "%s"': 'Workflow „%s“ öffnen',
+    'Find entry': 'Element suchen',
+    'no match': 'kein Treffer',
+    'Minimap on / off': 'Minimap ein / aus',
+    'Download as file': 'Als Datei herunterladen',
+    'From file': 'Aus Datei',
+    'A definition downloaded from a workflow editor (JSON).': 'Eine aus einem Workflow-Editor heruntergeladene Definition (JSON).',
+    '%s: %d entries': '%s: %d Elemente',
+    'The file is no JSON.': 'Die Datei ist kein JSON.',
+    'The file is no workflow definition (format 2): %s': 'Die Datei ist keine Workflow-Definition (Format 2): %s'
 };

@@ -20,6 +20,7 @@ import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
 import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
 import type {EntryRelatedLink} from '../Workflow/EntryForm';
+import {CanvasSearch} from '../Workflow/CanvasSearch';
 import {EntryInspector} from '../Workflow/EntryInspector';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
@@ -32,6 +33,7 @@ import {NodePickerDialog} from '../Workflow/NodePickerDialog';
 import {Palette} from '../Workflow/Palette';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
 import {WorkflowPermissionDialog} from '../Workflow/WorkflowPermissionDialog';
+import {WorkflowFile} from '../Workflow/WorkflowFile';
 import {WorkflowSettingsDialog} from '../Workflow/WorkflowSettingsDialog';
 import {EventStream} from '../Ws/EventStream';
 import {BasePage} from './BasePage';
@@ -50,6 +52,17 @@ export class WorkflowEditor extends BasePage {
      * Refreshes of a test run started in the editor (ms after the start).
      */
     public static readonly RUN_REFRESH: readonly number[] = [1000, 3000, 8000];
+
+    /**
+     * localStorage key of the minimap switch.
+     */
+    public static readonly MINIMAP_KEY = 'flowtree.editor.minimap';
+
+    /**
+     * Minimap shown (switch of the toolbar, kept per browser).
+     * @protected
+     */
+    protected _minimap: boolean = WorkflowEditor._minimapStored();
 
     /**
      * Name (the Workflows menu entry stays active).
@@ -344,8 +357,18 @@ export class WorkflowEditor extends BasePage {
             this._editor?.fit();
         });
 
+        button(I18n.t('Minimap on / off'), 'fa-map', (): void => {
+            this._minimap = !this._minimap;
+            WorkflowEditor._setMinimapStored(this._minimap);
+            this._editor?.setMinimap(this._minimap);
+        });
+
         button('JSON', 'fa-code', (): void => {
             JsonViewDialog.show(I18n.t('Definition %s', this._definition.id), this._mapDefinition().definition);
+        });
+
+        button(I18n.t('Download as file'), 'fa-download', (): void => {
+            WorkflowFile.download(this._mapDefinition().definition);
         });
 
         this._writeButtons.push(button(I18n.t('Validate'), 'fa-list-check', (): void => {
@@ -379,6 +402,23 @@ export class WorkflowEditor extends BasePage {
         const body = this._card.getBodyElement();
         this._info = jQuery('<div class="ft-editor-info small mb-2"/>').appendTo(body);
         this._runBar = jQuery('<div/>').appendTo(body);
+
+        const search = new CanvasSearch((): GraphEditor | null => this._editor);
+        const onKey = (event: KeyboardEvent): void => {
+            const target = event.target as HTMLElement | null;
+            const typing = target !== null && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && !typing && jQuery('.modal.show').length === 0) {
+                event.preventDefault();
+                search.focus();
+            }
+        };
+
+        jQuery('<div class="d-flex mb-2 ft-editor-bar"/>').append(search.getElement()).appendTo(body);
+        window.addEventListener('keydown', onKey);
+        this._onUnload((): void => {
+            window.removeEventListener('keydown', onKey);
+        });
 
         const row = jQuery('<div class="row g-2"/>').appendTo(body);
         this._paletteCol = jQuery('<div class="col-lg-2 col-md-3"/>').appendTo(row);
@@ -455,7 +495,7 @@ export class WorkflowEditor extends BasePage {
             grid: 20,
             theme: jQuery('html').attr('data-bs-theme') === 'dark' ? 'dark' : 'light',
             fitOnLoad: true,
-            minimap: true,
+            minimap: this._minimap,
             editConnectionLabels: false,
             reconnectOnDelete: false
         });
@@ -956,6 +996,32 @@ export class WorkflowEditor extends BasePage {
 
             return true;
         }, context);
+    }
+
+    /**
+     * Minimap shown (per browser; default on).
+     * @returns {boolean}
+     * @protected
+     */
+    protected static _minimapStored(): boolean {
+        try {
+            return localStorage.getItem(WorkflowEditor.MINIMAP_KEY) !== 'off';
+        } catch {
+            return true;
+        }
+    }
+
+    /**
+     * Store the minimap switch.
+     * @param {boolean} on
+     * @protected
+     */
+    protected static _setMinimapStored(on: boolean): void {
+        try {
+            localStorage.setItem(WorkflowEditor.MINIMAP_KEY, on ? 'on' : 'off');
+        } catch {
+            // private mode: the switch works for this page only
+        }
     }
 
     /**

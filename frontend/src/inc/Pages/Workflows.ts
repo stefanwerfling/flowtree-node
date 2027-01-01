@@ -12,6 +12,7 @@ import {Toast} from '../Utils/Toast';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
 import {WorkflowPermissionDialog} from '../Workflow/WorkflowPermissionDialog';
+import {WorkflowFile} from '../Workflow/WorkflowFile';
 import {WorkflowSettingsDialog} from '../Workflow/WorkflowSettingsDialog';
 import {type WorkflowTemplate, WorkflowTemplates} from '../Workflow/WorkflowTemplates';
 import {BasePage} from './BasePage';
@@ -276,7 +277,7 @@ export class Workflows extends BasePage {
 
         const dialog = new FormDialog({title: Html.text(I18n.t('New workflow')), size: ModalDialogType2.large, saveTitle: I18n.t('Create')});
         const templates = WorkflowTemplates.list(catalog);
-        const chosen: {template: WorkflowTemplate | undefined;} = {template: templates[0]};
+        const chosen: {template: WorkflowTemplate | undefined; imported: WorkflowDefinition | null;} = {template: templates[0], imported: null};
         const grid = jQuery('<div class="ft-pick-grid ft-pick-suggested" role="radiogroup"/>').attr('aria-label', I18n.t('Template'));
 
         for (const item of templates) {
@@ -289,6 +290,7 @@ export class Workflows extends BasePage {
             )
             .on('click', (): void => {
                 chosen.template = item;
+                chosen.imported = null;
                 grid.children().removeClass('active').attr('aria-checked', 'false');
                 tile.addClass('active').attr('aria-checked', 'true');
             })
@@ -297,6 +299,35 @@ export class Workflows extends BasePage {
 
         const id = new Input2({placeholder: I18n.t('e.g. %s', 'order-import')});
         const name = new Input2({placeholder: I18n.t('Order import')});
+        const fileTile = jQuery('<button type="button" class="btn btn-outline-secondary text-start ft-pick" role="radio" aria-checked="false"/>');
+        const fileText = jQuery('<div class="small ft-pick-text"/>').text(I18n.t('A definition downloaded from a workflow editor (JSON).'));
+
+        fileTile
+        .append(jQuery('<div class="fw-semibold"/>').append(Html.icon('fa-file-import'), ' ', document.createTextNode(I18n.t('From file'))), fileText)
+        .on('click', (): void => {
+            WorkflowFile.pick().then((definition: WorkflowDefinition | null): void => {
+                if (definition === null) {
+                    return;
+                }
+
+                chosen.template = undefined;
+                chosen.imported = definition;
+                grid.children().removeClass('active').attr('aria-checked', 'false');
+                fileTile.addClass('active').attr('aria-checked', 'true');
+                fileText.text(I18n.t('%s: %d entries', definition.name, definition.entries.length));
+
+                if (id.getValue().trim() === '') {
+                    id.setValue(this._list.some((w: WorkflowSummary): boolean => w.id === definition.id) ? '' : definition.id);
+                }
+
+                if (name.getValue().trim() === '') {
+                    name.setValue(definition.name);
+                }
+            }).catch((e: unknown): void => {
+                Toast.error(e);
+            });
+        })
+        .appendTo(grid);
 
         dialog.addGroup(I18n.t('Template'), grid);
         dialog.addGroup(I18n.t('Id'), id, I18n.t('Stable id: letters, digits, "_", "-", ".", ":". Can not be changed after the first save.'));
@@ -316,7 +347,9 @@ export class Workflows extends BasePage {
 
             let definition: WorkflowDefinition = {format: 2, id: newId, version: 1, name: newName, entries: [], edges: []};
 
-            if (chosen.template === undefined) {
+            if (chosen.imported !== null) {
+                definition = {...structuredClone(chosen.imported), id: newId, version: 1, name: newName};
+            } else if (chosen.template === undefined) {
                 // a node without the basic Start: its first start type
                 const start = catalog?.list().find((t): boolean => t.start);
 
