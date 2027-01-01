@@ -1019,5 +1019,6 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Duplicate': 'Duplizieren',
     'Duplicate %d entries': '%d Elemente duplizieren',
     'Delete %d entries': '%d Elemente löschen',
-    'Add entry here': 'Element hier hinzufügen'
+    'Add entry here': 'Element hier hinzufügen',
+    'Insert entry': 'Element einfügen'
 };

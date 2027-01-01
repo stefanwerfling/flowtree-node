@@ -527,6 +527,10 @@ export class WorkflowEditor extends BasePage {
 
         editor.on('connectionContextMenu', (event: WorkflowMenuEvent): void => {
             CanvasMenu.show(event.originalEvent, this._readOnly ? [] : [
+                {label: I18n.t('Insert entry'), icon: 'fa-plus', run: (): void => {
+                    this._insertInto(event.id);
+                }},
+                {label: null},
                 {label: I18n.t('Delete connection'), icon: 'fa-trash', danger: true, run: (): void => {
                     editor.disconnect(event.id);
                 }}
@@ -553,20 +557,7 @@ export class WorkflowEditor extends BasePage {
         });
 
         editor.on('insertRequest', (request: WorkflowEditorEvents['insertRequest']): void => {
-            if (this._readOnly || this._catalog === null) {
-                return;
-            }
-
-            const types = this._catalog.nodeTypes().filter((t: WorkflowNodeType): boolean => (t.inputs ?? []).length > 0 && (t.outputs ?? []).length > 0);
-
-            const connection = editor.getDocument().connections.find((c): boolean => c.id === request.connection);
-            const node = connection === undefined ? undefined : editor.getNode(connection.from.node);
-
-            this._suggest(node === undefined ? '' : node.type, connection?.from.port ?? '', 'out', types).then((suggested: string[]): void => {
-                NodePickerDialog.open(types, (type: string): void => {
-                    editor.insertNode(request.connection, this._nodeInput(type));
-                }, this._catalog, suggested);
-            });
+            this._insertInto(request.connection);
         });
 
         editor.on('connectRefused', (refused: WorkflowEditorEvents['connectRefused']): void => {
@@ -1049,6 +1040,30 @@ export class WorkflowEditor extends BasePage {
         } catch {
             // private mode: the switch works for this page only
         }
+    }
+
+    /**
+     * Pick an entry type (with suggestions after the source port) and insert it into a connection.
+     * @param {string} connectionId
+     * @protected
+     */
+    protected _insertInto(connectionId: string): void {
+        const editor = this._editor;
+        const catalog = this._catalog;
+
+        if (this._readOnly || editor === null || catalog === null) {
+            return;
+        }
+
+        const types = catalog.nodeTypes().filter((t: WorkflowNodeType): boolean => (t.inputs ?? []).length > 0 && (t.outputs ?? []).length > 0);
+        const connection = editor.getDocument().connections.find((c): boolean => c.id === connectionId);
+        const node = connection === undefined ? undefined : editor.getNode(connection.from.node);
+
+        this._suggest(node === undefined ? '' : node.type, connection?.from.port ?? '', 'out', types).then((suggested: string[]): void => {
+            NodePickerDialog.open(types, (type: string): void => {
+                editor.insertNode(connectionId, this._nodeInput(type));
+            }, catalog, suggested);
+        });
     }
 
     /**
