@@ -1,5 +1,6 @@
 import {InputType2, Input2, ModalDialogType2, Select2, Switch2, Textarea2} from 'bambooo';
 import {TraceMode, type WorkflowDefinition, type WorkflowLimits, type WorkflowRetention, type WorkflowSettings} from '@stefanwerfling/flowtree/schemas';
+import {Process as ProcessApi} from '../Api/Process';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Html} from '../Utils/Html';
 import {I18n} from '../I18n/I18n';
@@ -50,6 +51,16 @@ export class WorkflowSettingsDialog {
         const deadline = num(limits.deadline, I18n.t('none'));
         const keepDays = num(settings.retention?.days, I18n.t('node default'));
         const keepFailedDays = num(settings.retention?.failedDays, I18n.t('node default'));
+
+        // the node defaults as placeholders (workflow_read is enough; without the value the generic text stays)
+        ProcessApi.retention().then((defaults): void => {
+            const text = (days: number): string => I18n.t('node default: %s', days === 0 ? I18n.t('forever') : I18n.t('%d days', days));
+
+            keepDays.setPlaceholder(text(defaults.days));
+            keepFailedDays.setPlaceholder(text(defaults.failedDays));
+        }).catch((): void => {
+            // placeholders stay generic
+        });
         const trace = new Select2({
             values: [
                 {key: TraceMode.off, value: I18n.t('Off')},

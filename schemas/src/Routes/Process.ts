@@ -135,3 +135,16 @@ export const SchemaProcessAdoptResponse = SchemaDefaultReturn.extend({
 }, {description: 'Adopt report'});
 
 export type ProcessAdoptResponse = ExtractSchemaResultType<typeof SchemaProcessAdoptResponse>;
+
+export const SchemaProcessRetentionResponse = SchemaDefaultReturn.extend({
+    days: Vts.number({description: 'Node default: days an ended / aborted process is kept (0 = forever)'}),
+    failedDays: Vts.number({description: 'Node default: days a failed process is kept (0 = forever)'})
+}, {description: 'Retention defaults of the node'});
+
+export type ProcessRetentionResponse = ExtractSchemaResultType<typeof SchemaProcessRetentionResponse>;
+
+export const SchemaProcessCleanupResponse = SchemaDefaultReturn.extend({
+    deleted: Vts.number({description: 'Deleted root processes'})
+}, {description: 'Result of a cleanup run'});
+
+export type ProcessCleanupResponse = ExtractSchemaResultType<typeof SchemaProcessCleanupResponse>;

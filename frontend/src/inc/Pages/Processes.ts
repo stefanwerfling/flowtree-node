@@ -170,6 +170,16 @@ export class Processes extends BasePage {
 
         this._card = new Card2({title: I18n.t('Processes'), bodyType: CardBodyType2.table});
         this._card.appendTo(this._addColumn());
+
+        if (Session.canControlProcesses()) {
+            const cleanup = new ButtonDefault2({title: I18n.t('Clean up now'), icon: 'fa-broom', shape: 'btn-sm'});
+
+            cleanup.setOnClickFn((): void => {
+                this._cleanup().then();
+            });
+            cleanup.appendTo(this._card.getToolsElement());
+        }
+
         this._buildFilter(this._card);
         this._table = new SimpleTable(['', I18n.t('Process'), I18n.t('Status'), I18n.t('Responsible'), I18n.t('Started'), I18n.t('Updated'), ''], false);
         this._table.getElement().addClass('ft-process-list align-top');
@@ -375,6 +385,29 @@ export class Processes extends BasePage {
         }
 
         return workflow === '' ? {} : {workflow: workflow};
+    }
+
+    /**
+     * Delete the old finished processes now (rules of the hourly cleanup; the node defaults are shown first).
+     * @protected
+     */
+    protected async _cleanup(): Promise<void> {
+        try {
+            const defaults = await ProcessApi.retention();
+            const days = (value: number): string => value === 0 ? I18n.t('forever') : I18n.t('%d days', value);
+            const text = I18n.t('Deletes ended and aborted processes older than %s and failed ones older than %s, with their sub-processes and tasks. The retention of a workflow wins over these node defaults.', days(defaults.days), days(defaults.failedDays));
+
+            if (!await Confirm.ask(I18n.t('Clean up now'), text, I18n.t('Clean up'), true)) {
+                return;
+            }
+
+            const deleted = await ProcessApi.cleanup();
+
+            Toast.success(I18n.t('%d process(es) deleted', deleted));
+            await this._reload();
+        } catch (e) {
+            Toast.error(e);
+        }
     }
 
     /**

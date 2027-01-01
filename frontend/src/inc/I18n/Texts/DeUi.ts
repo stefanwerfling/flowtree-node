@@ -1028,5 +1028,12 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Failed processes can be retried until they are deleted. Empty: the node default (process_failed_days).': 'Fehlgeschlagene Prozesse lassen sich wiederholen, bis sie gelöscht sind. Leer: der Standard des Knotens (process_failed_days).',
     'Keep ended processes': 'Beendete Prozesse behalten',
     'Keep failed processes': 'Fehlgeschlagene Prozesse behalten',
-    '%s: whole days from 0': '%s: ganze Tage ab 0'
+    '%s: whole days from 0': '%s: ganze Tage ab 0',
+    'Clean up now': 'Jetzt aufräumen',
+    'Clean up': 'Aufräumen',
+    'forever': 'für immer',
+    '%d days': '%d Tage',
+    'node default: %s': 'Standard des Knotens: %s',
+    'Deletes ended and aborted processes older than %s and failed ones older than %s, with their sub-processes and tasks. The retention of a workflow wins over these node defaults.': 'Löscht beendete und abgebrochene Prozesse älter als %s und fehlgeschlagene älter als %s, samt Unterprozessen und Aufgaben. Die Aufbewahrung eines Workflows geht diesen Standardwerten des Knotens vor.',
+    '%d process(es) deleted': '%d Prozess(e) gelöscht'
 };

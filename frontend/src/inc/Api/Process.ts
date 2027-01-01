@@ -5,11 +5,14 @@ import {
     type ProcessListRequest,
     type ProcessListResponse,
     type ProcessResumeRequest,
+    type ProcessRetentionResponse,
     type ProcessStartRequest,
     SchemaProcessAdoptResponse,
+    SchemaProcessCleanupResponse,
     SchemaProcessCountResponse,
     SchemaProcessGetResponse,
     SchemaProcessListResponse,
+    SchemaProcessRetentionResponse,
     SchemaProcessStartResponse
 } from 'flowtree-node-schemas';
 import {ApiCall} from './ApiCall';
@@ -91,6 +94,22 @@ export class Process {
      */
     public static async adopt(request: ProcessAdoptRequest): Promise<unknown> {
         return (await ApiCall.post('process/adopt', request, SchemaProcessAdoptResponse)).report;
+    }
+
+    /**
+     * Retention defaults of the node.
+     * @returns {Promise<ProcessRetentionResponse>}
+     */
+    public static async retention(): Promise<ProcessRetentionResponse> {
+        return ApiCall.get('process/retention', SchemaProcessRetentionResponse);
+    }
+
+    /**
+     * Delete the old finished processes now.
+     * @returns {Promise<number>} deleted root processes
+     */
+    public static async cleanup(): Promise<number> {
+        return (await ApiCall.post('process/cleanup', {}, SchemaProcessCleanupResponse)).deleted;
     }
 
     /**

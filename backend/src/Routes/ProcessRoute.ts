@@ -4,22 +4,26 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {
     type ProcessAdoptResponse,
+    type ProcessCleanupResponse,
     type ProcessCountResponse,
     type ProcessGetResponse,
     type ProcessListItem,
     type ProcessListPosition,
     type ProcessListResponse,
+    type ProcessRetentionResponse,
     type ProcessStartResponse,
     Right,
     SchemaIdRequest,
     SchemaProcessAdoptRequest,
     SchemaProcessAdoptResponse,
+    SchemaProcessCleanupResponse,
     SchemaProcessCountResponse,
     SchemaProcessGetResponse,
     SchemaProcessListRequest,
     SchemaProcessListResponse,
     SchemaProcessMoveRequest,
     SchemaProcessResumeRequest,
+    SchemaProcessRetentionResponse,
     SchemaProcessStartRequest,
     SchemaProcessStartResponse,
     SchemaProcessTokenRequest
@@ -27,6 +31,8 @@ import {
 import type {ProcessTokenEntity} from '../Db/Entities/ProcessTokenEntity.js';
 import type {ProcessRow} from '../Engine/MariaDbProcessStore.js';
 import {EngineService} from '../Services/EngineService.js';
+import {ProcessCleanupJob} from '../Services/ProcessCleanupJob.js';
+import {ProcessCleanupService} from '../Services/ProcessCleanupService.js';
 import {TaskService} from '../Services/TaskService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
 import {RouteHelper} from './RouteHelper.js';
@@ -250,6 +256,26 @@ export class ProcessRoute extends DefaultRoute {
             tags: ['process'],
             bodySchema: SchemaIdRequest,
             responseBodySchema: SchemaDefaultReturn,
+            aclRight: Right.process_control
+        });
+
+        this._get(this._getUrl('v1', ProcessRoute.BASE, 'retention'), DefaultRouteCheckUserIsLoginACL, async(): Promise<ProcessRetentionResponse> => RouteHelper.run(async() => ({
+            statusCode: StatusCodes.OK,
+            ...ProcessCleanupJob.defaults()
+        })), {
+            description: 'Retention defaults of the node (process_days, process_failed_days)',
+            tags: ['process'],
+            responseBodySchema: SchemaProcessRetentionResponse,
+            aclRight: Right.workflow_read
+        });
+
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'cleanup'), DefaultRouteCheckUserIsLoginACL, async(): Promise<ProcessCleanupResponse> => RouteHelper.run(async() => ({
+            statusCode: StatusCodes.OK,
+            deleted: await new ProcessCleanupService(engine().getStore()).cleanup(Date.now(), ProcessCleanupJob.defaults())
+        })), {
+            description: 'Delete the old finished processes now (same rules as the hourly cleanup)',
+            tags: ['process'],
+            responseBodySchema: SchemaProcessCleanupResponse,
             aclRight: Right.process_control
         });
 
