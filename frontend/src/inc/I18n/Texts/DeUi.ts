@@ -998,5 +998,8 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Keep counting after tryout': 'Nach tryout weiterzählen',
     'Try number to': 'Versuchsnummer nach',
     'Tries used up': 'Versuche aufgebraucht',
-    'Anchor': 'Anker'
+    'Anchor': 'Anker',
+    'Go to the anchor "%s"': 'Zum Anker „%s“',
+    'Jump from "%s"': 'Sprung von „%s“',
+    'Open the workflow "%s"': 'Workflow „%s“ öffnen'
 };

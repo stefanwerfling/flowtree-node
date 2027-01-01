@@ -19,6 +19,7 @@ import {Format} from '../Utils/Format';
 import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
 import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
+import type {EntryRelatedLink} from '../Workflow/EntryForm';
 import {EntryInspector} from '../Workflow/EntryInspector';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
 import {EntryTypeCatalog} from '../Workflow/EntryTypeCatalog';
@@ -921,7 +922,8 @@ export class WorkflowEditor extends BasePage {
                 const other = editor.getNode(entryId);
 
                 return other === undefined ? entryId : other.label ?? GraphMapper.entryOf(other)?.type ?? entryId;
-            }
+            },
+            related: this._related(id, data)
         };
 
         await this._inspector?.show(id, node.label ?? '', data, catalog.get(data.type), this._readOnly, async(label: string, newData: EntryNodeData): Promise<boolean> => {
@@ -954,6 +956,74 @@ export class WorkflowEditor extends BasePage {
 
             return true;
         }, context);
+    }
+
+    /**
+     * Links of an entry to related ones: a Jump to its Anchor, an Anchor to the Jumps that target it, a SubWorkflow to
+     * the child workflow. An entry link centers the entry and shows it in the inspector.
+     * @param {string} id
+     * @param {EntryNodeData} data
+     * @returns {EntryRelatedLink[]}
+     * @protected
+     */
+    protected _related(id: string, data: EntryNodeData): EntryRelatedLink[] {
+        const editor = this._editor;
+
+        if (editor === null) {
+            return [];
+        }
+
+        const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+        const config = (entry: EntryNodeData | null): Record<string, unknown> => entry?.config !== null && typeof entry?.config === 'object' ? entry.config as Record<string, unknown> : {};
+        const own = config(data);
+        const nodes = editor.getDocument().nodes;
+        const show = (nodeId: string): void => {
+            editor.focusNode(nodeId);
+            editor.select([nodeId]);
+            this._openEntry(nodeId).then();
+        };
+        const label = (nodeId: string): string => {
+            const node = editor.getNode(nodeId);
+
+            return node?.label ?? nodeId;
+        };
+        const links: EntryRelatedLink[] = [];
+
+        if (data.type === 'Jump' && text(own.anchor) !== '') {
+            const anchor = nodes.find((n: WorkflowNodeData): boolean => {
+                const entry = GraphMapper.entryOf(n);
+
+                return entry?.type === 'Anchor' && text(config(entry).name) === text(own.anchor);
+            });
+
+            if (anchor !== undefined) {
+                links.push({label: I18n.t('Go to the anchor "%s"', label(anchor.id)), icon: 'fa-anchor', open: (): void => show(anchor.id)});
+            }
+        } else if (data.type === 'Anchor' && text(own.name) !== '') {
+            for (const node of nodes) {
+                const entry = GraphMapper.entryOf(node);
+
+                if (node.id !== id && entry?.type === 'Jump' && text(config(entry).anchor) === text(own.name)) {
+                    links.push({label: I18n.t('Jump from "%s"', label(node.id)), icon: 'fa-share', open: (): void => show(node.id)});
+                }
+            }
+        } else if (data.type === 'SubWorkflow' && text(own.workflow) !== '') {
+            const child = text(own.workflow);
+
+            links.push({
+                label: I18n.t('Open the workflow "%s"', child),
+                icon: 'fa-diagram-project',
+                open: async(): Promise<void> => {
+                    if (this._dirty && !this._readOnly && !await Confirm.ask(I18n.t('Unsaved changes'), I18n.t('Discard the unsaved changes?'), I18n.t('Discard'), true)) {
+                        return;
+                    }
+
+                    await Nav.load(new WorkflowEditor(child, typeof own.version === 'number' ? own.version : undefined));
+                }
+            });
+        }
+
+        return links;
     }
 
     /**

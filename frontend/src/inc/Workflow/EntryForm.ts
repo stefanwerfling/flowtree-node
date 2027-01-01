@@ -25,6 +25,7 @@ import {Credential as CredentialApi} from '../Api/Credential';
 import {I18n} from '../I18n/I18n';
 import {Session} from '../Session';
 import {Html} from '../Utils/Html';
+import {Toast} from '../Utils/Toast';
 import {JsonText} from '../Utils/JsonText';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
 import {CodeConfigForm} from './Config/CodeConfigForm';
@@ -71,6 +72,32 @@ export type EntryFormContext = {
      * Id of the workflow (webhook URL).
      */
     workflowId?: string;
+
+    /**
+     * Links to related entries or workflows (Jump → Anchor, Anchor ← Jumps, SubWorkflow → child), shown in the head.
+     */
+    related?: EntryRelatedLink[];
+};
+
+/**
+ * Link to a related entry or workflow.
+ */
+export type EntryRelatedLink = {
+
+    /**
+     * Shown text.
+     */
+    label: string;
+
+    /**
+     * Font Awesome icon class (fa-...).
+     */
+    icon: string;
+
+    /**
+     * Follow the link.
+     */
+    open: () => void | Promise<void>;
 };
 
 /**
@@ -132,6 +159,15 @@ export class EntryForm {
         const head = jQuery('<div class="mb-2 small"/>').appendTo(this._element);
 
         head.append(Html.muted(`${I18n.t('Entry id')}: `), Html.code(entryId));
+
+        for (const link of context.related ?? []) {
+            jQuery('<button type="button" class="btn btn-link btn-sm p-0 ms-3 align-baseline"/>')
+            .append(jQuery('<i class="fa-solid me-1" aria-hidden="true"/>').addClass(link.icon), document.createTextNode(link.label))
+            .on('click', (): void => {
+                Promise.resolve(link.open()).catch((e: unknown): void => Toast.error(e));
+            })
+            .appendTo(head);
+        }
 
         if (info === undefined) {
             head.append(jQuery('<div class="alert alert-warning mt-2"/>').text(I18n.t('The entry type "%s" is not available on this node: config and ports are not checked here.', data.type)));
