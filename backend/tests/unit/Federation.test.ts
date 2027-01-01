@@ -9,7 +9,7 @@ import {
     Ports,
     ProcessEngine,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type RunContext,
     Step,
     type StepResult,
@@ -182,8 +182,8 @@ const cluster = (scopeOfA: string[] | null = null, options: ClusterOptions = {})
         return node;
     };
 
-    const a = make('a', 'b', registerBasicHandlers(new EntryHandlerRegistry()), new MemoryCredentialProvider([]), null);
-    const bHandlers = registerBasicHandlers(new EntryHandlerRegistry()).register(upperHandler);
+    const a = make('a', 'b', BasicHandlers.register(new EntryHandlerRegistry()), new MemoryCredentialProvider([]), null);
+    const bHandlers = BasicHandlers.register(new EntryHandlerRegistry()).register(upperHandler);
 
     for (const handler of options.extra ?? []) {
         bHandlers.register(handler);

@@ -62,16 +62,9 @@ export type EntryPluginHostOptions = {
 };
 
 /**
- * Error text.
- * @param {unknown} e
- * @returns {string}
- */
-/**
  * What the host needs of EntryPluginWorkers.
  */
 export type PluginWorkers = Pick<EntryPluginWorkers, 'start' | 'wrap' | 'close' | 'running'>;
-
-const message = (e: unknown): string => e instanceof Error ? e.message : String(e);
 
 /**
  * EntryPluginHost - finds entry plugins, loads the enabled ones and registers their handlers into the engine
@@ -144,7 +137,7 @@ export class EntryPluginHost {
                     } catch (e) {
                         // eslint-disable-next-line no-await-in-loop -- cleanup of the failed start
                         await workers.close().catch((): undefined => undefined);
-                        throw new Error(`workers: ${message(e)}`, {cause: e});
+                        throw new Error(`workers: ${EntryPluginHost._message(e)}`, {cause: e});
                     }
 
                     this._workers.set(name, workers);
@@ -154,7 +147,7 @@ export class EntryPluginHost {
                 record.state = PluginState.loaded;
                 this._logger.info(`plugin ${name} ${plugin.definition.version} loaded${record.isolated ? ' (isolated)' : ''}`);
             } catch (e) {
-                this._fail(record, `load: ${message(e)}`);
+                this._fail(record, `load: ${EntryPluginHost._message(e)}`);
             }
         }
     }
@@ -192,7 +185,7 @@ export class EntryPluginHost {
 
                 record.entries = [...new Set(handlers.map((h: AnyEntryHandler): string => h.type))].map((type: string) => ({type: type, versions: own.versions(type)}));
             } catch (e) {
-                this._fail(record, `register: ${message(e)}`);
+                this._fail(record, `register: ${EntryPluginHost._message(e)}`);
             }
         }
     }
@@ -223,7 +216,7 @@ export class EntryPluginHost {
                 // eslint-disable-next-line no-await-in-loop -- in load order
                 await plugin.onDisable();
             } catch (e) {
-                this._logger.warning(`plugin ${name}: onDisable failed: ${message(e)}`);
+                this._logger.warning(`plugin ${name}: onDisable failed: ${EntryPluginHost._message(e)}`);
             }
         }
 
@@ -234,7 +227,7 @@ export class EntryPluginHost {
                 // eslint-disable-next-line no-await-in-loop -- in load order
                 await workers.close();
             } catch (e) {
-                this._logger.warning(`plugin ${name}: closing the workers failed: ${message(e)}`);
+                this._logger.warning(`plugin ${name}: closing the workers failed: ${EntryPluginHost._message(e)}`);
             }
         }
 
@@ -264,6 +257,15 @@ export class EntryPluginHost {
         this._workers.get(record.manifest.name)?.close().catch((): undefined => undefined);
         this._workers.delete(record.manifest.name);
         this._logger.severe(`plugin ${record.manifest.name}: ${error}`);
+    }
+
+    /**
+     * Error text.
+     * @param {unknown} e
+     * @returns {string}
+     */
+    protected static _message(e: unknown): string {
+        return e instanceof Error ? e.message : String(e);
     }
 
 }

@@ -7,17 +7,17 @@ import {
     ProcessEngine,
     type ProcessState,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition,
     WorkflowCompiler
 } from '@stefanwerfling/flowtree';
 import {describe, expect, it} from 'vitest';
-import {registerNodeHandlers} from '../../src/Entries/NodeHandlers.js';
+import {NodeHandlers} from '../../src/Entries/NodeHandlers.js';
 import {WebhookPath} from '../../src/Entries/WebhookPath.js';
 import {type HookEntry, type HookHost, WebhookService} from '../../src/Services/WebhookService.js';
 import {WorkflowService} from '../../src/Services/WorkflowService.js';
 
-const registry = (): EntryHandlerRegistry => registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()));
+const registry = (): EntryHandlerRegistry => NodeHandlers.register(BasicHandlers.register(new EntryHandlerRegistry()));
 
 type Entry = {id: string; type: string; config: Record<string, unknown>; credentials?: Record<string, CredentialRef>;};
 

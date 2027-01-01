@@ -12,12 +12,12 @@ import {
     type Consumer,
     EntryHandlerRegistry,
     ProcessEngine,
-    registerBasicHandlers
+    BasicHandlers
 } from '@stefanwerfling/flowtree';
 import {ServiceImportance, ServiceStatus} from 'figtree-schemas';
 import {FlowtreeNodeConfig} from '../Config/FlowtreeNodeConfig.js';
 import {WorkflowDefinitionEntity} from '../Db/Entities/WorkflowDefinitionEntity.js';
-import {registerNodeHandlers} from '../Entries/NodeHandlers.js';
+import {NodeHandlers} from '../Entries/NodeHandlers.js';
 import {Federation, type FederationEvent} from '../Federation/Federation.js';
 import {HttpFederationTransport} from '../Federation/HttpFederationTransport.js';
 import {NODE_VERSION} from '../Version.js';
@@ -80,7 +80,7 @@ export class EngineService extends ServiceAbstract {
      * Constructor.
      * @param {EntryHandlerRegistry} handlers default: the basic entries of flowtree
      */
-    public constructor(handlers: EntryHandlerRegistry = registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()))) {
+    public constructor(handlers: EntryHandlerRegistry = NodeHandlers.register(BasicHandlers.register(new EntryHandlerRegistry()))) {
         super(EngineService.NAME, ['mariadb', 'redis', EntryPluginService.NAME]);
         this._handlers = handlers;
         EngineService._instance = this;

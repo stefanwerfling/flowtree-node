@@ -3,7 +3,7 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {type GroupListResponse, Right, SchemaGroupListResponse, SchemaGroupSaveRequest, SchemaIdRequest} from 'flowtree-node-schemas';
 import {GroupService} from '../Services/GroupService.js';
-import {need, routeRun} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * User groups (right user_admin).
@@ -23,8 +23,8 @@ export class GroupRoute extends DefaultRoute {
             aclRight: Right.user_admin
         });
 
-        this._post(this._getUrl('v1', GroupRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await GroupService.save(need(data.body));
+        this._post(this._getUrl('v1', GroupRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await GroupService.save(RouteHelper.need(data.body));
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -35,8 +35,8 @@ export class GroupRoute extends DefaultRoute {
             aclRight: Right.user_admin
         });
 
-        this._post(this._getUrl('v1', GroupRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await GroupService.delete(need(data.body).id);
+        this._post(this._getUrl('v1', GroupRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await GroupService.delete(RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {

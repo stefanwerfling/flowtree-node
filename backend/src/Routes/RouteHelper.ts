@@ -4,81 +4,88 @@ import {type SessionData, StatusCodes} from 'figtree-schemas';
 import {TaskServiceError} from '../Services/TaskServiceError.js';
 
 /**
- * Turn service errors into RouteErrors (status code + message).
- * @param {unknown} e
- * @returns {never}
- * @throws {RouteError}
+ * RouteHelper - error mapping, session user and body checks of the routes.
  */
-export const routeFail = (e: unknown): never => {
-    if (e instanceof RouteError) {
-        throw e;
-    }
+export class RouteHelper {
 
-    const message = e instanceof Error ? e.message : String(e);
+    /**
+     * Turn service errors into RouteErrors (status code + message).
+     * @param {unknown} e
+     * @returns {never}
+     * @throws {RouteError}
+     */
+    public static fail(e: unknown): never {
+        if (e instanceof RouteError) {
+            throw e;
+        }
 
-    if (e instanceof TaskServiceError) {
-        const status: Record<string, StatusCodes> = {
-            [TaskServiceError.NOT_FOUND]: StatusCodes.NOT_FOUND,
-            [TaskServiceError.FORBIDDEN]: StatusCodes.FORBIDDEN
-        };
+        const message = e instanceof Error ? e.message : String(e);
 
-        throw new RouteError(status[e.kind] ?? StatusCodes.CONFLICT, message);
-    }
+        if (e instanceof TaskServiceError) {
+            const status: Record<string, StatusCodes> = {
+                [TaskServiceError.NOT_FOUND]: StatusCodes.NOT_FOUND,
+                [TaskServiceError.FORBIDDEN]: StatusCodes.FORBIDDEN
+            };
 
-    if (e instanceof EngineException && (e.getCode() === EngineException.UNKNOWN_PROCESS || e.getCode() === EngineException.UNKNOWN_WORKFLOW)) {
-        throw new RouteError(StatusCodes.NOT_FOUND, message);
-    }
+            throw new RouteError(status[e.kind] ?? StatusCodes.CONFLICT, message);
+        }
 
-    if ((e instanceof StoreException && e.getCode() === StoreException.CONFLICT) || (e instanceof EngineException && e.getCode() === EngineException.BUSY)) {
-        throw new RouteError(StatusCodes.CONFLICT, message);
-    }
+        if (e instanceof EngineException && (e.getCode() === EngineException.UNKNOWN_PROCESS || e.getCode() === EngineException.UNKNOWN_WORKFLOW)) {
+            throw new RouteError(StatusCodes.NOT_FOUND, message);
+        }
 
-    if (e instanceof ModelException) {
+        if ((e instanceof StoreException && e.getCode() === StoreException.CONFLICT) || (e instanceof EngineException && e.getCode() === EngineException.BUSY)) {
+            throw new RouteError(StatusCodes.CONFLICT, message);
+        }
+
+        if (e instanceof ModelException) {
+            throw new RouteError(StatusCodes.BAD_REQUEST, message);
+        }
+
         throw new RouteError(StatusCodes.BAD_REQUEST, message);
     }
 
-    throw new RouteError(StatusCodes.BAD_REQUEST, message);
-};
-
-/**
- * Run a route body, map errors.
- * @param {Function} body
- * @returns {Promise<T>}
- */
-export const routeRun = async<T>(body: () => Promise<T>): Promise<T> => {
-    try {
-        return await body();
-    } catch (e) {
-        return routeFail(e);
-    }
-};
-
-/**
- * Id of the logged in user.
- * @param {SessionData|undefined} session
- * @returns {string}
- * @throws {RouteError} not logged in
- */
-export const sessionUserId = (session: SessionData | undefined): string => {
-    const id = session?.user.userid;
-
-    if (id === undefined || id === '' || session?.user.isLogin !== true) {
-        throw new RouteError(StatusCodes.UNAUTHORIZED, 'not logged in');
+    /**
+     * Run a route body, map errors.
+     * @param {Function} body
+     * @returns {Promise<T>}
+     */
+    public static async run<T>(body: () => Promise<T>): Promise<T> {
+        try {
+            return await body();
+        } catch (e) {
+            return RouteHelper.fail(e);
+        }
     }
 
-    return id;
-};
+    /**
+     * Id of the logged in user.
+     * @param {SessionData|undefined} session
+     * @returns {string}
+     * @throws {RouteError} not logged in
+     */
+    public static sessionUserId(session: SessionData | undefined): string {
+        const id = session?.user.userid;
 
-/**
- * Required body.
- * @param {T|undefined} body
- * @returns {T}
- * @throws {RouteError}
- */
-export const need = <T>(body: T | undefined): T => {
-    if (body === undefined) {
-        throw new RouteError(StatusCodes.BAD_REQUEST, 'request body is missing');
+        if (id === undefined || id === '' || session?.user.isLogin !== true) {
+            throw new RouteError(StatusCodes.UNAUTHORIZED, 'not logged in');
+        }
+
+        return id;
     }
 
-    return body;
-};
+    /**
+     * Required body.
+     * @param {T|undefined} body
+     * @returns {T}
+     * @throws {RouteError}
+     */
+    public static need<T>(body: T | undefined): T {
+        if (body === undefined) {
+            throw new RouteError(StatusCodes.BAD_REQUEST, 'request body is missing');
+        }
+
+        return body;
+    }
+
+}

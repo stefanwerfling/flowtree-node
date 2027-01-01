@@ -3,7 +3,7 @@ import {
     EntryHandlerRegistry,
     MemoryCredentialProvider,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition,
     WorkflowRuntime
 } from '@stefanwerfling/flowtree';
@@ -91,7 +91,7 @@ afterAll(async() => {
 });
 
 const runtime = (password: string = 'p4ss'): WorkflowRuntime => {
-    const registry = registerBasicHandlers(new EntryHandlerRegistry());
+    const registry = BasicHandlers.register(new EntryHandlerRegistry());
 
     new EmailPlugin({definition: {name: 'flowtree-plugin-email', description: '', version: '0.1.0', author: '', url: '', main: 'dist/index.js'}, path: '.'}).registerEntries(registry);
 

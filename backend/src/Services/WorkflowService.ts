@@ -1,7 +1,7 @@
 import {DBHelper, VtsSchemaCompiler} from '@stefanwerfling/figtree';
 import {
     type AnyEntryHandler,
-    flattenSchemaErrors,
+    SchemaIssues,
     Ports,
     type PortDefinition,
     type ProcessState,
@@ -48,40 +48,6 @@ import {EventHub} from './EventHub.js';
  * Process states that count as "not ended" in the lists.
  */
 const OPEN = [ProcessStatus.new, ProcessStatus.running, ProcessStatus.waiting, ProcessStatus.failed];
-
-/**
- * Port list for the API.
- * @param {readonly PortDefinition[]} ports
- * @returns {PortInfo[]}
- */
-const portInfo = (ports: readonly PortDefinition[]): PortInfo[] => ports.map((p: PortDefinition): PortInfo => p.label === undefined ? {name: p.name} : {name: p.name, label: p.label});
-
-/**
- * Ports of a handler for a config (handlers may throw for an empty config).
- * @param {AnyEntryHandler} handler
- * @param {unknown} config
- * @returns {{inputs: PortInfo[]; outputs: PortInfo[]}}
- */
-const portsOf = (handler: AnyEntryHandler, config: unknown): {inputs: PortInfo[]; outputs: PortInfo[];} => {
-    let outputs: PortInfo[] = [];
-    let inputs: PortInfo[] = handler.start === true ? [] : [{name: Ports.IN}];
-
-    try {
-        outputs = portInfo(handler.outputs(config));
-    } catch {
-        // dynamic ports need a valid config
-    }
-
-    try {
-        if (handler.inputs !== undefined) {
-            inputs = portInfo(handler.inputs(config));
-        }
-    } catch {
-        // see above
-    }
-
-    return {inputs: inputs, outputs: outputs};
-};
 
 /**
  * Workflow definitions: immutable versions in MariaDB, compiled with the handlers of this node.
@@ -189,7 +155,7 @@ export class WorkflowService {
         const errors: SchemaErrors = [];
 
         if (!SchemaScheduleConfig.validate(config, errors)) {
-            return {statusCode: StatusCodes.OK, runs: [], errors: flattenSchemaErrors(errors).map((e): string => `${e.path}: ${e.message}`)};
+            return {statusCode: StatusCodes.OK, runs: [], errors: SchemaIssues.flatten(errors).map((e): string => `${e.path}: ${e.message}`)};
         }
 
         const issues = ScheduleRules.check(config);
@@ -484,7 +450,7 @@ export class WorkflowService {
                     versions: registry.versions(type),
                     start: handler.start === true,
                     join: handler.join !== undefined,
-                    ...portsOf(handler, {}),
+                    ...WorkflowService._portsOf(handler, {}),
                     credentials: (handler.credentials ?? []).map((c) => ({name: c.name, type: c.type, required: c.required === true}))
                 };
 
@@ -564,10 +530,10 @@ export class WorkflowService {
         const errors: SchemaErrors = [];
 
         if (handler.configSchema !== undefined && !VtsSchemaCompiler.validate(handler.configSchema, config, errors)) {
-            return {statusCode: StatusCodes.OK, ...portsOf(handler, {}), errors: flattenSchemaErrors(errors)};
+            return {statusCode: StatusCodes.OK, ...WorkflowService._portsOf(handler, {}), errors: SchemaIssues.flatten(errors)};
         }
 
-        return {statusCode: StatusCodes.OK, ...portsOf(handler, config), errors: []};
+        return {statusCode: StatusCodes.OK, ...WorkflowService._portsOf(handler, config), errors: []};
     }
 
     /**
@@ -590,6 +556,42 @@ export class WorkflowService {
         const rows = await query.getRawMany<{k: string | number; n: string | number;}>();
 
         return new Map(rows.map((r): [string, number] => [String(r.k), Number(r.n)]));
+    }
+
+    /**
+     * Port list for the API.
+     * @param {readonly PortDefinition[]} ports
+     * @returns {PortInfo[]}
+     */
+    protected static _portInfo(ports: readonly PortDefinition[]): PortInfo[] {
+        return ports.map((p: PortDefinition): PortInfo => p.label === undefined ? {name: p.name} : {name: p.name, label: p.label});
+    }
+
+    /**
+     * Ports of a handler for a config (handlers may throw for an empty config).
+     * @param {AnyEntryHandler} handler
+     * @param {unknown} config
+     * @returns {{inputs: PortInfo[]; outputs: PortInfo[]}}
+     */
+    protected static _portsOf(handler: AnyEntryHandler, config: unknown): {inputs: PortInfo[]; outputs: PortInfo[];} {
+        let outputs: PortInfo[] = [];
+        let inputs: PortInfo[] = handler.start === true ? [] : [{name: Ports.IN}];
+
+        try {
+            outputs = WorkflowService._portInfo(handler.outputs(config));
+        } catch {
+            // dynamic ports need a valid config
+        }
+
+        try {
+            if (handler.inputs !== undefined) {
+                inputs = WorkflowService._portInfo(handler.inputs(config));
+            }
+        } catch {
+            // see above
+        }
+
+        return {inputs: inputs, outputs: outputs};
     }
 
 }

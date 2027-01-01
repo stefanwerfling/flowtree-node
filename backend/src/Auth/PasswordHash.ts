@@ -6,25 +6,6 @@ const P = 1;
 const KEY_LENGTH = 64;
 
 /**
- * scrypt key derivation.
- * @param {string} password
- * @param {Buffer} salt
- * @param {number} n
- * @param {number} r
- * @param {number} p
- * @returns {Promise<Buffer>}
- */
-const derive = async(password: string, salt: Buffer, n: number, r: number, p: number): Promise<Buffer> => new Promise<Buffer>((resolve: (b: Buffer) => void, reject: (e: Error) => void): void => {
-    scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, {N: n, r: r, p: p, maxmem: 64 * 1024 * 1024}, (err: Error | null, key: Buffer): void => {
-        if (err === null) {
-            resolve(key);
-        } else {
-            reject(err);
-        }
-    });
-});
-
-/**
  * Password hashes with node:crypto scrypt: `scrypt$N$r$p$<salt>$<hash>` (base64).
  */
 export class PasswordHash {
@@ -36,7 +17,7 @@ export class PasswordHash {
      */
     public static async hash(password: string): Promise<string> {
         const salt = randomBytes(16);
-        const key = await derive(password, salt, N, R, P);
+        const key = await PasswordHash._derive(password, salt, N, R, P);
 
         return `scrypt$${N}$${R}$${P}$${salt.toString('base64')}$${key.toString('base64')}`;
     }
@@ -55,9 +36,30 @@ export class PasswordHash {
         }
 
         const expected = Buffer.from(hash, 'base64');
-        const key = await derive(password, Buffer.from(salt, 'base64'), Number(n), Number(r), Number(p));
+        const key = await PasswordHash._derive(password, Buffer.from(salt, 'base64'), Number(n), Number(r), Number(p));
 
         return key.length === expected.length && timingSafeEqual(key, expected);
+    }
+
+    /**
+     * scrypt key derivation.
+     * @param {string} password
+     * @param {Buffer} salt
+     * @param {number} n
+     * @param {number} r
+     * @param {number} p
+     * @returns {Promise<Buffer>}
+     */
+    protected static async _derive(password: string, salt: Buffer, n: number, r: number, p: number): Promise<Buffer> {
+        return new Promise<Buffer>((resolve: (b: Buffer) => void, reject: (e: Error) => void): void => {
+            scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, {N: n, r: r, p: p, maxmem: 64 * 1024 * 1024}, (err: Error | null, key: Buffer): void => {
+                if (err === null) {
+                    resolve(key);
+                } else {
+                    reject(err);
+                }
+            });
+        });
     }
 
 }

@@ -41,7 +41,7 @@ import {StartService} from '../Services/StartService.js';
 import {TaskServiceError} from '../Services/TaskServiceError.js';
 import {UserService} from '../Services/UserService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
-import {need, routeRun, sessionUserId} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Workflow definitions and entry types.
@@ -61,8 +61,8 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowGetResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowGetResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
             const result = await WorkflowService.get(body.id, body.version);
             const response: WorkflowGetResponse = {statusCode: result.definition === null ? StatusCodes.NOT_FOUND : StatusCodes.OK, versions: result.versions};
 
@@ -79,9 +79,9 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowSaveResponse> => routeRun(async() => {
-            const body = need(data.body);
-            const user = await UserService.get(sessionUserId(data.session));
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowSaveResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
+            const user = await UserService.get(RouteHelper.sessionUserId(data.session));
 
             return WorkflowService.save(body.definition, user?.username ?? null, body.validateOnly === true);
         }), {
@@ -105,7 +105,7 @@ export class WorkflowRoute extends DefaultRoute {
         });
 
         this._post(this._getUrl('v1', WorkflowRoute.BASE, 'params'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowParamsResponse> => {
-            const body = need(data.body);
+            const body = RouteHelper.need(data.body);
 
             return WorkflowService.params(body.definition, body.entry);
         }, {
@@ -116,7 +116,7 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._get(this._getUrl('v1', WorkflowRoute.BASE, 'followups'), DefaultRouteCheckUserIsLoginACL, async(): Promise<FollowUpResponse> => routeRun(async() => ({
+        this._get(this._getUrl('v1', WorkflowRoute.BASE, 'followups'), DefaultRouteCheckUserIsLoginACL, async(): Promise<FollowUpResponse> => RouteHelper.run(async() => ({
             statusCode: StatusCodes.OK,
             list: await WorkflowService.followUps()
         })), {
@@ -126,8 +126,8 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'sample'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntrySampleResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'sample'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntrySampleResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             return {statusCode: StatusCodes.OK, sample: await WorkflowService.sample(body.workflow, body.entry)};
         }), {
@@ -138,8 +138,8 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.process_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'latestrun'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<LatestRunResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'latestrun'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<LatestRunResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             return {statusCode: StatusCodes.OK, run: await WorkflowService.latestRun(body.workflow, body.process)};
         }), {
@@ -151,7 +151,7 @@ export class WorkflowRoute extends DefaultRoute {
         });
 
         this._post(this._getUrl('v1', WorkflowRoute.BASE, 'schedule'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<SchedulePreviewResponse> => {
-            const body = need(data.body);
+            const body = RouteHelper.need(data.body);
 
             return WorkflowService.schedulePreview(body.config, body.count);
         }, {
@@ -163,7 +163,7 @@ export class WorkflowRoute extends DefaultRoute {
         });
 
         this._post(this._getUrl('v1', WorkflowRoute.BASE, 'ports'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntryPortsResponse> => {
-            const body = need(data.body);
+            const body = RouteHelper.need(data.body);
 
             return WorkflowService.ports(body.type, body.version, body.config);
         }, {
@@ -174,9 +174,9 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissions'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowPermissionResponse> => routeRun(async() => ({
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissions'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<WorkflowPermissionResponse> => RouteHelper.run(async() => ({
             statusCode: StatusCodes.OK,
-            list: await StartService.permissions(need(data.body).id)
+            list: await StartService.permissions(RouteHelper.need(data.body).id)
         })), {
             description: 'Start / read permissions of a workflow',
             tags: ['workflow'],
@@ -185,8 +185,8 @@ export class WorkflowRoute extends DefaultRoute {
             aclRight: Right.workflow_read
         });
 
-        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissionsave'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'permissionsave'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             if (await EngineService.getInstance().getStore().loadDefinition(body.workflow) === null) {
                 throw new TaskServiceError(TaskServiceError.NOT_FOUND, `workflow "${body.workflow}" not found`);

@@ -29,7 +29,7 @@ import type {ProcessRow} from '../Engine/MariaDbProcessStore.js';
 import {EngineService} from '../Services/EngineService.js';
 import {TaskService} from '../Services/TaskService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
-import {need, routeRun} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Processes: list, detail, start and token control.
@@ -41,8 +41,8 @@ export class ProcessRoute extends DefaultRoute {
     public getExpressRouter(): Router {
         const engine = (): EngineService => EngineService.getInstance();
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessListResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessListResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
             const filter: ProcessFilter & {search?: string; roots?: boolean;} = {};
 
             if (body.workflow !== undefined) {
@@ -134,8 +134,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_read
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessGetResponse> => routeRun(async() => {
-            const state = await engine().getEngine().get(need(data.body).id);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessGetResponse> => RouteHelper.run(async() => {
+            const state = await engine().getEngine().get(RouteHelper.need(data.body).id);
 
             if (state === null) {
                 throw new RouteError(StatusCodes.NOT_FOUND, 'unknown process');
@@ -157,8 +157,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_read
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'start'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessStartResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'start'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessStartResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
             const state = await engine().getEngine().start(body.workflow, {
                 ...body.version === undefined ? {} : {version: body.version},
                 ...body.start === undefined ? {} : {start: body.start},
@@ -176,8 +176,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'resume'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessCountResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'resume'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessCountResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             return {statusCode: StatusCodes.OK, count: await engine().getEngine().resume(body.id, body.event, body.data, body.token)};
         }), {
@@ -188,8 +188,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'retry'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessCountResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'retry'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessCountResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             return {statusCode: StatusCodes.OK, count: await engine().getEngine().retry(body.id, body.token)};
         }), {
@@ -200,8 +200,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'cancel'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'cancel'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             await engine().getEngine().cancel(body.id, body.token);
 
@@ -214,8 +214,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'moveto'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'moveto'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
 
             await engine().getEngine().moveTo(body.id, body.token, body.entry);
 
@@ -228,8 +228,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'adopt'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessAdoptResponse> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'adopt'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<ProcessAdoptResponse> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
             const report = await engine().getEngine().adopt(body.id, body.version, body.mapping ?? {}, body.check === true);
 
             return {statusCode: StatusCodes.OK, report: report};
@@ -241,8 +241,8 @@ export class ProcessRoute extends DefaultRoute {
             aclRight: Right.process_control
         });
 
-        this._post(this._getUrl('v1', ProcessRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await engine().getStore().delete(need(data.body).id);
+        this._post(this._getUrl('v1', ProcessRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await engine().getStore().delete(RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {

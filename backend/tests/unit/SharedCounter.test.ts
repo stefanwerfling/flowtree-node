@@ -4,12 +4,12 @@ import {
     MemoryExecutionQueue,
     MemoryProcessStore,
     ProcessEngine,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
 import {describe, expect, it} from 'vitest';
 import type {SharedCounters} from '../../src/Engine/CounterStore.js';
-import {registerNodeHandlers} from '../../src/Entries/NodeHandlers.js';
+import {NodeHandlers} from '../../src/Entries/NodeHandlers.js';
 
 /**
  * Counters in memory, like the table counter.
@@ -49,7 +49,7 @@ describe('SharedCounter', () => {
     it('counts across processes, per tenant', async() => {
         const counters = memory();
         const queue = new MemoryExecutionQueue();
-        const engine = new ProcessEngine({store: new MemoryProcessStore(), queue: queue, runtime: {handlers: registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()), counters)}});
+        const engine = new ProcessEngine({store: new MemoryProcessStore(), queue: queue, runtime: {handlers: NodeHandlers.register(BasicHandlers.register(new EntryHandlerRegistry()), counters)}});
 
         await engine.deploy(definition(undefined));
         await engine.deploy(definition('acme'));

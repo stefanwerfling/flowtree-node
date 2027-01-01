@@ -9,7 +9,7 @@ import {
     SchemaPasswordRequest
 } from 'flowtree-node-schemas';
 import {UserService} from '../Services/UserService.js';
-import {need, routeRun, sessionUserId} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Login, login state, logout, own password.
@@ -20,7 +20,7 @@ export class LoginRoute extends DefaultRoute {
 
     public getExpressRouter(): Router {
         this._post(this._getUrl('v1', LoginRoute.BASE, 'login'), false, async(_req, _res, data): Promise<DefaultReturn> => {
-            const body = need(data.body);
+            const body = RouteHelper.need(data.body);
             const session = data.session;
 
             if (session === undefined) {
@@ -73,10 +73,10 @@ export class LoginRoute extends DefaultRoute {
             responseBodySchema: SchemaDefaultReturn
         });
 
-        this._post(this._getUrl('v1', LoginRoute.BASE, 'password'), true, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const body: PasswordRequest = need(data.body);
+        this._post(this._getUrl('v1', LoginRoute.BASE, 'password'), true, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const body: PasswordRequest = RouteHelper.need(data.body);
 
-            await UserService.changePassword(sessionUserId(data.session), body.current, body.password);
+            await UserService.changePassword(RouteHelper.sessionUserId(data.session), body.current, body.password);
 
             return {statusCode: StatusCodes.OK};
         }), {

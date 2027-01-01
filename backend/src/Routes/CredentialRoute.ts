@@ -3,7 +3,7 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, StatusCodes} from 'figtree-schemas';
 import {type CredentialListResponse, Right, SchemaCredentialListResponse, SchemaCredentialSaveRequest, SchemaIdRequest} from 'flowtree-node-schemas';
 import {CredentialService} from '../Services/CredentialService.js';
-import {need, routeRun} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Credential vault administration (values are never returned).
@@ -23,8 +23,8 @@ export class CredentialRoute extends DefaultRoute {
             aclRight: Right.credential_read
         });
 
-        this._post(this._getUrl('v1', CredentialRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await CredentialService.save(need(data.body));
+        this._post(this._getUrl('v1', CredentialRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await CredentialService.save(RouteHelper.need(data.body));
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -35,8 +35,8 @@ export class CredentialRoute extends DefaultRoute {
             aclRight: Right.credential_write
         });
 
-        this._post(this._getUrl('v1', CredentialRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await CredentialService.delete(need(data.body).id);
+        this._post(this._getUrl('v1', CredentialRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await CredentialService.delete(RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {

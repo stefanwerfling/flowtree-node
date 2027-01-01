@@ -5,7 +5,7 @@ import {
     ProcessEngine,
     type ProcessState,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
 import {Role, TaskChange, TaskScope, TaskStatus} from 'flowtree-node-schemas';
@@ -100,7 +100,7 @@ describe.skipIf(SKIP_INTEGRATION)('user tasks on MariaDB + Redis', () => {
         engine = new ProcessEngine({
             store: store,
             queue: new RedisExecutionQueue(new MemoryClusterQueue()),
-            runtime: {handlers: registerBasicHandlers(new EntryHandlerRegistry()), nodeId: 'test'}
+            runtime: {handlers: BasicHandlers.register(new EntryHandlerRegistry()), nodeId: 'test'}
         });
         consumer = await engine.listen({concurrency: 2});
         tasks = new TaskService(engine, store);

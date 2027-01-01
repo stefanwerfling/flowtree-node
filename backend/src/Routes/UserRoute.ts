@@ -3,7 +3,7 @@ import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes} from 'figtree-schemas';
 import {Right, SchemaIdRequest, SchemaUserListResponse, SchemaUserSaveRequest, type UserListResponse} from 'flowtree-node-schemas';
 import {UserService} from '../Services/UserService.js';
-import {need, routeRun, sessionUserId} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * User administration (right user_admin).
@@ -23,8 +23,8 @@ export class UserRoute extends DefaultRoute {
             aclRight: Right.user_admin
         });
 
-        this._post(this._getUrl('v1', UserRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await UserService.save(need(data.body));
+        this._post(this._getUrl('v1', UserRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await UserService.save(RouteHelper.need(data.body));
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -35,8 +35,8 @@ export class UserRoute extends DefaultRoute {
             aclRight: Right.user_admin
         });
 
-        this._post(this._getUrl('v1', UserRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await UserService.delete(need(data.body).id, sessionUserId(data.session));
+        this._post(this._getUrl('v1', UserRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await UserService.delete(RouteHelper.need(data.body).id, RouteHelper.sessionUserId(data.session));
 
             return {statusCode: StatusCodes.OK};
         }), {

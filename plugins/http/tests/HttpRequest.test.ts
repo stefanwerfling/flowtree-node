@@ -4,7 +4,7 @@ import {
     EntryHandlerRegistry,
     MemoryCredentialProvider,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition,
     WorkflowRuntime
 } from '@stefanwerfling/flowtree';
@@ -46,7 +46,7 @@ afterAll(async() => {
 });
 
 const runtime = (): WorkflowRuntime => {
-    const registry = registerBasicHandlers(new EntryHandlerRegistry());
+    const registry = BasicHandlers.register(new EntryHandlerRegistry());
 
     new HttpPlugin({definition: {name: 'flowtree-plugin-http', description: '', version: '0.1.0', author: '', url: '', main: 'dist/index.js'}, path: '.'}).registerEntries(registry);
 

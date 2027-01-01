@@ -1,7 +1,7 @@
 import {
     EntryHandlerRegistry,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     TraceMode,
     type WorkflowDefinition,
     WorkflowRuntime
@@ -10,7 +10,7 @@ import {describe, expect, it} from 'vitest';
 import CodePlugin from '../src/index.js';
 
 const runtime = (): WorkflowRuntime => {
-    const registry = registerBasicHandlers(new EntryHandlerRegistry());
+    const registry = BasicHandlers.register(new EntryHandlerRegistry());
 
     new CodePlugin({definition: {name: 'flowtree-plugin-code', description: '', version: '0.1.0', author: '', url: '', main: 'dist/index.js'}, path: '.'}).registerEntries(registry);
 

@@ -4,7 +4,7 @@ import {
     EntryHandlerRegistry,
     ProcessEngine,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
 import {PermissionKind, PermissionRight, Role} from 'flowtree-node-schemas';
@@ -73,7 +73,7 @@ describe.skipIf(SKIP_INTEGRATION)('start permissions and start forms on MariaDB 
         engine = new ProcessEngine({
             store: store,
             queue: new RedisExecutionQueue(new MemoryClusterQueue()),
-            runtime: {handlers: registerBasicHandlers(new EntryHandlerRegistry()), nodeId: 'test'}
+            runtime: {handlers: BasicHandlers.register(new EntryHandlerRegistry()), nodeId: 'test'}
         });
         consumer = await engine.listen({concurrency: 2});
         starts = new StartService(engine, store);

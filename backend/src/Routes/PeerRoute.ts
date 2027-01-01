@@ -14,7 +14,7 @@ import {
 import {FederationSigner} from '../Federation/FederationSigner.js';
 import {EngineService} from '../Services/EngineService.js';
 import {type PeerRow, PeerService} from '../Services/PeerService.js';
-import {need, routeRun} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Federation peers (admin): keys are write only.
@@ -56,8 +56,8 @@ export class PeerRoute extends DefaultRoute {
             aclRight: Right.node_read
         });
 
-        this._post(this._getUrl('v1', PeerRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await PeerService.getInstance().save(need(data.body), EngineService.getInstance().getNodeId());
+        this._post(this._getUrl('v1', PeerRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await PeerService.getInstance().save(RouteHelper.need(data.body), EngineService.getInstance().getNodeId());
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -68,8 +68,8 @@ export class PeerRoute extends DefaultRoute {
             aclRight: Right.peer_admin
         });
 
-        this._post(this._getUrl('v1', PeerRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            await PeerService.getInstance().delete(need(data.body).id);
+        this._post(this._getUrl('v1', PeerRoute.BASE, 'delete'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            await PeerService.getInstance().delete(RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -90,7 +90,7 @@ export class PeerRoute extends DefaultRoute {
             aclRight: Right.peer_admin
         });
 
-        this._post(this._getUrl('v1', PeerRoute.BASE, 'announce'), DefaultRouteCheckUserIsLoginACL, async(): Promise<DefaultReturn> => routeRun(async() => {
+        this._post(this._getUrl('v1', PeerRoute.BASE, 'announce'), DefaultRouteCheckUserIsLoginACL, async(): Promise<DefaultReturn> => RouteHelper.run(async() => {
             const federation = EngineService.getInstance().getFederation();
 
             if (federation === null) {

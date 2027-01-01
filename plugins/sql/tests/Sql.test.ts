@@ -3,7 +3,7 @@ import {
     EntryHandlerRegistry,
     MemoryCredentialProvider,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     type WorkflowDefinition,
     WorkflowRuntime
 } from '@stefanwerfling/flowtree';
@@ -50,7 +50,7 @@ describe('SqlStatement', () => {
 
 describe.skipIf(!reachable)('Sql entry (MariaDB)', () => {
     const runtime = (): WorkflowRuntime => {
-        const registry = registerBasicHandlers(new EntryHandlerRegistry());
+        const registry = BasicHandlers.register(new EntryHandlerRegistry());
 
         new SqlPlugin({definition: {name: 'flowtree-plugin-sql', description: '', version: '0.1.0', author: '', url: '', main: 'dist/index.js'}, path: '.'}).registerEntries(registry);
 

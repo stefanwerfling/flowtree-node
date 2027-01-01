@@ -57,21 +57,6 @@ export type FederationReceiverOptions = {
 };
 
 /**
- * Sleep.
- * @param {number} ms
- * @returns {Promise<void>}
- */
-const sleep = async(ms: number): Promise<void> => {
-    if (ms <= 0) {
-        return;
-    }
-
-    await new Promise<void>((resolve) => {
-        setTimeout(resolve, ms);
-    });
-};
-
-/**
  * FederationReceiver - handles the messages of authenticated peers (the route verified the signature):
  * - hello / heartbeat: validated, the caller applies them to the PeerDirectory of every worker
  * - step: validated + scope checked (owner = sender, entry type allowed for the peer, handler present), accepted at
@@ -251,7 +236,7 @@ export class FederationReceiver {
 
         for (const [attempt, delay] of delays.entries()) {
             // eslint-disable-next-line no-await-in-loop -- delivery attempts one after another
-            await sleep(delay);
+            await FederationReceiver._sleep(delay);
 
             if (signal.aborted) {
                 this._logger.info(`federation: result of ${request.request} for "${peer.id}" dropped (cancelled)`);
@@ -319,6 +304,21 @@ export class FederationReceiver {
         } catch (e) {
             throw new FederationRejection(400, e instanceof Error ? e.message : String(e));
         }
+    }
+
+    /**
+     * Sleep.
+     * @param {number} ms
+     * @returns {Promise<void>}
+     */
+    protected static async _sleep(ms: number): Promise<void> {
+        if (ms <= 0) {
+            return;
+        }
+
+        await new Promise<void>((resolve) => {
+            setTimeout(resolve, ms);
+        });
     }
 
 }

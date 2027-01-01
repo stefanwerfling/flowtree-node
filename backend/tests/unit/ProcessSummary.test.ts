@@ -6,7 +6,7 @@ import {
     MemoryProcessStore,
     ProcessEngine,
     Ports,
-    registerBasicHandlers,
+    BasicHandlers,
     type StepResult,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
@@ -46,7 +46,7 @@ const run = async(trace: boolean, fail: boolean): Promise<ReturnType<typeof Mari
     const engine = new ProcessEngine({
         store: new MemoryProcessStore(),
         queue: queue,
-        runtime: {handlers: registerBasicHandlers(new EntryHandlerRegistry()).register(boom)}
+        runtime: {handlers: BasicHandlers.register(new EntryHandlerRegistry()).register(boom)}
     });
 
     await engine.deploy(definition(trace, fail));

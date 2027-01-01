@@ -4,14 +4,14 @@ import {
     MemoryExecutionQueue,
     MemoryProcessStore,
     ProcessEngine,
-    registerBasicHandlers,
+    BasicHandlers,
     WorkflowCompiler,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
 import {NotifyLevel} from 'flowtree-node-schemas';
 import {describe, expect, it} from 'vitest';
 import type {SharedCounters} from '../../src/Engine/CounterStore.js';
-import {registerNodeHandlers} from '../../src/Entries/NodeHandlers.js';
+import {NodeHandlers} from '../../src/Entries/NodeHandlers.js';
 import type {Notifier, NotifyMessage, NotifyRecipients} from '../../src/Services/NotificationService.js';
 
 const counters: SharedCounters = {count: async(): Promise<number> => 1};
@@ -40,7 +40,7 @@ describe('Notify', () => {
             }
         };
         const queue = new MemoryExecutionQueue();
-        const engine = new ProcessEngine({store: new MemoryProcessStore(), queue: queue, runtime: {handlers: registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()), counters, notifier)}});
+        const engine = new ProcessEngine({store: new MemoryProcessStore(), queue: queue, runtime: {handlers: NodeHandlers.register(BasicHandlers.register(new EntryHandlerRegistry()), counters, notifier)}});
 
         await engine.deploy(definition({
             title: 'Order {{params.order}} waits',
@@ -64,7 +64,7 @@ describe('Notify', () => {
     });
 
     it('needs a title and recipients', () => {
-        const registry = registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()), counters, {notify: async(): Promise<number> => 0});
+        const registry = NodeHandlers.register(BasicHandlers.register(new EntryHandlerRegistry()), counters, {notify: async(): Promise<number> => 0});
         const result = WorkflowCompiler.compile(definition({title: ''}), registry);
 
         expect(result.ok).toBe(false);

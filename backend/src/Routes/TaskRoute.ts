@@ -19,7 +19,7 @@ import {
 import {EngineService} from '../Services/EngineService.js';
 import {TaskService} from '../Services/TaskService.js';
 import {WorkflowService} from '../Services/WorkflowService.js';
-import {need, routeRun, sessionUserId} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * User tasks: inbox lists, claim / release, submit, reassign (task_admin). The user comes from the session.
@@ -37,9 +37,9 @@ export class TaskRoute extends DefaultRoute {
 
         const names = async(): Promise<Map<string, string>> => new Map((await WorkflowService.list()).map((w) => [w.id, w.name]));
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskListResponse> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
-            const result = await service().list(viewer, need(data.body), await names());
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'list'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskListResponse> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
+            const result = await service().list(viewer, RouteHelper.need(data.body), await names());
 
             return {statusCode: StatusCodes.OK, ...result};
         }), {
@@ -51,8 +51,8 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._get(this._getUrl('v1', TaskRoute.BASE, 'count'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskCountResponse> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
+        this._get(this._getUrl('v1', TaskRoute.BASE, 'count'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskCountResponse> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
 
             return {statusCode: StatusCodes.OK, ...await service().count(viewer)};
         }), {
@@ -63,10 +63,10 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskGetResponse> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'get'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskGetResponse> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
 
-            return {statusCode: StatusCodes.OK, task: await service().get(viewer, need(data.body).id, await names())};
+            return {statusCode: StatusCodes.OK, task: await service().get(viewer, RouteHelper.need(data.body).id, await names())};
         }), {
             description: 'Task with its form',
             tags: ['task'],
@@ -76,10 +76,10 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'claim'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'claim'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
 
-            await service().claim(viewer, need(data.body).id);
+            await service().claim(viewer, RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -91,10 +91,10 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'release'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'release'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
 
-            await service().release(viewer, need(data.body).id);
+            await service().release(viewer, RouteHelper.need(data.body).id);
 
             return {statusCode: StatusCodes.OK};
         }), {
@@ -106,9 +106,9 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'submit'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskSubmitResponse> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
-            const body = need(data.body);
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'submit'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<TaskSubmitResponse> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
+            const body = RouteHelper.need(data.body);
 
             return {statusCode: StatusCodes.OK, ...await service().submit(viewer, body.id, body.outcome, body.values)};
         }), {
@@ -120,9 +120,9 @@ export class TaskRoute extends DefaultRoute {
             aclRight: Right.task_work
         });
 
-        this._post(this._getUrl('v1', TaskRoute.BASE, 'assign'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const viewer = await TaskService.viewer(sessionUserId(data.session));
-            const body = need(data.body);
+        this._post(this._getUrl('v1', TaskRoute.BASE, 'assign'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const viewer = await TaskService.viewer(RouteHelper.sessionUserId(data.session));
+            const body = RouteHelper.need(data.body);
 
             await service().assign(viewer, body.id, body.candidates, body.claimedBy);
 

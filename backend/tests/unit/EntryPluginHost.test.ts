@@ -4,7 +4,7 @@ import type {AddressInfo} from 'node:net';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PluginManager} from '@stefanwerfling/figtree';
-import {type EntryHandlerRegistry, EntryHandlerRegistry as Registry, EntryPluginBase, Ports, ProcessStatus, registerBasicHandlers, Step, WorkflowRuntime} from '@stefanwerfling/flowtree';
+import {type EntryHandlerRegistry, EntryHandlerRegistry as Registry, EntryPluginBase, Ports, ProcessStatus, BasicHandlers, Step, WorkflowRuntime} from '@stefanwerfling/flowtree';
 import {EntryPluginWorkers} from '@stefanwerfling/flowtree/node';
 import {PluginStateName} from 'flowtree-node-schemas';
 import {describe, expect, it} from 'vitest';
@@ -39,7 +39,7 @@ describe('EntryPluginHost', () => {
             instantiate: async(p: FoundPlugin): Promise<unknown> => new (classes[p.definition.name] as new (info: FoundPlugin) => unknown)(p),
             enabled: (name: string): boolean => name !== 'p-off'
         });
-        const registry = registerBasicHandlers(new Registry());
+        const registry = BasicHandlers.register(new Registry());
 
         await host.start();
         host.register(registry);
@@ -96,7 +96,7 @@ describe('EntryPluginHost', () => {
         });
 
         try {
-            const registry = registerBasicHandlers(new Registry());
+            const registry = BasicHandlers.register(new Registry());
 
             await host.start();
             host.register(registry);

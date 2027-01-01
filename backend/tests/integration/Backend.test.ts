@@ -4,7 +4,7 @@ import {
     ProcessEngine,
     type ProcessState,
     ProcessStatus,
-    registerBasicHandlers,
+    BasicHandlers,
     StoreException,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
@@ -53,7 +53,7 @@ describe.skipIf(SKIP_INTEGRATION)('flowtree-node backend on MariaDB + Redis', ()
             q = new RedisExecutionQueue(cq);
         }
 
-        return new ProcessEngine({store: store, queue: q, runtime: {handlers: registerBasicHandlers(new EntryHandlerRegistry()), nodeId: 'test'}});
+        return new ProcessEngine({store: store, queue: q, runtime: {handlers: BasicHandlers.register(new EntryHandlerRegistry()), nodeId: 'test'}});
     };
 
     beforeAll(async() => {

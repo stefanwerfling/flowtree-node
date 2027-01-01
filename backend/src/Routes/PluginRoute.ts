@@ -10,7 +10,7 @@ import {
 } from 'flowtree-node-schemas';
 import type {PluginRecord} from '../Plugins/EntryPluginHost.js';
 import {EntryPluginService, type PluginDecision} from '../Services/EntryPluginService.js';
-import {need, routeRun} from './RouteHelper.js';
+import {RouteHelper} from './RouteHelper.js';
 
 /**
  * Entry plugins (admin): list, enable / disable for the next start.
@@ -49,8 +49,8 @@ export class PluginRoute extends DefaultRoute {
             aclRight: Right.node_read
         });
 
-        this._post(this._getUrl('v1', PluginRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => routeRun(async() => {
-            const body = need(data.body);
+        this._post(this._getUrl('v1', PluginRoute.BASE, 'save'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<DefaultReturn> => RouteHelper.run(async() => {
+            const body = RouteHelper.need(data.body);
             const service = EntryPluginService.getInstance();
 
             if (service === null) {

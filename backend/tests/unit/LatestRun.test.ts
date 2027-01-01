@@ -4,7 +4,7 @@ import {
     MemoryExecutionQueue,
     MemoryProcessStore,
     ProcessEngine,
-    registerBasicHandlers,
+    BasicHandlers,
     type ProcessState,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
@@ -40,7 +40,7 @@ const run = async(): Promise<ProcessState> => {
     const engine = new ProcessEngine({
         store: new MemoryProcessStore(),
         queue: queue,
-        runtime: {handlers: registerBasicHandlers(new EntryHandlerRegistry())}
+        runtime: {handlers: BasicHandlers.register(new EntryHandlerRegistry())}
     });
 
     await engine.deploy(definition);
