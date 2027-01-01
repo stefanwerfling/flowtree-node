@@ -39,6 +39,8 @@ figtree's backend config (`logging`, `db.mysql`, `db.redis`, `httpserver`, `clus
 | `tick_cron`      |                           | `*/5 * * * * *`  | Wake-up tick (waits, retries, join timeouts)              |
 | `lease_ms`       |                           | `60000`          | Process lease                                             |
 | `trace_limit`    |                           | `1000`           | Max. run data records per process (newest kept)           |
+| `process_days`   |                           | `0` (forever)    | Days an ended / aborted process is kept (hourly cleanup)  |
+| `process_failed_days` |                      | `0` (forever)    | Days a failed process is kept                             |
 | `admin_password` | `FLOWTREE_ADMIN_PASSWORD` | random           | Password of the first admin (only while no user exists)   |
 
 Arguments use figtree's `--name=value` form: `node backend/dist/main.js --config=config.json --envargs=1`.

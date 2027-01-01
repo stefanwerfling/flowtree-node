@@ -10,6 +10,7 @@ import {EntryPluginService} from '../Services/EntryPluginService.js';
 import {EventBridgeService} from '../Services/EventBridgeService.js';
 import {FederationHelloJob} from '../Services/FederationHelloJob.js';
 import {NotificationCleanupJob} from '../Services/NotificationCleanupJob.js';
+import {ProcessCleanupJob} from '../Services/ProcessCleanupJob.js';
 import {ScheduleJob} from '../Services/ScheduleJob.js';
 import {TickJob} from '../Services/TickJob.js';
 import {FlowtreeNodeWsLoader} from '../Ws/FlowtreeNodeWsLoader.js';
@@ -59,6 +60,7 @@ export class FlowtreeNodeBackend extends BackendApp<DefaultArgs, FlowtreeNodeCon
         this._serviceManager.add(new ScheduleJob(), ['cron']);
         this._serviceManager.add(new FederationHelloJob(), ['cron']);
         this._serviceManager.add(new NotificationCleanupJob(), ['cron']);
+        this._serviceManager.add(new ProcessCleanupJob(), ['cron']);
     }
 
 }

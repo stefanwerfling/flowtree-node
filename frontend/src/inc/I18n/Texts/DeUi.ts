@@ -1020,5 +1020,13 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Duplicate %d entries': '%d Elemente duplizieren',
     'Delete %d entries': '%d Elemente löschen',
     'Add entry here': 'Element hier hinzufügen',
-    'Insert entry': 'Element einfügen'
+    'Insert entry': 'Element einfügen',
+    'node default': 'Standard des Knotens',
+    'Keep ended processes (days)': 'Beendete Prozesse behalten (Tage)',
+    'Keep failed processes (days)': 'Fehlgeschlagene Prozesse behalten (Tage)',
+    'Ended and aborted processes are deleted after these days with their sub-processes and tasks; 0 keeps them. Empty: the node default (process_days).': 'Beendete und abgebrochene Prozesse werden nach so vielen Tagen samt Unterprozessen und Aufgaben gelöscht; 0 behält sie. Leer: der Standard des Knotens (process_days).',
+    'Failed processes can be retried until they are deleted. Empty: the node default (process_failed_days).': 'Fehlgeschlagene Prozesse lassen sich wiederholen, bis sie gelöscht sind. Leer: der Standard des Knotens (process_failed_days).',
+    'Keep ended processes': 'Beendete Prozesse behalten',
+    'Keep failed processes': 'Fehlgeschlagene Prozesse behalten',
+    '%s: whole days from 0': '%s: ganze Tage ab 0'
 };

@@ -57,7 +57,8 @@ cluster `workflow` event. `SharedCounter` (E2) counts across the processes of a 
 (`Engine/CounterStore`, row locked per count). `Notify` (E3) stores one row per user in table `notification`
 (`Services/NotificationService`, users / groups / roles resolved to enabled users); the live event `notification` carries
 only the user id and goes to that user only; the message bell is `frontend/src/inc/Notification/MessageBell`; old rows
-are removed by `NotificationCleanupJob` (`notification_days`, default 30). Entries that need the server go into `Entries/`, integrations with outside systems into
+are removed by `NotificationCleanupJob` (`notification_days`, default 30); finished root processes by `ProcessCleanupJob`
+(`process_days` / `process_failed_days`, default 0 = forever, `settings.retention` of the latest workflow version wins). Entries that need the server go into `Entries/`, integrations with outside systems into
 plugins, everything that works on params alone into the flowtree core.
 
 ## Commands

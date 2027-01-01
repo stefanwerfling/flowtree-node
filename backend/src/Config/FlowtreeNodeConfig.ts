@@ -38,6 +38,8 @@ export const SchemaFlowtreeOptions = Vts.object({
     webhook_rate: Vts.optional(Vts.number({description: 'Calls per webhook and minute, default 120'})),
     lease_ms: Vts.optional(Vts.number({description: 'Process lease, default 60000'})),
     notification_days: Vts.optional(Vts.number({description: 'Days a message of the Notify entry is kept, default 30'})),
+    process_days: Vts.optional(Vts.number({description: 'Days an ended or aborted process is kept, default 0 = forever (settings.retention of a workflow wins)'})),
+    process_failed_days: Vts.optional(Vts.number({description: 'Days a failed process is kept, default 0 = forever'})),
     trace_limit: Vts.optional(Vts.number({description: 'Max. run data records per process (newest kept), default 1000'})),
     admin_password: Vts.optional(Vts.string({description: 'Password of the first admin user (only used while no user exists)'})),
     federation: Vts.optional(SchemaFederationOptions),
