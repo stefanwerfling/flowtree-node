@@ -24,7 +24,7 @@
     "flowtree-node-schemas": "*",
     "jquery": "^3.7.1",
     "jquery-ui-dist": "^1.13.3",
-    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#aab46e85c0a7d90559c20ccd1479905099befff0",
+    "jsngraph": "git+https://github.com/stefanwerfling/jsNGraph.git#40119317a7f6ddc068cc156f7f814224400d6c8a",
     "select2": "^4.1.0-rc.0",
     "sweetalert2": "^11.27.0",
     "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"
