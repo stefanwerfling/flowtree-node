@@ -1,4 +1,4 @@
-// New: rule builder of the Schedule trigger (like the Schedule Trigger of n8n)
+// New: rule builder of the Schedule trigger
 import {ConfigWidget, ScheduleUnit} from '@stefanwerfling/flowtree/schemas';
 import {I18n} from '../../I18n/I18n';
 import {EnumLabels} from '../EnumLabels';

@@ -19,8 +19,8 @@ import {SchemaWebhookConfig, type WebhookConfig} from 'flowtree-node-schemas';
 import {WebhookPath} from './WebhookPath.js';
 
 /**
- * Webhook - start entry the node starts when its URL is called (`/hook/<workflow>/<path>`, HookRoute, like the
- * Webhook of n8n). It needs the HTTP routes of the node, so it is built into flowtree-node, not the flowtree core.
+ * Webhook - start entry the node starts when its URL is called (`/hook/<workflow>/<path>`, HookRoute). It needs the
+ * HTTP routes of the node, so it is built into flowtree-node, not the flowtree core.
  * The node checks method and auth (credential "header": http-header, "basic": basic-auth) and passes the request as
  * params: `body`, `query`, `headers`, `route` (the :params of the path) and `method`. The answer goes immediately,
  * when the process ends or waits, or by a RespondWebhook entry (config response).

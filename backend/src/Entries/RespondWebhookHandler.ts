@@ -16,10 +16,10 @@ import {
 import {type RespondWebhookConfig, SchemaRespondWebhookConfig, type WebhookResponseData} from 'flowtree-node-schemas';
 
 /**
- * RespondWebhook - sets the answer of the webhook call that started the process (Webhook with response "respond",
- * like Respond to Webhook of n8n) and goes on: status, headers (placeholders), body = a text with placeholders, the
- * value of a param, or all params. The answer is kept in the process globals (`RespondWebhookHandler.GLOBAL`), the
- * node sends it; the first answer counts.
+ * RespondWebhook - sets the answer of the webhook call that started the process (Webhook with response "respond")
+ * and goes on: status, headers (placeholders), body = a text with placeholders, the value of a param, or all params.
+ * The answer is kept in the process globals (`RespondWebhookHandler.GLOBAL`), the node sends it; the first answer
+ * counts.
  */
 export class RespondWebhookHandler implements EntryHandler<RespondWebhookConfig> {
 
