@@ -4,8 +4,10 @@ import {
     type EntryParamFlow,
     type EntrySample,
     type FollowUp,
+    type LatestRun,
     SchemaEntrySampleResponse,
     SchemaFollowUpResponse,
+    SchemaLatestRunResponse,
     type EntryPortsResponse,
     type EntryTypeInfo,
     SchemaEntryPortsResponse,
@@ -85,7 +87,17 @@ export class Workflow {
     }
 
     /**
-     * Input values of an entry in the latest run with run data.
+     * What every entry did in a run: the given process, else the latest one with run data.
+     * @param {string} workflow
+     * @param {string} [process]
+     * @returns {Promise<LatestRun|null>}
+     */
+    public static async latestRun(workflow: string, process?: string): Promise<LatestRun | null> {
+        return (await ApiCall.post('workflow/latestrun', process === undefined ? {workflow: workflow} : {workflow: workflow, process: process}, SchemaLatestRunResponse)).run;
+    }
+
+    /**
+     * Input and output values of an entry in the latest run with run data.
      * @param {string} workflow
      * @param {string} entry
      * @returns {Promise<EntrySample|null>}

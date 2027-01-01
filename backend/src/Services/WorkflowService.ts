@@ -6,6 +6,7 @@ import {
     type PortDefinition,
     type ProcessState,
     ProcessStatus,
+    type TraceRecord,
     StoreException,
     type WorkflowDefinition,
     WorkflowCompiler,
@@ -14,6 +15,8 @@ import {
 import type {
     EntrySample,
     EntryPortsResponse,
+    LatestRun,
+    LatestRunEntry,
     FollowUp,
     EntryTypeInfo,
     PortInfo,
@@ -172,42 +175,154 @@ export class WorkflowService {
     }
 
     /**
-     * Input params of an entry in the latest run with run data (test values for the value picker). Looks at the
-     * latest processes of the workflow only.
+     * Input and output params of an entry in the latest run with run data (test values for the value picker and the
+     * input / output view). Looks at the latest processes of the workflow only.
      * @param {string} workflow
      * @param {string} entry
      * @param {number} scan processes to look at
      * @returns {Promise<EntrySample|null>}
      */
     public static async sample(workflow: string, entry: string, scan: number = 25): Promise<EntrySample | null> {
-        const rows = await (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
-        .select(['p.id', 'p.version', 'p.state'])
-        .where('p.workflow_id = :workflow', {workflow: workflow})
-        .orderBy('p.updated', 'DESC')
-        .take(scan)
-        .getMany();
-
-        for (const row of rows) {
-            let state: ProcessState;
-
-            try {
-                state = JSON.parse(row.state) as ProcessState;
-            } catch {
-                continue;
-            }
-
-            const trace = state.trace ?? [];
+        for (const run of await WorkflowService._latestStates(workflow, scan)) {
+            const trace = run.state.trace ?? [];
 
             for (let i = trace.length - 1; i >= 0; i--) {
                 const record = trace[i];
 
                 if (record.entry === entry && record.params !== undefined) {
-                    return {process: row.id, version: row.version, at: record.at, params: record.params};
+                    return WorkflowService._sampleOf(run.id, run.version, record);
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * What every entry did in a run: the given process, else the latest process of the workflow with run data.
+     * @param {string} workflow
+     * @param {string} [process]
+     * @param {number} scan processes to look at
+     * @returns {Promise<LatestRun|null>}
+     */
+    public static async latestRun(workflow: string, process?: string, scan: number = 25): Promise<LatestRun | null> {
+        const runs = await WorkflowService._latestStates(workflow, process === undefined ? scan : 1, process);
+        const run = runs.find((r): boolean => (r.state.trace?.length ?? 0) > 0);
+
+        if (run === undefined) {
+            return null;
+        }
+
+        const trace = run.state.trace ?? [];
+        const summary = WorkflowService.runEntries(trace);
+
+        return {
+            process: run.id,
+            version: run.version,
+            status: run.state.status,
+            at: trace[trace.length - 1]?.at ?? 0,
+            values: summary.values,
+            entries: summary.entries
+        };
+    }
+
+    /**
+     * Steps of a trace per entry: count, last kind and message, ports taken with their counts.
+     * @param {TraceRecord[]} trace
+     * @returns {{entries: LatestRunEntry[]; values: boolean}} values: the trace holds params
+     */
+    public static runEntries(trace: readonly TraceRecord[]): {entries: LatestRunEntry[]; values: boolean;} {
+        const entries = new Map<string, LatestRunEntry>();
+        let values = false;
+
+        for (const record of trace) {
+            let item = entries.get(record.entry);
+
+            if (item === undefined) {
+                item = {entry: record.entry, count: 0, kind: record.kind, ports: []};
+                entries.set(record.entry, item);
+            }
+
+            item.count++;
+            item.kind = record.kind;
+
+            if (record.message === undefined) {
+                delete item.message;
+            } else {
+                item.message = record.message;
+            }
+
+            for (const port of record.ports ?? []) {
+                const known = item.ports.find((p): boolean => p.port === port);
+
+                if (known === undefined) {
+                    item.ports.push({port: port, count: 1});
+                } else {
+                    known.count++;
+                }
+            }
+
+            values ||= record.params !== undefined;
+        }
+
+        return {entries: [...entries.values()], values: values};
+    }
+
+    /**
+     * Sample of a trace record.
+     * @param {string} process
+     * @param {number} version
+     * @param {TraceRecord} record
+     * @returns {EntrySample}
+     * @protected
+     */
+    protected static _sampleOf(process: string, version: number, record: TraceRecord): EntrySample {
+        const sample: EntrySample = {process: process, version: version, at: record.at, kind: record.kind, params: record.params ?? {}};
+
+        if (record.output !== undefined) {
+            sample.output = record.output;
+        }
+
+        if (record.ports !== undefined) {
+            sample.ports = record.ports;
+        }
+
+        if (record.message !== undefined) {
+            sample.message = record.message;
+        }
+
+        return sample;
+    }
+
+    /**
+     * States of the latest processes of a workflow (newest first, unreadable states left out).
+     * @param {string} workflow
+     * @param {number} scan
+     * @param {string} [process] only this process (of the workflow)
+     * @returns {Promise<{id: string; version: number; state: ProcessState}[]>}
+     * @protected
+     */
+    protected static async _latestStates(workflow: string, scan: number, process?: string): Promise<{id: string; version: number; state: ProcessState;}[]> {
+        const query = (await DBHelper.getRepository(ProcessEntity)).createQueryBuilder('p')
+        .select(['p.id', 'p.version', 'p.state'])
+        .where('p.workflow_id = :workflow', {workflow: workflow});
+
+        if (process !== undefined) {
+            query.andWhere('p.id = :process', {process: process});
+        }
+
+        const rows = await query.orderBy('p.updated', 'DESC').take(scan).getMany();
+        const result: {id: string; version: number; state: ProcessState;}[] = [];
+
+        for (const row of rows) {
+            try {
+                result.push({id: row.id, version: row.version, state: JSON.parse(row.state) as ProcessState});
+            } catch {
+                // broken state: skip
+            }
+        }
+
+        return result;
     }
 
     /**

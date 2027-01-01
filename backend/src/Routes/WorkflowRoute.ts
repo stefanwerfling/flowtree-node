@@ -4,9 +4,12 @@ import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes}
 import {
     type EntryPortsResponse,
     type EntrySampleResponse,
+    type LatestRunResponse,
     type FollowUpResponse,
     SchemaEntrySampleRequest,
     SchemaEntrySampleResponse,
+    SchemaLatestRunRequest,
+    SchemaLatestRunResponse,
     SchemaFollowUpResponse,
     type WorkflowParamsResponse,
     type EntryTypeListResponse,
@@ -123,10 +126,22 @@ export class WorkflowRoute extends DefaultRoute {
 
             return {statusCode: StatusCodes.OK, sample: await WorkflowService.sample(body.workflow, body.entry)};
         }), {
-            description: 'Input values of an entry in the latest run with run data (process data: needs process_read)',
+            description: 'Input and output values of an entry in the latest run with run data (process data: needs process_read)',
             tags: ['workflow'],
             bodySchema: SchemaEntrySampleRequest,
             responseBodySchema: SchemaEntrySampleResponse,
+            aclRight: Right.process_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'latestrun'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<LatestRunResponse> => routeRun(async() => {
+            const body = need(data.body);
+
+            return {statusCode: StatusCodes.OK, run: await WorkflowService.latestRun(body.workflow, body.process)};
+        }), {
+            description: 'What every entry did in the latest run with run data (process data: needs process_read)',
+            tags: ['workflow'],
+            bodySchema: SchemaLatestRunRequest,
+            responseBodySchema: SchemaLatestRunResponse,
             aclRight: Right.process_read
         });
 

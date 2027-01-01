@@ -171,8 +171,13 @@ export const SchemaEntrySample = Vts.object({
     process: Vts.string({description: 'Process id'}),
     version: Vts.number({description: 'Workflow version of the run'}),
     at: Vts.number({description: 'Unix ms of the step'}),
-    params: SchemaRecordUnknown
-}, {description: 'Input params of an entry in a run'});
+    kind: Vts.string({description: 'Kind of the step: emit, wait, end, error ...'}),
+    params: SchemaRecordUnknown,
+    // missing output: the entry waits, ended, failed or split its params
+    output: Vts.optional(SchemaRecordUnknown),
+    ports: Vts.optional(Vts.array(Vts.string({description: 'Port the entry continued on'}))),
+    message: Vts.optional(Vts.string({description: 'Message, e.g. the error'}))
+}, {description: 'Input and output params of an entry in a run'});
 
 export type EntrySample = ExtractSchemaResultType<typeof SchemaEntrySample>;
 
@@ -181,3 +186,44 @@ export const SchemaEntrySampleResponse = SchemaDefaultReturn.extend({
 }, {description: 'Values of the latest run (null: no run with run data reached the entry)'});
 
 export type EntrySampleResponse = ExtractSchemaResultType<typeof SchemaEntrySampleResponse>;
+
+export const SchemaLatestRunRequest = Vts.object({
+    workflow: Vts.string({description: 'Workflow id'}),
+    process: Vts.optional(Vts.string({description: 'Process id (default: the latest process with run data)'}))
+}, {description: 'Steps of the latest run of a workflow'});
+
+export type LatestRunRequest = ExtractSchemaResultType<typeof SchemaLatestRunRequest>;
+
+export const SchemaLatestRunPort = Vts.object({
+    port: Vts.string({description: 'Port'}),
+    count: Vts.number({description: 'Tokens the entry sent on it (a split sends one per element)'})
+}, {description: 'A port taken in a run'});
+
+export type LatestRunPort = ExtractSchemaResultType<typeof SchemaLatestRunPort>;
+
+export const SchemaLatestRunEntry = Vts.object({
+    entry: Vts.string({description: 'Entry id'}),
+    count: Vts.number({description: 'Steps of the entry'}),
+    kind: Vts.string({description: 'Kind of the last step: emit, wait, end, error ...'}),
+    ports: Vts.array(SchemaLatestRunPort),
+    message: Vts.optional(Vts.string({description: 'Message of the last step, e.g. the error'}))
+}, {description: 'What an entry did in a run'});
+
+export type LatestRunEntry = ExtractSchemaResultType<typeof SchemaLatestRunEntry>;
+
+export const SchemaLatestRun = Vts.object({
+    process: Vts.string({description: 'Process id'}),
+    version: Vts.number({description: 'Workflow version of the run'}),
+    status: Vts.string({description: 'Process status'}),
+    at: Vts.number({description: 'Unix ms of the latest step'}),
+    values: Vts.boolean({description: 'The run recorded values (trace mode "params")'}),
+    entries: Vts.array(SchemaLatestRunEntry)
+}, {description: 'Steps of a run per entry'});
+
+export type LatestRun = ExtractSchemaResultType<typeof SchemaLatestRun>;
+
+export const SchemaLatestRunResponse = SchemaDefaultReturn.extend({
+    run: Vts.or([SchemaLatestRun, Vts.null()])
+}, {description: 'The run (null: no run with run data)'});
+
+export type LatestRunResponse = ExtractSchemaResultType<typeof SchemaLatestRunResponse>;

@@ -1,6 +1,6 @@
 import {ButtonClass2, ButtonDefault2, Card2, CardBodyType2, Select2, type SelectOption2} from 'bambooo';
 import type {CompileIssueData, EdgeDefinition, WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
-import {type FollowUp, type NodeEvent, Right, type WorkflowVersion} from 'flowtree-node-schemas';
+import {type FollowUp, type LatestRun, type NodeEvent, Right, type WorkflowVersion} from 'flowtree-node-schemas';
 import {
     type WorkflowChange,
     type WorkflowClickEvent,
@@ -26,6 +26,7 @@ import {FollowUpSuggester} from '../Workflow/FollowUpSuggester';
 import {GraphLoader} from '../Workflow/GraphLoader';
 import {GraphMapper, type MappedDefinition} from '../Workflow/GraphMapper';
 import {IssuePanel} from '../Workflow/IssuePanel';
+import {LatestRunView} from '../Workflow/LatestRunView';
 import {NodePickerDialog} from '../Workflow/NodePickerDialog';
 import {Palette} from '../Workflow/Palette';
 import {StartProcessDialog} from '../Workflow/StartProcessDialog';
@@ -43,6 +44,11 @@ import {I18n} from '../I18n/I18n';
  * new version), versions (older ones read-only), start a process.
  */
 export class WorkflowEditor extends BasePage {
+
+    /**
+     * Refreshes of a test run started in the editor (ms after the start).
+     */
+    public static readonly RUN_REFRESH: readonly number[] = [1000, 3000, 8000];
 
     /**
      * Name (the Workflows menu entry stays active).
@@ -111,10 +117,34 @@ export class WorkflowEditor extends BasePage {
     protected _loading: boolean = false;
 
     /**
-     * Status (issue highlight) shown in the editor.
+     * Status (issue highlight or a run) shown in the editor.
      * @protected
      */
     protected _statusShown: boolean = false;
+
+    /**
+     * Run shown on the canvas (process id, undefined: the latest), null: none.
+     * @protected
+     */
+    protected _run: {process?: string;} | null = null;
+
+    /**
+     * Line of the run shown.
+     * @protected
+     */
+    protected _runBar: JQuery | null = null;
+
+    /**
+     * Button showing / hiding the run.
+     * @protected
+     */
+    protected _runButton: ButtonDefault2 | null = null;
+
+    /**
+     * Process of the run shown last.
+     * @protected
+     */
+    protected _runProcess: string | null = null;
 
     /**
      * Last mapped definition (edges[i] -> connection).
@@ -332,6 +362,14 @@ export class WorkflowEditor extends BasePage {
         }
 
         if (Session.hasRight(Right.process_read)) {
+            this._runButton = button(I18n.t('Latest run'), 'fa-clock-rotate-left', (): void => {
+                if (this._run === null) {
+                    this._showRun().then();
+                } else {
+                    this._hideRun();
+                }
+            });
+
             button(I18n.t('Processes'), 'fa-gears', (): void => {
                 Nav.load(new Processes({workflow: this._definition.id})).then();
             });
@@ -339,6 +377,7 @@ export class WorkflowEditor extends BasePage {
 
         const body = this._card.getBodyElement();
         this._info = jQuery('<div class="ft-editor-info small mb-2"/>').appendTo(body);
+        this._runBar = jQuery('<div/>').appendTo(body);
 
         const row = jQuery('<div class="row g-2"/>').appendTo(body);
         this._paletteCol = jQuery('<div class="col-lg-2 col-md-3"/>').appendTo(row);
@@ -519,6 +558,7 @@ export class WorkflowEditor extends BasePage {
             this._external = graph.external;
             this._dirty = false;
             this._statusShown = false;
+            this._hideRun(false);
             this._issues?.clear();
         } finally {
             this._loading = false;
@@ -731,6 +771,7 @@ export class WorkflowEditor extends BasePage {
         if (this._statusShown) {
             this._editor.clearStatus();
             this._statusShown = false;
+            this._hideRun(false);
         }
 
         if (!this._dirty) {
@@ -872,6 +913,9 @@ export class WorkflowEditor extends BasePage {
             params: WorkflowApi.params(this._mapDefinition().definition, id),
             // values of the latest run with run data (process data: process_read only)
             sample: Session.hasRight(Right.process_read) ? WorkflowApi.sample(this._workflowId, id).catch((): null => null) : Promise.resolve(null),
+            openProcess: (processId: string): void => {
+                Nav.load(new ProcessDetail(processId)).then();
+            },
             entryName: (entryId: string): string => {
                 const other = editor.getNode(entryId);
 
@@ -1043,6 +1087,7 @@ export class WorkflowEditor extends BasePage {
 
         editor.clearStatus();
         this._statusShown = false;
+        this._hideRun(false);
 
         const mark = (issue: CompileIssueData, error: boolean): void => {
             const target = this._pathTarget(issue.path);
@@ -1134,8 +1179,117 @@ export class WorkflowEditor extends BasePage {
         }
 
         StartProcessDialog.open(this._definition.id, this._versions, this._definition, this._catalog, (id: string): void => {
-            Nav.load(new ProcessDetail(id)).then();
+            if (!Session.hasRight(Right.process_read)) {
+                Nav.load(new ProcessDetail(id)).then();
+                return;
+            }
+
+            // a test run: stay in the editor and watch it (the first steps take a moment)
+            this._showRun(id).then();
+
+            for (const delay of WorkflowEditor.RUN_REFRESH) {
+                window.setTimeout((): void => {
+                    if (this._run?.process === id) {
+                        this._showRun(id, true).then();
+                    }
+                }, delay);
+            }
         });
+    }
+
+    /**
+     * Show a run on the canvas: status per entry, tokens per connection.
+     * @param {string} [process] default: the latest process with run data
+     * @param {boolean} quiet no message when there is no run
+     * @protected
+     */
+    protected async _showRun(process?: string, quiet: boolean = false): Promise<void> {
+        const editor = this._editor;
+
+        if (editor === null) {
+            return;
+        }
+
+        if (this._latest === 0) {
+            Toast.warning(I18n.t('Save the workflow first.'));
+            return;
+        }
+
+        let run: LatestRun | null;
+
+        try {
+            run = await WorkflowApi.latestRun(this._definition.id, process);
+        } catch (e) {
+            Toast.error(e);
+            return;
+        }
+
+        if (run === null) {
+            if (!quiet) {
+                Toast.info(process === undefined ?
+                    I18n.t('No run with run data yet: switch on the run data in the settings and start a process.') :
+                    I18n.t('The process has no run data yet.'));
+            }
+
+            if (process === undefined) {
+                this._hideRun();
+            }
+
+            return;
+        }
+
+        this._issues?.clear();
+
+        const changed = this._runProcess !== run.process;
+
+        this._runProcess = run.process;
+        LatestRunView.apply(editor, run, (id: string): string => {
+            const node = editor.getNode(id);
+
+            return node === undefined ? '' : GraphMapper.entryOf(node)?.type ?? '';
+        });
+
+        this._statusShown = true;
+        this._run = process === undefined ? {} : {process: process};
+        this._runButton?.getElement().addClass('active').attr('aria-pressed', 'true');
+
+        // a new run: the entry open in the inspector shows its values (unless its form has changes)
+        const inspected = this._inspector?.currentId() ?? null;
+
+        if (changed && inspected !== null && this._inspector?.isDirty() === false) {
+            this._openEntry(inspected).then();
+        }
+        this._runBar?.empty().append(LatestRunView.bar(run, this._shown, {
+            refresh: (): void => {
+                this._showRun(this._run?.process).then();
+            },
+            open: (id: string): void => {
+                Nav.load(new ProcessDetail(id)).then();
+            },
+            close: (): void => {
+                this._hideRun();
+            }
+        }));
+    }
+
+    /**
+     * Hide the run.
+     * @param {boolean} clear clear the status of the canvas too
+     * @protected
+     */
+    protected _hideRun(clear: boolean = true): void {
+        if (this._run === null) {
+            return;
+        }
+
+        this._run = null;
+        this._runBar?.empty();
+        this._runButton?.getElement().removeClass('active').attr('aria-pressed', 'false');
+
+        if (clear) {
+            this._editor?.clearStatus();
+            this._statusShown = false;
+        }
     }
 
 }

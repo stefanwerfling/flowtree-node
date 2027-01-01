@@ -71,7 +71,7 @@ export type EntryFormResult = {
 
 /**
  * EntryForm - the editor of one entry (U4 of flowtree docs/ui-roadmap.md), shown in the inspector panel of the
- * workflow editor or in a dialog: tabs Parameters (config form with labels and value pickers), Available values,
+ * workflow editor or in a dialog: tabs Parameters (config form with labels and value pickers), Values (latest test run, available values),
  * General (label, note, on error, timeout, retry), Advanced (version, breakpoint, deadline, placement, meta),
  * Credentials and Docs of the entry type.
  */
@@ -161,7 +161,7 @@ export class EntryForm {
 
         // available values ---------------------------------------------------------------------------------------
         if (context.params !== undefined) {
-            EntryForm._values(tabs.addTab(I18n.t('Available values')).body, entryId, context);
+            EntryForm._values(tabs.addTab(I18n.t('Values')).body, entryId, context);
         }
 
         // general ------------------------------------------------------------------------------------------------
@@ -424,7 +424,8 @@ export class EntryForm {
     }
 
     /**
-     * Fill the values tab: params arriving at the entry and params it adds (per port when they differ).
+     * Fill the values tab: input and output of the latest test run, params arriving at the entry and params it adds
+     * (per port when they differ).
      * @param {JQuery} body
      * @param {string} entryId
      * @param {EntryFormContext} context
@@ -435,10 +436,11 @@ export class EntryForm {
         .append(jQuery('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"/>'), document.createTextNode(I18n.t('Loading…')))
         .appendTo(body);
 
-        // design-time values first, the test run below
+        // the test run first, the design-time values below
         const sampleBox = jQuery('<div/>');
+        const designBox = jQuery('<div/>');
         const section = (title: string, hint: string): JQuery => {
-            const box = jQuery('<section class="mb-4"/>').insertBefore(sampleBox);
+            const box = jQuery('<section class="mb-4"/>').appendTo(designBox);
 
             jQuery('<h6 class="mb-1"/>').text(title).appendTo(box);
             jQuery('<div class="form-text mt-0 mb-2"/>').text(hint).appendTo(box);
@@ -447,38 +449,19 @@ export class EntryForm {
         };
 
         context.sample?.then((sample: EntrySample | null): void => {
-            if (sample === null) {
-                return;
+            if (sample !== null) {
+                sampleBox.append(EntryForm._sample(sample, context.openProcess));
             }
-
-            const box = jQuery('<section class="mb-4"/>').appendTo(sampleBox);
-            const hint = jQuery('<div class="form-text mt-0 mb-2"/>').appendTo(box);
-
-            jQuery('<h6 class="mb-1"/>').text(I18n.t('Latest test run')).insertBefore(hint);
-            hint.append(document.createTextNode(`${I18n.t('Values this entry got on %s in process', new Date(sample.at).toLocaleString(I18n.locale()))} `));
-
-            if (context.openProcess === undefined) {
-                hint.append(jQuery('<span class="font-monospace"/>').text(sample.process.slice(0, 8)));
-            } else {
-                const open = context.openProcess;
-
-                hint.append(Html.link(sample.process.slice(0, 8), (): void => {
-                    open(sample.process);
-                }).addClass('font-monospace').attr('title', sample.process));
-            }
-
-            hint.append(document.createTextNode(` (v${sample.version}).`));
-            box.append(new ValueTable2({value: sample.params}).getElement());
         }).catch((e: unknown): void => {
             console.error(e);
         });
 
         context.params?.then((flow: EntryParamFlow | null): void => {
             loading.remove();
-            body.append(sampleBox);
+            body.append(sampleBox, designBox);
 
             if (flow === null) {
-                jQuery('<div class="text-body-secondary"/>').text(I18n.t('No values known here.')).insertBefore(sampleBox);
+                jQuery('<div class="text-body-secondary"/>').text(I18n.t('No values known here.')).appendTo(designBox);
                 return;
             }
 
@@ -508,6 +491,114 @@ export class EntryForm {
             loading.text(I18n.t('The values could not be loaded.'));
             body.append(sampleBox);
         });
+    }
+
+    /**
+     * Top-level keys an entry added, changed or removed.
+     * @param {Record<string, unknown>} input
+     * @param {Record<string, unknown>} output
+     * @returns {{added: string[]; changed: string[]; removed: string[]}}
+     */
+    public static changes(input: Record<string, unknown>, output: Record<string, unknown>): {added: string[]; changed: string[]; removed: string[];} {
+        const added: string[] = [];
+        const changed: string[] = [];
+
+        for (const [key, value] of Object.entries(output)) {
+            if (!(key in input)) {
+                added.push(key);
+            } else if (JSON.stringify(value) !== JSON.stringify(input[key])) {
+                changed.push(key);
+            }
+        }
+
+        return {added: added, changed: changed, removed: Object.keys(input).filter((key: string): boolean => !(key in output))};
+    }
+
+    /**
+     * Latest test run: when, the ports taken, what changed, input and output side by side.
+     * @param {EntrySample} sample
+     * @param {(id: string) => void} [open] open the process
+     * @returns {JQuery}
+     * @protected
+     */
+    protected static _sample(sample: EntrySample, open?: (id: string) => void): JQuery {
+        const box = jQuery('<section class="mb-4 ft-sample"/>');
+
+        jQuery('<h6 class="mb-1"/>').text(I18n.t('Latest test run')).appendTo(box);
+
+        const hint = jQuery('<div class="form-text mt-0 mb-2"/>').appendTo(box);
+
+        hint.append(document.createTextNode(`${new Date(sample.at).toLocaleString(I18n.locale())} · ${I18n.t('process')} `));
+        hint.append(open === undefined ?
+            jQuery('<span class="font-monospace"/>').text(sample.process.slice(0, 8)) :
+            Html.link(sample.process.slice(0, 8), (): void => {
+                open(sample.process);
+            }).addClass('font-monospace').attr('title', sample.process));
+        hint.append(document.createTextNode(` (v${sample.version})`));
+
+        // result: ports, error, what changed
+        const result = jQuery('<div class="d-flex flex-wrap gap-1 align-items-center mb-2 small"/>').appendTo(box);
+
+        if (sample.kind === 'error') {
+            result.append(jQuery('<span class="badge text-bg-danger"/>').text(I18n.t('failed')));
+        } else if (sample.kind === 'wait') {
+            result.append(jQuery('<span class="badge text-bg-warning"/>').text(I18n.t('waits')));
+        }
+
+        if ((sample.ports ?? []).length > 0) {
+            result.append(jQuery('<span/>').text(I18n.t('Continued on')));
+
+            for (const port of [...new Set(sample.ports)]) {
+                result.append(jQuery('<span class="badge text-bg-success font-monospace"/>').text(port));
+            }
+        }
+
+        if (sample.message !== undefined) {
+            box.append(jQuery('<div class="small mb-2"/>').addClass(sample.kind === 'error' ? 'text-danger' : 'text-body-secondary').text(sample.message));
+        }
+
+        const output = sample.output;
+
+        if (output !== undefined) {
+            const diff = EntryForm.changes(sample.params, output);
+            const badges = (keys: string[], tone: string, title: string): void => {
+                if (keys.length > 0) {
+                    result.append(jQuery('<span class="ms-2"/>').text(title));
+
+                    for (const key of keys) {
+                        result.append(jQuery('<span class="badge font-monospace"/>').addClass(tone).text(key));
+                    }
+                }
+            };
+
+            badges(diff.added, 'text-bg-primary', I18n.t('added'));
+            badges(diff.changed, 'text-bg-info', I18n.t('changed'));
+            badges(diff.removed, 'text-bg-secondary', I18n.t('removed'));
+
+            if (diff.added.length + diff.changed.length + diff.removed.length === 0) {
+                result.append(jQuery('<span class="text-body-secondary ms-2"/>').text(I18n.t('values passed on unchanged')));
+            }
+        }
+
+        const row = jQuery('<div class="row g-3"/>').appendTo(box);
+        const column = (title: string, value: Record<string, unknown> | undefined, empty: string): void => {
+            const col = jQuery('<div class="col-xl-6"/>').appendTo(row);
+
+            jQuery('<div class="small fw-semibold mb-1"/>').text(title).appendTo(col);
+
+            if (value === undefined) {
+                col.append(jQuery('<div class="small text-body-secondary"/>').text(empty));
+            } else {
+                col.append(new ValueTable2({value: value}).getElement());
+            }
+        };
+
+        column(I18n.t('Input'), sample.params, '');
+        column(I18n.t('Output'), output, sample.kind === 'emit' ?
+            I18n.t('Different values per port (e.g. one per element of a list).') :
+            I18n.t('No output: the entry did not continue.'));
+
+        return box;
     }
 
     /**

@@ -15,7 +15,8 @@ app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` =
 bambooo `VtsSchemaForm`; `Pages/Home` = home of participants (my tasks, start a workflow via `Start/StartDialog`, my
 processes) and `Pages/Dashboard` = operator dashboard (`node/info` + `node/stats`, jsNGraph TrendStat / DonutChart /
 BarChart), both bambooo `DashboardGrid` with the layout per user in localStorage (`Dashboard/DashboardLayout`);
-`Pages/Inbox` = bambooo `ActionList`; `Workflow/Config/SwitchConfigForm` (case builder, reuses the rules of `ConditionConfigForm`), `Workflow/EnumLabels`
+`Pages/Inbox` = bambooo `ActionList`; `Workflow/LatestRunView` (latest run on the editor canvas: status per entry, tokens per connection;
+route `workflow/latestrun`, input / output of an entry via `workflow/sample`), `Workflow/Config/SwitchConfigForm` (case builder, reuses the rules of `ConditionConfigForm`), `Workflow/EnumLabels`
 (readable enum choices, told apart by their value set); `Workflow/NodePickerDialog` + `FollowUpSuggester` (suggestions on a free port, `workflow/followups`), test run values
 in pickers (`workflow/sample`, process_read), `Workflow/WorkflowTemplates` (new workflow), U7; `Pages/Processes` + `Process/ProcessListCells` = process list (multi-line cells, children expandable, summary
 columns of the `process` table filled on save, U6); `Pages/ProcessDetail` = process view in tabs Overview (`Process/ProcessOverview`) / Flow / Data (bambooo
