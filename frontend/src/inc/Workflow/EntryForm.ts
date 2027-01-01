@@ -36,6 +36,7 @@ import {SortConfigForm} from './Config/SortConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
 import {SubWorkflowConfigForm} from './Config/SubWorkflowConfigForm';
 import {SwitchConfigForm} from './Config/SwitchConfigForm';
+import {TriggerFilterSection} from './Config/TriggerFilterSection';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
 import type {EntryNodeData} from './EntryNodeMeta';
 import {EnumLabels} from './EnumLabels';
@@ -183,38 +184,59 @@ export class EntryForm {
         const paramTab = tabs.addTab(I18n.t('Parameters'));
         const widgets = new ParamWidgets(context.params, context.entryName, context.sample?.then((s: EntrySample | null): Record<string, unknown> | null => s?.params ?? null));
         const hints = info?.configHints ?? [];
+        // triggers: the filter gets its own section below the form of the type
+        const filtered = TriggerFilterSection.TYPES.includes(data.type);
+        const {config: baseConfig, schema: baseSchema} = filtered ? TriggerFilterSection.strip(data.config, info?.configSchema) : {config: data.config, schema: info?.configSchema};
         let configForm: {getElement(): JQuery; getValue(): Record<string, unknown>;};
 
         if (data.type === UserTaskConfigForm.TYPE) {
-            configForm = new UserTaskConfigForm(data.config, readOnly, widgets);
+            configForm = new UserTaskConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === ConditionConfigForm.TYPE) {
-            configForm = new ConditionConfigForm(data.config, readOnly, widgets);
+            configForm = new ConditionConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === SwitchConfigForm.TYPE) {
-            configForm = new SwitchConfigForm(data.config, readOnly, widgets);
+            configForm = new SwitchConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === FilterConfigForm.TYPE) {
-            configForm = new FilterConfigForm(data.config, readOnly, widgets);
+            configForm = new FilterConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === CodeConfigForm.TYPE) {
-            configForm = new CodeConfigForm(data.config, readOnly, widgets);
+            configForm = new CodeConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === NotifyConfigForm.TYPE) {
-            configForm = new NotifyConfigForm(data.config, readOnly, widgets);
+            configForm = new NotifyConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === SortConfigForm.TYPE) {
-            configForm = new SortConfigForm(data.config, readOnly, widgets);
+            configForm = new SortConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === ScheduleConfigForm.TYPE) {
-            configForm = new ScheduleConfigForm(data.config, readOnly, widgets);
+            configForm = new ScheduleConfigForm(baseConfig, readOnly, widgets);
         } else if (data.type === SubWorkflowConfigForm.TYPE) {
-            configForm = new SubWorkflowConfigForm(data.config, readOnly);
+            configForm = new SubWorkflowConfigForm(baseConfig, readOnly);
         } else if (data.type === StartConfigForm.TYPE) {
-            configForm = new StartConfigForm(data.config, readOnly);
+            configForm = new StartConfigForm(baseConfig, readOnly);
         } else {
             configForm = new VtsSchemaForm2({
-                schema: info?.configSchema,
-                value: data.config,
+                schema: baseSchema,
+                value: baseConfig,
                 readOnly: readOnly,
                 fieldFactory: widgets.fieldFactory(hints),
                 labelFn: EntryForm.labelFn(hints),
                 valueLabelFn: EnumLabels.fn(),
                 texts: {noSchema: I18n.t('This entry type has no config form, edit the config as JSON.'), noFields: I18n.t('This entry type has no parameters.')}
             });
+        }
+
+        if (filtered) {
+            const own = configForm;
+            // the filter sees what the trigger starts with: the params leaving it, not the (empty) input
+            const startParams = context.params?.then((flow: EntryParamFlow | null): EntryParamFlow | null => flow === null ? null : {...flow, input: flow.outputs[0]?.params ?? []});
+            const section = new TriggerFilterSection(data.config[TriggerFilterSection.KEY], readOnly, new ParamWidgets(startParams, context.entryName));
+            const box = jQuery('<div/>').append(own.getElement(), section.getElement());
+
+            configForm = {
+                getElement: (): JQuery => box,
+                getValue: (): Record<string, unknown> => {
+                    const value = own.getValue();
+                    const filter = section.read();
+
+                    return filter === undefined ? value : {...value, [TriggerFilterSection.KEY]: filter};
+                }
+            };
         }
 
         paramTab.body.append(configForm.getElement());

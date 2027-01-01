@@ -5,6 +5,7 @@ import {
     type ProcessState,
     ProcessStatus,
     StopReason,
+    TriggerFilter,
     type WorkflowDefinition
 } from '@stefanwerfling/flowtree';
 import {type WebhookConfig, WebhookAuth, WebhookMethod, WebhookResponse, type WebhookResponseData} from 'flowtree-node-schemas';
@@ -253,16 +254,22 @@ export class WebhookService {
             }
         }
 
+        const params: Record<string, unknown> = {
+            body: request.body ?? null,
+            query: request.query,
+            headers: Object.fromEntries(Object.entries(headers).filter(([name]): boolean => !hidden.has(name))),
+            route: route,
+            method: request.method.toUpperCase()
+        };
+
+        if (!TriggerFilter.matches(hook.config.filter, params)) {
+            return WebhookService._json(200, {filtered: true});
+        }
+
         let state: ProcessState;
 
         try {
-            state = await host.start(hook, {
-                body: request.body ?? null,
-                query: request.query,
-                headers: Object.fromEntries(Object.entries(headers).filter(([name]): boolean => !hidden.has(name))),
-                route: route,
-                method: request.method.toUpperCase()
-            });
+            state = await host.start(hook, params);
         } catch (e) {
             return WebhookService._json(500, {message: `not started: ${e instanceof Error ? e.message : String(e)}`});
         }

@@ -1,4 +1,5 @@
 // New: config schemas of the built-in node entries Webhook and RespondWebhook (E1 of flowtree docs/entries-roadmap.md)
+import {SchemaConditionConfig} from '@stefanwerfling/flowtree/schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
 /**
@@ -35,7 +36,8 @@ export const SchemaWebhookConfig = Vts.object({
     method: Vts.optional(Vts.enum(WebhookMethod, {description: 'HTTP method (default POST)'})),
     auth: Vts.optional(Vts.enum(WebhookAuth, {description: 'Who may call the URL: anybody, with a secret header or with user and password (set the credential in the tab Credentials)'})),
     response: Vts.optional(Vts.enum(WebhookResponse, {description: 'When the caller gets the answer'})),
-    timeout: Vts.optional(Vts.number({description: 'Then the caller gets 202 with the process id (default 30 seconds, at most 300)'}))
+    timeout: Vts.optional(Vts.number({description: 'Then the caller gets 202 with the process id (default 30 seconds, at most 300)'})),
+    filter: Vts.optional(SchemaConditionConfig)
 }, {description: 'Config of Webhook (an HTTP call starts a process)'});
 
 export type WebhookConfig = ExtractSchemaResultType<typeof SchemaWebhookConfig>;

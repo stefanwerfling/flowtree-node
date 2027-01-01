@@ -12,7 +12,8 @@ import {
     Ports,
     type RunContext,
     Step,
-    type StepResult
+    type StepResult,
+    TriggerFilter
 } from '@stefanwerfling/flowtree';
 import {SchemaWebhookConfig, type WebhookConfig} from 'flowtree-node-schemas';
 import {WebhookPath} from './WebhookPath.js';
@@ -50,7 +51,8 @@ export class WebhookHandler implements EntryHandler<WebhookConfig> {
         {path: 'method', label: 'HTTP method'},
         {path: 'auth', label: 'Authentication'},
         {path: 'response', label: 'Answer'},
-        {path: 'timeout', label: 'Wait for the answer at most', widget: ConfigWidget.seconds}
+        {path: 'timeout', label: 'Wait for the answer at most', widget: ConfigWidget.seconds},
+        {path: 'filter', label: 'Filter'}
     ];
     public readonly docs = [
         'Starts a process when its URL is called. The path may hold values, e.g. `orders/:id`.',
@@ -61,6 +63,9 @@ export class WebhookHandler implements EntryHandler<WebhookConfig> {
         '*RespondWebhook* entry.',
         '',
         '**Values:** `body`, `query`, `headers`, `route` (values of the path), `method`.',
+        '',
+        'With a *Filter* (rules like a Condition on these values) a call that does not match starts nothing and gets',
+        '200 `{"filtered": true}`.',
         '',
         '**Ports:** `action`.'
     ].join('\n');
@@ -107,6 +112,8 @@ export class WebhookHandler implements EntryHandler<WebhookConfig> {
         if (config.timeout !== undefined && (!Number.isFinite(config.timeout) || config.timeout < 1 || config.timeout > WebhookHandler.MAX_TIMEOUT)) {
             issues.push(`timeout: 1-${WebhookHandler.MAX_TIMEOUT} seconds`);
         }
+
+        issues.push(...TriggerFilter.issues(config.filter));
 
         if (issues.length > 0) {
             throw new Error(issues.join('; '));

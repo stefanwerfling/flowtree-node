@@ -148,6 +148,30 @@ describe('WebhookService', () => {
         expect(state?.result).toEqual({body: {a: 1}, query: {q: '1'}, headers: {'x-other': '1, 2'}, route: {}, method: 'POST'});
     });
 
+    it('starts nothing when the filter does not match', async() => {
+        const {engine, queue, hooks} = setup();
+        const def = workflow('paid', [
+            {id: 'h', type: 'Webhook', config: {path: 'pay', filter: {field: 'body.status', op: 'eq', value: 'paid'}}},
+            {id: 'e', type: 'End', config: {}}
+        ], [['h', 'e']]);
+
+        expect(errors(def)).toEqual([]);
+        expect(errors(workflow('x', [{id: 'h', type: 'Webhook', config: {path: 'x', filter: {rules: []}}}, {id: 'e', type: 'End', config: {}}], [['h', 'e']])).join(' '))
+        .toMatch(/filter: rules: at least one rule/u);
+
+        await engine.deploy(def);
+        await engine.listen();
+        hooks.register(def);
+
+        expect(await hooks.call({workflow: 'paid', path: 'pay', method: 'POST', headers: {}, query: {}, body: {status: 'open'}})).toEqual({status: 200, headers: expect.any(Object), body: {filtered: true}});
+
+        const answer = await hooks.call({workflow: 'paid', path: 'pay', method: 'POST', headers: {}, query: {}, body: {status: 'paid'}});
+
+        expect(answer.status).toBe(202);
+        await queue.idle();
+        expect((await engine.get((answer.body as {id: string;}).id))?.status).toBe(ProcessStatus.ended);
+    });
+
     it('checks basic auth and the rate', async() => {
         const {engine, hooks} = setup({pw: {user: 'bot', password: 'pa:ss'}});
         const def = workflow('b', [
