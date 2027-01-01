@@ -1,4 +1,4 @@
-import {ButtonClass2, ButtonDefault2, Card2, CardBodyType2, Select2, type SelectOption2} from 'bambooo';
+import {ButtonClass2, ButtonDefault2, ButtonMenu2, ButtonMenuPosition2, Card2, CardBodyType2, Select2, type SelectOption2} from 'bambooo';
 import type {CompileIssueData, EdgeDefinition, WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {type FollowUp, type LatestRun, type NodeEvent, Right, type WorkflowVersion} from 'flowtree-node-schemas';
 import {
@@ -241,6 +241,12 @@ export class WorkflowEditor extends BasePage {
     protected _writeButtons: ButtonDefault2[] = [];
 
     /**
+     * "Tidy up" in the menu More (hidden while read only).
+     * @protected
+     */
+    protected _tidyItem: JQuery | null = null;
+
+    /**
      * Start button.
      * @protected
      */
@@ -357,28 +363,6 @@ export class WorkflowEditor extends BasePage {
             });
         });
 
-        this._writeButtons.push(button(I18n.t('Tidy up'), 'fa-wand-magic-sparkles', (): void => {
-            this._editor?.tidyUp();
-        }));
-
-        button(I18n.t('Fit'), 'fa-expand', (): void => {
-            this._editor?.fit();
-        });
-
-        button(I18n.t('Minimap on / off'), 'fa-map', (): void => {
-            this._minimap = !this._minimap;
-            WorkflowEditor._setMinimapStored(this._minimap);
-            this._editor?.setMinimap(this._minimap);
-        });
-
-        button('JSON', 'fa-code', (): void => {
-            JsonViewDialog.show(I18n.t('Definition %s', this._definition.id), this._mapDefinition().definition);
-        });
-
-        button(I18n.t('Download as file'), 'fa-download', (): void => {
-            WorkflowFile.download(this._mapDefinition().definition);
-        });
-
         this._writeButtons.push(button(I18n.t('Validate'), 'fa-list-check', (): void => {
             this._save(true).then();
         }, ButtonClass2.info));
@@ -406,6 +390,30 @@ export class WorkflowEditor extends BasePage {
                 Nav.load(new Processes({workflow: this._definition.id})).then();
             });
         }
+
+        // rarely used view and developer tools: in a menu, not in the row
+        const more = new ButtonMenu2({title: I18n.t('More'), icon: 'fa-solid fa-ellipsis', shape: 'btn-sm', position: ButtonMenuPosition2.none, positionRight: true});
+
+        more.addMenuItem(I18n.t('Fit'), (): void => {
+            this._editor?.fit();
+        }, 'fa-solid fa-expand');
+        more.addMenuItem(I18n.t('Tidy up'), (): void => {
+            this._editor?.tidyUp();
+        }, 'fa-solid fa-wand-magic-sparkles');
+        this._tidyItem = more.getElement().find('.dropdown-item').last();
+        more.addMenuItem(I18n.t('Minimap on / off'), (): void => {
+            this._minimap = !this._minimap;
+            WorkflowEditor._setMinimapStored(this._minimap);
+            this._editor?.setMinimap(this._minimap);
+        }, 'fa-solid fa-map');
+        more.addDivider();
+        more.addMenuItem(I18n.t('Download as file'), (): void => {
+            WorkflowFile.download(this._mapDefinition().definition);
+        }, 'fa-solid fa-download');
+        more.addMenuItem(I18n.t('Show JSON (developers)'), (): void => {
+            JsonViewDialog.show(I18n.t('Definition %s', this._definition.id), this._mapDefinition().definition);
+        }, 'fa-solid fa-code');
+        more.appendTo(tools);
 
         const body = this._card.getBodyElement();
         this._info = jQuery('<div class="ft-editor-info small mb-2"/>').appendTo(body);
@@ -642,6 +650,8 @@ export class WorkflowEditor extends BasePage {
     protected _setReadOnly(readOnly: boolean): void {
         this._readOnly = readOnly;
         this._editor?.setReadOnly(readOnly);
+
+        this._tidyItem?.toggleClass('d-none', readOnly);
 
         for (const btn of this._writeButtons) {
             if (readOnly) {

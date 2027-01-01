@@ -1051,5 +1051,7 @@ export const DE_UI: Readonly<Record<string, string>> = {
     '%d rules (any)': '%d Regeln (eine)',
     '%d rules (all)': '%d Regeln (alle)',
     'only if %s': 'nur wenn %s',
-    'Starts only when the filter applies': 'Startet nur, wenn der Filter zutrifft'
+    'Starts only when the filter applies': 'Startet nur, wenn der Filter zutrifft',
+    'More': 'Mehr',
+    'Show JSON (developers)': 'JSON anzeigen (Entwickler)'
 };
