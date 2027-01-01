@@ -49,7 +49,8 @@ the node-only entries `Webhook` + `RespondWebhook` are in `Entries/` (`registerN
 `schemas/src/Entries/Webhook.ts`), served by `Services/WebhookService` via `Routes/HookRoute` = `ANY /hook/<workflow>/<path>`
 without session (auth by credential http-header `{name, value}` / basic-auth `{user, password}`, rate per hook
 `webhook_rate`). `EngineService._startTriggers` registers the latest version of every workflow at start and on the
-cluster `workflow` event. Entries that need the server go into `Entries/`, integrations with outside systems into
+cluster `workflow` event. `SharedCounter` (E2) counts across the processes of a tenant in table `counter`
+(`Engine/CounterStore`, row locked per count). Entries that need the server go into `Entries/`, integrations with outside systems into
 plugins, everything that works on params alone into the flowtree core.
 
 ## Commands

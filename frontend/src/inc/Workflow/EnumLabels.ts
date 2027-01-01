@@ -5,8 +5,16 @@ import {
     JoinMerge,
     JoinMode,
     JoinRest,
+    DateOperation,
+    DateRound,
+    DateUnit,
+    JsonMode,
+    LimitFrom,
     ScheduleUnit,
-    TaskPriority
+    SortDirection,
+    SortKind,
+    TaskPriority,
+    TextOperation
 } from '@stefanwerfling/flowtree/schemas';
 import {WebhookAuth, WebhookResponse} from 'flowtree-node-schemas';
 import {I18n} from '../I18n/I18n';
@@ -107,6 +115,62 @@ export class EnumLabels {
                 [ScheduleUnit.weeks]: I18n.t('weekly (weekdays)'),
                 [ScheduleUnit.months]: I18n.t('every N months'),
                 [ScheduleUnit.cron]: I18n.t('cron expression')
+            },
+            {
+                [SortDirection.asc]: I18n.t('ascending'),
+                [SortDirection.desc]: I18n.t('descending')
+            },
+            {
+                [SortKind.auto]: I18n.t('automatic'),
+                [SortKind.number]: I18n.t('as numbers'),
+                [SortKind.text]: I18n.t('as texts'),
+                [SortKind.date]: I18n.t('as dates')
+            },
+            {
+                [LimitFrom.first]: I18n.t('the first ones'),
+                [LimitFrom.last]: I18n.t('the last ones')
+            },
+            {
+                [JsonMode.parse]: I18n.t('JSON text to data'),
+                [JsonMode.stringify]: I18n.t('data to JSON text')
+            },
+            {
+                [TextOperation.between]: I18n.t('part between two texts'),
+                [TextOperation.replace]: I18n.t('replace'),
+                [TextOperation.upper]: I18n.t('upper case'),
+                [TextOperation.lower]: I18n.t('lower case'),
+                [TextOperation.capitalize]: I18n.t('capitalize words'),
+                [TextOperation.trim]: I18n.t('trim spaces'),
+                [TextOperation.match]: I18n.t('matches (yes / no)'),
+                [TextOperation.extract]: I18n.t('extract'),
+                [TextOperation.split]: I18n.t('split into a list'),
+                [TextOperation.join]: I18n.t('join a list'),
+                [TextOperation.length]: I18n.t('length')
+            },
+            {
+                [DateOperation.now]: I18n.t('now'),
+                [DateOperation.add]: I18n.t('add'),
+                [DateOperation.subtract]: I18n.t('subtract'),
+                [DateOperation.format]: I18n.t('format'),
+                [DateOperation.parts]: I18n.t('parts (year, month, ...)'),
+                [DateOperation.between]: I18n.t('time between two dates'),
+                [DateOperation.round]: I18n.t('round'),
+                [DateOperation.info]: I18n.t('info (weekend, holiday)')
+            },
+            {
+                [DateUnit.milliseconds]: I18n.t('milliseconds'),
+                [DateUnit.seconds]: I18n.t('seconds'),
+                [DateUnit.minutes]: I18n.t('minutes'),
+                [DateUnit.hours]: I18n.t('hours'),
+                [DateUnit.days]: I18n.t('days'),
+                [DateUnit.weeks]: I18n.t('weeks'),
+                [DateUnit.months]: I18n.t('months'),
+                [DateUnit.years]: I18n.t('years')
+            },
+            {
+                [DateRound.down]: I18n.t('down'),
+                [DateRound.up]: I18n.t('up'),
+                [DateRound.nearest]: I18n.t('to the nearest')
             },
             {
                 [WebhookAuth.none]: I18n.t('none'),

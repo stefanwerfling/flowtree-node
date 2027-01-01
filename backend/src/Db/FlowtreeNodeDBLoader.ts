@@ -1,4 +1,5 @@
 import {CreateTableDbSetupState0000000000001, DBLoader, DbSetupState} from '@stefanwerfling/figtree';
+import {CounterEntity} from './Entities/CounterEntity.js';
 import {CredentialEntity} from './Entities/CredentialEntity.js';
 import {PeerEntity} from './Entities/PeerEntity.js';
 import {PluginEntity} from './Entities/PluginEntity.js';
@@ -15,6 +16,7 @@ import {
     AlterTablePluginIsolated1767000000008,
     AlterTableProcessStartedBy1767000000012,
     AlterTableProcessSummary1767000000013,
+    CreateTableCounter1767000000014,
     CreateTableCredential1767000000005,
     CreateTablePeer1767000000006,
     CreateTablePlugin1767000000007,
@@ -41,7 +43,7 @@ export class FlowtreeNodeDBLoader extends DBLoader {
     public static override async loadEntities(): Promise<EntityClass[]> {
         return [DbSetupState, UserEntity, WorkflowDefinitionEntity, ProcessEntity, ProcessTokenEntity, CredentialEntity, PeerEntity, PluginEntity,
             UserGroupEntity, UserGroupMemberEntity, TaskEntity, TaskCandidateEntity,
-            WorkflowPermissionEntity];
+            WorkflowPermissionEntity, CounterEntity];
     }
 
     public static override loadMigrations(): EntityClass[] {
@@ -59,7 +61,8 @@ export class FlowtreeNodeDBLoader extends DBLoader {
             CreateTableTask1767000000010,
             CreateTableWorkflowPermission1767000000011,
             AlterTableProcessStartedBy1767000000012,
-            AlterTableProcessSummary1767000000013
+            AlterTableProcessSummary1767000000013,
+            CreateTableCounter1767000000014
         ];
     }
 

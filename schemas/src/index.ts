@@ -1,4 +1,5 @@
 export * from './Entries/Webhook.js';
+export * from './Entries/SharedCounter.js';
 export * from './ACL/Rights.js';
 export * from './Routes/Credential.js';
 export * from './Routes/Group.js';

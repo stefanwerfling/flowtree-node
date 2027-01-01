@@ -53,8 +53,9 @@ export class ConditionConfigForm {
      * @param {Record<string, unknown>} config
      * @param {boolean} _readOnly
      * @param {ParamWidgets} _widgets
+     * @param {string} [intro] text above the rules (default: the ports of a Condition)
      */
-    public constructor(config: Record<string, unknown>, protected readonly _readOnly: boolean, protected readonly _widgets: ParamWidgets = new ParamWidgets(undefined)) {
+    public constructor(config: Record<string, unknown>, protected readonly _readOnly: boolean, protected readonly _widgets: ParamWidgets = new ParamWidgets(undefined), intro?: string) {
         this._element = jQuery('<div class="ft-condition-form"/>');
 
         const rules = Array.isArray(config.rules) ?
@@ -62,7 +63,7 @@ export class ConditionConfigForm {
             [{field: config.field, op: config.op, value: config.value, valueFrom: config.valueFrom, ignoreCase: config.ignoreCase}];
 
         jQuery('<p class="text-body-secondary small mb-2"/>')
-        .text(I18n.t('The entry continues on "true" when the rules apply, else on "false".'))
+        .text(intro ?? I18n.t('The entry continues on "true" when the rules apply, else on "false".'))
         .appendTo(this._element);
 
         const group = this._group(typeof config.match === 'string' ? config.match : ConditionMatch.all, rules, true);

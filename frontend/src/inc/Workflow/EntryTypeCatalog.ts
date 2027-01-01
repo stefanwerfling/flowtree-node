@@ -244,7 +244,19 @@ export class EntryTypeCatalog {
             Webhook: 'fa-globe',
             ErrorTrigger: 'fa-triangle-exclamation',
             RespondWebhook: 'fa-reply',
-            HttpRequest: 'fa-cloud-arrow-up'
+            HttpRequest: 'fa-cloud-arrow-up',
+            Filter: 'fa-filter',
+            Sort: 'fa-arrow-down-wide-short',
+            Limit: 'fa-scissors',
+            Unique: 'fa-fingerprint',
+            Fields: 'fa-table-columns',
+            Json: 'fa-code',
+            Text: 'fa-font',
+            DateTime: 'fa-calendar-days',
+            Calculate: 'fa-calculator',
+            StopError: 'fa-circle-stop',
+            Counter: 'fa-arrow-up-1-9',
+            SharedCounter: 'fa-hashtag'
         };
 
         if (byType[type] !== undefined) {

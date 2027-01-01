@@ -35,6 +35,11 @@ export class ParamWidgets {
     public static readonly ROOT = 'params.';
 
     /**
+     * Config keys that name where a result goes: their path may be new (no "not known" warning).
+     */
+    public static readonly TARGETS: readonly string[] = ['target', 'removed'];
+
+    /**
      * Known params (null: not loaded yet).
      * @protected
      */
@@ -47,6 +52,12 @@ export class ParamWidgets {
     protected _targets: ItemsTarget[] = [];
 
     /**
+     * Known params and the test run values once loaded.
+     * @protected
+     */
+    protected _loaded: Promise<{items: PathItem2[]; samples: Record<string, unknown> | null;}> = Promise.resolve({items: [], samples: null});
+
+    /**
      * Constructor.
      * @param {Promise<EntryParamFlow|null>|undefined} params
      * @param {(id: string) => string} [entryName]
@@ -55,15 +66,81 @@ export class ParamWidgets {
     public constructor(params: Promise<EntryParamFlow | null> | undefined, protected readonly _entryName?: (id: string) => string, samples?: Promise<Record<string, unknown> | null>) {
         const safeSamples = (samples ?? Promise.resolve(null)).catch((): null => null);
 
-        params?.then(async(flow: EntryParamFlow | null): Promise<void> => {
-            this._items = ParamWidgets.withSamples((flow?.input ?? []).map((s: ParamSpec): PathItem2 => this._item(s)), await safeSamples, I18n.t('test run'));
+        if (params === undefined) {
+            return;
+        }
 
-            for (const target of this._targets) {
-                target.setItems(this._items);
-            }
-        }).catch((e: unknown): void => {
+        this._loaded = params.then(async(flow: EntryParamFlow | null): Promise<{items: PathItem2[]; samples: Record<string, unknown> | null;}> => {
+            const values = await safeSamples;
+
+            this._setItems(ParamWidgets.withSamples((flow?.input ?? []).map((s: ParamSpec): PathItem2 => this._item(s)), values, I18n.t('test run')));
+
+            return {items: this._items ?? [], samples: values};
+        });
+        this._loaded.catch((e: unknown): void => {
             console.error(e);
         });
+    }
+
+    /**
+     * Widgets for rules on the elements of a list (Filter): the params plus the element `as`, its index `asIndex`
+     * and the fields of the first element of the test run.
+     * @param {string} field path of the list
+     * @param {string} as name of the element
+     * @returns {ParamWidgets}
+     */
+    public element(field: string, as: string): ParamWidgets {
+        const child = new ParamWidgets(undefined, this._entryName);
+
+        child._loaded = this._loaded.then(({items, samples}): {items: PathItem2[]; samples: Record<string, unknown> | null;} => {
+            const list = samples === null || field === '' ? undefined : ParamWidgets._at(samples, field);
+            const first: unknown = Array.isArray(list) ? list[0] : undefined;
+            const own = ParamWidgets.withSamples([
+                {path: as, type: 'unknown', description: I18n.t('Element of %s', field)},
+                {path: `${as}Index`, type: 'number', description: I18n.t('Position of the element, from 0')}
+            ], first === undefined ? null : {[as]: first}, I18n.t('test run'));
+
+            child._setItems([...own, ...items.filter((i: PathItem2): boolean => i.path !== as && i.path !== `${as}Index`)]);
+
+            return {items: child._items ?? [], samples: samples};
+        });
+        child._loaded.catch((): void => undefined);
+
+        return child;
+    }
+
+    /**
+     * Value at a dotted path of the samples.
+     * @param {Record<string, unknown>} values
+     * @param {string} path
+     * @returns {unknown}
+     * @protected
+     */
+    protected static _at(values: Record<string, unknown>, path: string): unknown {
+        let value: unknown = values;
+
+        for (const key of path.split('.')) {
+            if (value === null || typeof value !== 'object') {
+                return undefined;
+            }
+
+            value = (value as Record<string, unknown>)[key];
+        }
+
+        return value;
+    }
+
+    /**
+     * Set the known params and feed the waiting widgets.
+     * @param {PathItem2[]} items
+     * @protected
+     */
+    protected _setItems(items: PathItem2[]): void {
+        this._items = items;
+
+        for (const target of this._targets) {
+            target.setItems(items);
+        }
     }
 
     /**
@@ -367,7 +444,8 @@ export class ParamWidgets {
 
             switch (hint.widget) {
                 case ConfigWidget.path: {
-                    const picker = this.path(typeof value === 'string' ? value : '', readOnly);
+                    const isTarget = ParamWidgets.TARGETS.includes(path.split('.').pop() ?? '');
+                    const picker = this.path(typeof value === 'string' ? value : '', readOnly, isTarget ? I18n.t('new or existing path') : undefined, isTarget);
 
                     return {
                         getElement: (): JQuery => picker.getElement(),
