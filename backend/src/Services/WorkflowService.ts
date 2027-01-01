@@ -1,6 +1,7 @@
 import {DBHelper, VtsSchemaCompiler} from '@stefanwerfling/figtree';
 import {
     type AnyEntryHandler,
+    type ConditionConfig,
     SchemaIssues,
     Ports,
     type PortDefinition,
@@ -130,6 +131,9 @@ export class WorkflowService {
         const result: WorkflowTrigger[] = [];
 
         for (const entry of definition.entries) {
+            const filter = (entry.config as {filter?: ConditionConfig;}).filter;
+            const filtered = filter === undefined ? {} : {filter: filter};
+
             if (entry.type === ScheduleHandler.TYPE) {
                 let next: number | null = null;
 
@@ -139,13 +143,13 @@ export class WorkflowService {
                     // broken config: no next run
                 }
 
-                result.push({entry: entry.id, type: entry.type, next: next});
+                result.push({entry: entry.id, type: entry.type, next: next, ...filtered});
             } else if (entry.type === WebhookHandler.TYPE) {
                 const config = entry.config as WebhookConfig;
 
-                result.push({entry: entry.id, type: entry.type, method: config.method ?? WebhookMethod.POST, path: WebhookPath.normalize(String(config.path ?? ''))});
+                result.push({entry: entry.id, type: entry.type, method: config.method ?? WebhookMethod.POST, path: WebhookPath.normalize(String(config.path ?? '')), ...filtered});
             } else if (entry.type === ErrorTriggerHandler.TYPE) {
-                result.push({entry: entry.id, type: entry.type});
+                result.push({entry: entry.id, type: entry.type, ...filtered});
             }
         }
 

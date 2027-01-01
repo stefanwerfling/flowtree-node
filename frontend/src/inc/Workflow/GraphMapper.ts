@@ -7,9 +7,11 @@ import type {
     WorkflowNodeType,
     WorkflowNote
 } from 'jsngraph/workflow';
+import {I18n} from '../I18n/I18n';
 import {JsonText} from '../Utils/JsonText';
 import type {EntryNodeData, EntryNodeMeta, EntryPorts} from './EntryNodeMeta';
 import {EntryTypeCatalog} from './EntryTypeCatalog';
+import {TriggerFilterText} from './TriggerFilterText';
 
 /**
  * Editor data stored in the definition meta (sticky notes and groups of jsNGraph).
@@ -121,6 +123,15 @@ export class GraphMapper {
             case 'MaxTry':
                 detail = typeof c.max === 'number' ? `× ${c.max}` : '';
                 break;
+
+            case 'Schedule':
+            case 'ErrorTrigger':
+            case 'Webhook': {
+                const filter = TriggerFilterText.short(c.filter);
+
+                detail = filter === '' ? '' : I18n.t('only if %s', filter);
+                break;
+            }
 
             case 'GlobalData': {
                 const keys = c.values !== null && typeof c.values === 'object' ? Object.keys(c.values) : [];

@@ -1047,5 +1047,9 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'read global values into the params': 'Globale Werte in die Parameter lesen',
     'delete global values': 'Globale Werte löschen',
     'Start only when the filter applies': 'Nur starten, wenn der Filter zutrifft',
-    'Rules on the values the process would start with. A call or run that does not match starts nothing.': 'Regeln auf die Werte, mit denen der Prozess starten würde. Ein Aufruf oder Lauf, der nicht passt, startet nichts.'
+    'Rules on the values the process would start with. A call or run that does not match starts nothing.': 'Regeln auf die Werte, mit denen der Prozess starten würde. Ein Aufruf oder Lauf, der nicht passt, startet nichts.',
+    '%d rules (any)': '%d Regeln (eine)',
+    '%d rules (all)': '%d Regeln (alle)',
+    'only if %s': 'nur wenn %s',
+    'Starts only when the filter applies': 'Startet nur, wenn der Filter zutrifft'
 };

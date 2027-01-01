@@ -1,4 +1,4 @@
-import {SchemaCompileIssueData, SchemaConfigFieldHint, SchemaParamSpec, SchemaRecordUnknown, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
+import {SchemaCompileIssueData, SchemaConditionConfig, SchemaConfigFieldHint, SchemaParamSpec, SchemaRecordUnknown, SchemaWorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
 import {SchemaDefaultReturn} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
@@ -7,7 +7,8 @@ export const SchemaWorkflowTrigger = Vts.object({
     type: Vts.string({description: 'Entry type: Schedule, Webhook, ErrorTrigger'}),
     next: Vts.optional(Vts.or([Vts.number(), Vts.null()], {description: 'Schedule: next run, Unix ms'})),
     method: Vts.optional(Vts.string({description: 'Webhook: HTTP method'})),
-    path: Vts.optional(Vts.string({description: 'Webhook: path below /hook/<workflow>/'}))
+    path: Vts.optional(Vts.string({description: 'Webhook: path below /hook/<workflow>/'})),
+    filter: Vts.optional(SchemaConditionConfig)
 }, {description: 'A trigger of the latest version'});
 
 export type WorkflowTrigger = ExtractSchemaResultType<typeof SchemaWorkflowTrigger>;

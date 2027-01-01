@@ -88,13 +88,13 @@ describe('Webhook entries', () => {
         const list = WorkflowService.triggers(workflow('a', [
             {id: 'h', type: 'Webhook', config: {path: '/orders/'}},
             {id: 's', type: 'Schedule', config: {rules: [{every: 'minutes', interval: 5}], timezone: 'UTC'}},
-            {id: 'x', type: 'ErrorTrigger', config: {}}
+            {id: 'x', type: 'ErrorTrigger', config: {filter: {field: 'failed.error', op: 'contains', value: 'disk'}}}
         ], []), 0);
 
         expect(list).toEqual([
             {entry: 'h', type: 'Webhook', method: 'POST', path: 'orders'},
             {entry: 's', type: 'Schedule', next: 300_000},
-            {entry: 'x', type: 'ErrorTrigger'}
+            {entry: 'x', type: 'ErrorTrigger', filter: {field: 'failed.error', op: 'contains', value: 'disk'}}
         ]);
         expect(WorkflowService.schedulePreview({rules: [{every: 'cron', cron: '99 * * * *'}]}).errors[0]).toContain('0-59');
     });
