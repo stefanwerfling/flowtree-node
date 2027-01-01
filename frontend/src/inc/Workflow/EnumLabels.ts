@@ -8,6 +8,8 @@ import {
     DateOperation,
     DateRound,
     DateUnit,
+    DebugLevel,
+    GlobalDataMode,
     JsonMode,
     LimitFrom,
     ScheduleUnit,
@@ -139,6 +141,18 @@ export class EnumLabels {
             {
                 [JsonMode.parse]: I18n.t('JSON text to data'),
                 [JsonMode.stringify]: I18n.t('data to JSON text')
+            },
+            {
+                [DebugLevel.severe]: I18n.t('severe'),
+                [DebugLevel.warning]: I18n.t('warning'),
+                [DebugLevel.info]: I18n.t('information'),
+                [DebugLevel.config]: I18n.t('configuration'),
+                [DebugLevel.fine]: I18n.t('detail')
+            },
+            {
+                [GlobalDataMode.set]: I18n.t('store params as global values'),
+                [GlobalDataMode.get]: I18n.t('read global values into the params'),
+                [GlobalDataMode.delete]: I18n.t('delete global values')
             },
             {
                 [TextOperation.between]: I18n.t('part between two texts'),

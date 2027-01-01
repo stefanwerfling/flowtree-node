@@ -91,7 +91,7 @@ export class GraphMapper {
 
     /**
      * Subtitle of a node: the entry type, for some types with the key config (Jump / Anchor name, child workflow,
-     * outcome, max tries), so jumps and outcomes can be read off the graph.
+     * outcome, max tries, global keys), so jumps and outcomes can be read off the graph.
      * @param {string} type
      * @param {unknown} config
      * @returns {string}
@@ -121,6 +121,13 @@ export class GraphMapper {
             case 'MaxTry':
                 detail = typeof c.max === 'number' ? `× ${c.max}` : '';
                 break;
+
+            case 'GlobalData': {
+                const keys = c.values !== null && typeof c.values === 'object' ? Object.keys(c.values) : [];
+
+                detail = keys.length === 0 ? '' : `${text(c.mode)} ${keys.join(', ')}`.trim();
+                break;
+            }
         }
 
         return detail === '' ? type : `${type} ${type === 'Jump' || type === 'Anchor' || type === 'MaxTry' ? '' : '· '}${detail}`;

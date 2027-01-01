@@ -1035,5 +1035,15 @@ export const DE_UI: Readonly<Record<string, string>> = {
     '%d days': '%d Tage',
     'node default: %s': 'Standard des Knotens: %s',
     'Deletes ended and aborted processes older than %s and failed ones older than %s, with their sub-processes and tasks. The retention of a workflow wins over these node defaults.': 'Löscht beendete und abgebrochene Prozesse älter als %s und fehlgeschlagene älter als %s, samt Unterprozessen und Aufgaben. Die Aufbewahrung eines Workflows geht diesen Standardwerten des Knotens vor.',
-    '%d process(es) deleted': '%d Prozess(e) gelöscht'
+    '%d process(es) deleted': '%d Prozess(e) gelöscht',
+    'Log level': 'Log-Stufe',
+    'Append the params': 'Parameter anhängen',
+    'Mode': 'Modus',
+    'Global key and param': 'Globaler Schlüssel und Parameter',
+    'severe': 'schwer',
+    'configuration': 'Konfiguration',
+    'detail': 'Detail',
+    'store params as global values': 'Parameter als globale Werte speichern',
+    'read global values into the params': 'Globale Werte in die Parameter lesen',
+    'delete global values': 'Globale Werte löschen'
 };
