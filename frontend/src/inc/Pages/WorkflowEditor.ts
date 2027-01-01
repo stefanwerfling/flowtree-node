@@ -6,6 +6,7 @@ import {
     type WorkflowClickEvent,
     WorkflowEditor as GraphEditor,
     type WorkflowEditorEvents,
+    type WorkflowMenuEvent,
     type WorkflowNodeData,
     type WorkflowNodeInput,
     type WorkflowNodeType
@@ -20,6 +21,7 @@ import {Html} from '../Utils/Html';
 import {Toast} from '../Utils/Toast';
 import {EntryDialog, type EntryDialogContext} from '../Workflow/EntryDialog';
 import type {EntryRelatedLink} from '../Workflow/EntryForm';
+import {CanvasMenu, type CanvasMenuItem} from '../Workflow/CanvasMenu';
 import {CanvasSearch} from '../Workflow/CanvasSearch';
 import {EntryInspector} from '../Workflow/EntryInspector';
 import type {EntryNodeData, EntryNodeMeta} from '../Workflow/EntryNodeMeta';
@@ -63,6 +65,12 @@ export class WorkflowEditor extends BasePage {
      * @protected
      */
     protected _minimap: boolean = WorkflowEditor._minimapStored();
+
+    /**
+     * Search field above the canvas.
+     * @protected
+     */
+    protected _search: CanvasSearch | null = null;
 
     /**
      * Name (the Workflows menu entry stays active).
@@ -404,6 +412,8 @@ export class WorkflowEditor extends BasePage {
         this._runBar = jQuery('<div/>').appendTo(body);
 
         const search = new CanvasSearch((): GraphEditor | null => this._editor);
+
+        this._search = search;
         const onKey = (event: KeyboardEvent): void => {
             const target = event.target as HTMLElement | null;
             const typing = target !== null && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -418,6 +428,7 @@ export class WorkflowEditor extends BasePage {
         window.addEventListener('keydown', onKey);
         this._onUnload((): void => {
             window.removeEventListener('keydown', onKey);
+            CanvasMenu.close();
         });
 
         const row = jQuery('<div class="row g-2"/>').appendTo(body);
@@ -508,6 +519,22 @@ export class WorkflowEditor extends BasePage {
 
         editor.on('nodeDblClick', (event: WorkflowClickEvent): void => {
             this._openEntry(event.id).then();
+        });
+
+        editor.on('nodeContextMenu', (event: WorkflowMenuEvent): void => {
+            CanvasMenu.show(event.originalEvent, this._nodeMenu(event.id));
+        });
+
+        editor.on('connectionContextMenu', (event: WorkflowMenuEvent): void => {
+            CanvasMenu.show(event.originalEvent, this._readOnly ? [] : [
+                {label: I18n.t('Delete connection'), icon: 'fa-trash', danger: true, run: (): void => {
+                    editor.disconnect(event.id);
+                }}
+            ]);
+        });
+
+        editor.on('backgroundContextMenu', (event: WorkflowEditorEvents['backgroundContextMenu']): void => {
+            CanvasMenu.show(event.originalEvent, this._backgroundMenu(event.originalEvent));
         });
 
         editor.on('addRequest', (request: WorkflowEditorEvents['addRequest']): void => {
@@ -1022,6 +1049,101 @@ export class WorkflowEditor extends BasePage {
         } catch {
             // private mode: the switch works for this page only
         }
+    }
+
+    /**
+     * Context menu of an entry (the selection: a right click selects the entry when it was not selected).
+     * @param {string} id
+     * @returns {CanvasMenuItem[]}
+     * @protected
+     */
+    protected _nodeMenu(id: string): CanvasMenuItem[] {
+        const editor = this._editor;
+        const node = editor?.getNode(id);
+
+        if (editor === null || node === undefined) {
+            return [];
+        }
+
+        const ids = editor.getSelection().nodes;
+        const single = ids.length <= 1;
+        const data = GraphMapper.entryOf(node);
+        const disabled = ids.every((n: string): boolean => editor.getNode(n)?.disabled === true);
+        const items: CanvasMenuItem[] = [];
+
+        if (single) {
+            items.push({label: this._readOnly ? I18n.t('Show entry') : I18n.t('Edit entry'), icon: 'fa-sliders', run: (): Promise<void> => this._openEntry(id)});
+
+            for (const link of data === null ? [] : this._related(id, data)) {
+                items.push({label: link.label, icon: link.icon, run: link.open});
+            }
+
+            items.push({label: I18n.t('Copy entry id'), icon: 'fa-copy', run: async(): Promise<void> => {
+                await navigator.clipboard.writeText(id);
+                Toast.success(I18n.t('Copied: %s', id));
+            }});
+        }
+
+        if (!this._readOnly) {
+            items.push(
+                {label: null},
+                {label: single ? I18n.t('Duplicate') : I18n.t('Duplicate %d entries', ids.length), icon: 'fa-clone', run: (): void => {
+                    editor.duplicateSelection();
+                }},
+                {label: disabled ? I18n.t('Enable') : I18n.t('Disable'), icon: disabled ? 'fa-toggle-on' : 'fa-toggle-off', run: (): void => {
+                    editor.setDisabled(ids, !disabled);
+                }},
+                {label: null},
+                {label: single ? I18n.t('Delete') : I18n.t('Delete %d entries', ids.length), icon: 'fa-trash', danger: true, run: (): void => {
+                    editor.remove(ids);
+                }}
+            );
+        }
+
+        return items;
+    }
+
+    /**
+     * Context menu of the empty canvas: add an entry at the click, fit, tidy up.
+     * @param {MouseEvent} event
+     * @returns {CanvasMenuItem[]}
+     * @protected
+     */
+    protected _backgroundMenu(event: MouseEvent): CanvasMenuItem[] {
+        const editor = this._editor;
+        const items: CanvasMenuItem[] = [];
+
+        if (editor === null) {
+            return items;
+        }
+
+        if (!this._readOnly && this._catalog !== null) {
+            const catalog = this._catalog;
+            const x = event.clientX;
+            const y = event.clientY;
+
+            items.push({label: I18n.t('Add entry here'), icon: 'fa-plus', run: (): void => {
+                NodePickerDialog.open(catalog.nodeTypes(), (type: string): void => {
+                    editor.dropAt(this._nodeInput(type), x, y);
+                }, catalog);
+            }});
+        }
+
+        items.push({label: I18n.t('Fit'), icon: 'fa-expand', run: (): void => {
+            editor.fit();
+        }});
+
+        if (!this._readOnly) {
+            items.push({label: I18n.t('Tidy up'), icon: 'fa-wand-magic-sparkles', run: (): void => {
+                editor.tidyUp();
+            }});
+        }
+
+        items.push({label: I18n.t('Find entry'), icon: 'fa-magnifying-glass', run: (): void => {
+            this._search?.focus();
+        }});
+
+        return items;
     }
 
     /**

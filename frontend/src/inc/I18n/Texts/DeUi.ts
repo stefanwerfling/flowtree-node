@@ -1010,5 +1010,14 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'A definition downloaded from a workflow editor (JSON).': 'Eine aus einem Workflow-Editor heruntergeladene Definition (JSON).',
     '%s: %d entries': '%s: %d Elemente',
     'The file is no JSON.': 'Die Datei ist kein JSON.',
-    'The file is no workflow definition (format 2): %s': 'Die Datei ist keine Workflow-Definition (Format 2): %s'
+    'The file is no workflow definition (format 2): %s': 'Die Datei ist keine Workflow-Definition (Format 2): %s',
+    'Delete connection': 'Verbindung löschen',
+    'Show entry': 'Element anzeigen',
+    'Edit entry': 'Element bearbeiten',
+    'Copy entry id': 'Element-Id kopieren',
+    'Copied: %s': 'Kopiert: %s',
+    'Duplicate': 'Duplizieren',
+    'Duplicate %d entries': '%d Elemente duplizieren',
+    'Delete %d entries': '%d Elemente löschen',
+    'Add entry here': 'Element hier hinzufügen'
 };
