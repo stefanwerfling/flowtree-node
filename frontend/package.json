@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#f39e2912b20379ff5e9220c316cf8a648f8796dd",
+    "@stefanwerfling/flowtree": "git+https://github.com/stefanwerfling/flowtree.git#7017c952b518147c3652ca0f6551da3904ffe4a8",
     "admin-lte": "^4.10.6",
     "bambooo": "git+https://github.com/stefanwerfling/bambooo.git#8c0a30282eb4b2c0ca323c47a3b8a8fe4c03ce4b",
     "bootstrap": "^5.3.9",

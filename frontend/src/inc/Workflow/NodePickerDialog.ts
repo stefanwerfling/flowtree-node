@@ -100,14 +100,14 @@ export class NodePickerDialog {
                     continue;
                 }
 
-                const category = meta?.start === true ? 'trigger' : meta?.category ?? 'other';
+                const category = meta === undefined ? 'other' : EntryTypeCatalog.groupOf(meta);
                 const list = groups.get(category) ?? [];
 
                 list.push(t);
                 groups.set(category, list);
             }
 
-            for (const category of [...groups.keys()].sort()) {
+            for (const category of [...groups.keys()].sort((a: string, b: string): number => catalog?.compareCategories(a, b) ?? a.localeCompare(b))) {
                 Html.text(Palette.categoryLabel(category), 'div', 'ft-palette-category').appendTo(all);
 
                 const grid = jQuery('<div class="ft-pick-grid mb-2"/>').appendTo(all);

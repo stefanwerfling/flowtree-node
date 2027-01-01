@@ -2,6 +2,7 @@ import {hostname} from 'node:os';
 import {
     BackendCluster,
     ClusterEvents,
+    DBHelper,
     Logger,
     RedisClient,
     RedisClusterQueue,
@@ -15,6 +16,8 @@ import {
 } from '@stefanwerfling/flowtree';
 import {ServiceImportance, ServiceStatus} from 'figtree-schemas';
 import {FlowtreeNodeConfig} from '../Config/FlowtreeNodeConfig.js';
+import {WorkflowDefinitionEntity} from '../Db/Entities/WorkflowDefinitionEntity.js';
+import {registerNodeHandlers} from '../Entries/NodeHandlers.js';
 import {Federation, type FederationEvent} from '../Federation/Federation.js';
 import {HttpFederationTransport} from '../Federation/HttpFederationTransport.js';
 import {NODE_VERSION} from '../Version.js';
@@ -27,6 +30,7 @@ import {VaultCrypto} from '../Engine/VaultCrypto.js';
 import {EntryPluginService} from './EntryPluginService.js';
 import {EventHub} from './EventHub.js';
 import {PeerService} from './PeerService.js';
+import {WebhookService} from './WebhookService.js';
 
 /**
  * Worker roles that consume the execution queue (all roles when the process is not a cluster worker).
@@ -76,7 +80,7 @@ export class EngineService extends ServiceAbstract {
      * Constructor.
      * @param {EntryHandlerRegistry} handlers default: the basic entries of flowtree
      */
-    public constructor(handlers: EntryHandlerRegistry = registerBasicHandlers(new EntryHandlerRegistry())) {
+    public constructor(handlers: EntryHandlerRegistry = registerNodeHandlers(registerBasicHandlers(new EntryHandlerRegistry()))) {
         super(EngineService.NAME, ['mariadb', 'redis', EntryPluginService.NAME]);
         this._handlers = handlers;
         EngineService._instance = this;
@@ -191,10 +195,84 @@ export class EngineService extends ServiceAbstract {
             }
         });
 
+        await this._startTriggers(options.webhook_rate);
+
         if (BackendCluster.matchesRole(ENGINE_WORKER_ROLES)) {
             this._consumer = await this._engine.listen({concurrency: options.concurrency ?? 4});
             Logger.getLogger().info(`EngineService: node ${this._nodeId} consumes the execution queue`);
         }
+    }
+
+    /**
+     * Triggers (Schedule, ErrorTrigger in the engine; Webhook here) of the latest version of every workflow, updated
+     * by the workflow events of the cluster (every node serves the webhooks).
+     * @param {number} [webhookRate] calls per webhook and minute
+     * @protected
+     */
+    protected async _startTriggers(webhookRate?: number): Promise<void> {
+        const engine = this.getEngine();
+        const store = this.getStore();
+        const hooks = WebhookService.getInstance();
+
+        if (webhookRate !== undefined && webhookRate > 0) {
+            hooks.rate = webhookRate;
+        }
+
+        hooks.setHost({
+            start: async(hook, params) => engine.start(hook.workflow, {
+                version: hook.version,
+                start: hook.entry,
+                params: params,
+                tenant: hook.tenant,
+                triggerSource: WebhookService.SOURCE
+            }),
+            get: async(id: string) => engine.get(id),
+            secret: async(hook, ref) => (await this.getVault().resolve(ref, {
+                node: this._nodeId,
+                tenant: hook.tenant,
+                process: WebhookService.SOURCE,
+                workflow: hook.workflow,
+                entry: hook.entry
+            })).reveal(),
+            now: (): number => Date.now(),
+            sleep: async(ms: number): Promise<void> => new Promise<void>((resolve) => {
+                setTimeout(resolve, ms);
+            })
+        });
+
+        const register = async(id: string): Promise<void> => {
+            const definition = await store.loadDefinition(id);
+
+            if (definition !== null) {
+                engine.triggers.register(definition);
+                hooks.register(definition);
+            }
+        };
+
+        const rows = await (await DBHelper.getRepository(WorkflowDefinitionEntity)).createQueryBuilder('d')
+        .select('DISTINCT d.workflow_id', 'id')
+        .getRawMany<{id: string;}>();
+
+        for (const row of rows) {
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                await register(row.id);
+            } catch (e) {
+                Logger.getLogger().warn(`EngineService: triggers of ${row.id} not loaded: ${e instanceof Error ? e.message : String(e)}`);
+            }
+        }
+
+        await ClusterEvents.on(EventHub.CHANNEL_NODE, async(message: unknown): Promise<void> => {
+            const event = message as {type?: string; id?: string;};
+
+            if (event.type === 'workflow' && typeof event.id === 'string') {
+                await register(event.id).catch((e: unknown): void => {
+                    Logger.getLogger().warn(`EngineService: triggers of ${event.id ?? ''} not updated: ${String(e)}`);
+                });
+            }
+        });
+
+        Logger.getLogger().info(`EngineService: ${engine.triggers.list().length} trigger(s), ${hooks.list().length} webhook(s)`);
     }
 
     public override async stop(): Promise<void> {

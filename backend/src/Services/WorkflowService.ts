@@ -6,28 +6,39 @@ import {
     type PortDefinition,
     type ProcessState,
     ProcessStatus,
+    type ScheduleConfig,
+    ScheduleHandler,
+    ScheduleRules,
+    SchemaScheduleConfig,
+    ErrorTriggerHandler,
     type TraceRecord,
     StoreException,
     type WorkflowDefinition,
     WorkflowCompiler,
     WorkflowParams
 } from '@stefanwerfling/flowtree';
-import type {
-    EntrySample,
-    EntryPortsResponse,
-    LatestRun,
-    LatestRunEntry,
-    FollowUp,
-    EntryTypeInfo,
-    PortInfo,
-    WorkflowParamsResponse,
-    WorkflowSaveResponse,
-    WorkflowSummary,
-    WorkflowVersion
+import {
+    type EntrySample,
+    type EntryPortsResponse,
+    type LatestRun,
+    type LatestRunEntry,
+    type FollowUp,
+    type EntryTypeInfo,
+    type PortInfo,
+    type SchedulePreviewResponse,
+    type WebhookConfig,
+    type WorkflowParamsResponse,
+    type WorkflowSaveResponse,
+    type WorkflowSummary,
+    type WorkflowTrigger,
+    type WorkflowVersion,
+    WebhookMethod
 } from 'flowtree-node-schemas';
 import {StatusCodes} from 'figtree-schemas';
 import type {SchemaErrors} from 'vts';
 import {ProcessEntity} from '../Db/Entities/ProcessEntity.js';
+import {WebhookHandler} from '../Entries/WebhookHandler.js';
+import {WebhookPath} from '../Entries/WebhookPath.js';
 import {WorkflowDefinitionEntity} from '../Db/Entities/WorkflowDefinitionEntity.js';
 import {EngineService} from './EngineService.js';
 import {EntryPluginService} from './EntryPluginService.js';
@@ -123,11 +134,71 @@ export class WorkflowService {
                     summary.description = parsed.description;
                 }
 
+                const triggers = WorkflowService.triggers(parsed, Date.now());
+
+                if (triggers.length > 0) {
+                    summary.triggers = triggers;
+                }
+
                 result.push(summary);
             }
         }
 
         return result.sort((a: WorkflowSummary, b: WorkflowSummary): number => a.name.localeCompare(b.name));
+    }
+
+    /**
+     * Triggers of a definition (list view): next run of the schedules, method and path of the webhooks.
+     * @param {WorkflowDefinition} definition
+     * @param {number} now
+     * @returns {WorkflowTrigger[]}
+     */
+    public static triggers(definition: WorkflowDefinition, now: number): WorkflowTrigger[] {
+        const result: WorkflowTrigger[] = [];
+
+        for (const entry of definition.entries) {
+            if (entry.type === ScheduleHandler.TYPE) {
+                let next: number | null = null;
+
+                try {
+                    next = ScheduleRules.next(entry.config as ScheduleConfig, now);
+                } catch {
+                    // broken config: no next run
+                }
+
+                result.push({entry: entry.id, type: entry.type, next: next});
+            } else if (entry.type === WebhookHandler.TYPE) {
+                const config = entry.config as WebhookConfig;
+
+                result.push({entry: entry.id, type: entry.type, method: config.method ?? WebhookMethod.POST, path: WebhookPath.normalize(String(config.path ?? ''))});
+            } else if (entry.type === ErrorTriggerHandler.TYPE) {
+                result.push({entry: entry.id, type: entry.type});
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Next runs of a Schedule config.
+     * @param {unknown} config
+     * @param {number} count
+     * @returns {SchedulePreviewResponse}
+     */
+    public static schedulePreview(config: unknown, count: number = 5): SchedulePreviewResponse {
+        const errors: SchemaErrors = [];
+
+        if (!SchemaScheduleConfig.validate(config, errors)) {
+            return {statusCode: StatusCodes.OK, runs: [], errors: flattenSchemaErrors(errors).map((e): string => `${e.path}: ${e.message}`)};
+        }
+
+        const issues = ScheduleRules.check(config);
+
+        if (issues.length > 0) {
+            return {statusCode: StatusCodes.OK, runs: [], errors: issues};
+        }
+
+        return {statusCode: StatusCodes.OK, runs: ScheduleRules.upcoming(config, Date.now(), Math.max(1, Math.min(count, 20))), errors: []};
     }
 
     /**

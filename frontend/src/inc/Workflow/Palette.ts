@@ -69,16 +69,37 @@ export class Palette {
     public static categoryLabel(category: string): string {
         switch (category) {
             case 'trigger':
-                return I18n.t('trigger');
+                return I18n.t('Triggers');
 
             case 'flow':
-                return I18n.t('flow');
+                return I18n.t('Flow');
 
             case 'data':
-                return I18n.t('data');
+                return I18n.t('Fields');
+
+            case 'list':
+                return I18n.t('Lists');
+
+            case 'text':
+                return I18n.t('Text');
+
+            case 'date':
+                return I18n.t('Date & time');
+
+            case 'math':
+                return I18n.t('Math');
+
+            case 'human':
+                return I18n.t('People');
+
+            case 'message':
+                return I18n.t('Messages');
 
             case 'integration':
-                return I18n.t('integration');
+                return I18n.t('Integration');
+
+            case 'code':
+                return I18n.t('Code');
 
             case 'other':
                 return I18n.t('other');
@@ -104,23 +125,13 @@ export class Palette {
                 continue;
             }
 
-            const category = info.start ? 'trigger' : info.category ?? 'other';
+            const category = EntryTypeCatalog.groupOf(info);
             const list = groups.get(category) ?? [];
             list.push(info);
             groups.set(category, list);
         }
 
-        const categories = [...groups.keys()].sort((a: string, b: string): number => {
-            if (a === 'trigger') {
-                return -1;
-            }
-
-            if (b === 'trigger') {
-                return 1;
-            }
-
-            return a.localeCompare(b);
-        });
+        const categories = [...groups.keys()].sort((a: string, b: string): number => this._catalog.compareCategories(a, b));
 
         for (const category of categories) {
             Html.text(Palette.categoryLabel(category), 'div', 'ft-palette-category').appendTo(this._list);

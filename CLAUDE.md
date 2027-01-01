@@ -43,6 +43,14 @@ start permissions (table `workflow_permission`, not versioned), start with the s
 disabled until enabled in table `plugin`, applied on restart, collisions fail the plugin; optional per plugin `isolated` = run() in an own flowtree `EntryPluginWorkers` pool, heap limit `plugins.worker_heap_mb`), `Routes/` (figtree
 `DefaultRoute`, `/json/v1/<base>/<name>`), `Ws/`
 (`/ws/v1/events`), `Application/` (app wiring, first-admin hook).
+Triggers (E1 of flowtree `docs/entries-roadmap.md`): Schedule and ErrorTrigger live in the flowtree core and are fired
+by `ProcessEngine.triggers` (`Services/ScheduleJob` = cluster-exclusive tick every second, config `schedule_cron`);
+the node-only entries `Webhook` + `RespondWebhook` are in `Entries/` (`registerNodeHandlers`, schemas in
+`schemas/src/Entries/Webhook.ts`), served by `Services/WebhookService` via `Routes/HookRoute` = `ANY /hook/<workflow>/<path>`
+without session (auth by credential http-header `{name, value}` / basic-auth `{user, password}`, rate per hook
+`webhook_rate`). `EngineService._startTriggers` registers the latest version of every workflow at start and on the
+cluster `workflow` event. Entries that need the server go into `Entries/`, integrations with outside systems into
+plugins, everything that works on params alone into the flowtree core.
 
 ## Commands
 

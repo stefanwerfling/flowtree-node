@@ -27,6 +27,7 @@ import {Session} from '../Session';
 import {Html} from '../Utils/Html';
 import {JsonText} from '../Utils/JsonText';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
+import {ScheduleConfigForm} from './Config/ScheduleConfigForm';
 import {StartConfigForm} from './Config/StartConfigForm';
 import {SwitchConfigForm} from './Config/SwitchConfigForm';
 import {UserTaskConfigForm} from './Config/UserTaskConfigForm';
@@ -34,6 +35,7 @@ import type {EntryNodeData} from './EntryNodeMeta';
 import {EnumLabels} from './EnumLabels';
 import {ParamList} from './ParamList';
 import {ParamWidgets} from './ParamWidgets';
+import {TriggerInfo} from './TriggerInfo';
 
 /**
  * What the form knows about the workflow around the entry.
@@ -59,6 +61,11 @@ export type EntryFormContext = {
      * Open a process (link of the sample).
      */
     openProcess?: (id: string) => void;
+
+    /**
+     * Id of the workflow (webhook URL).
+     */
+    workflowId?: string;
 };
 
 /**
@@ -143,6 +150,8 @@ export class EntryForm {
             configForm = new ConditionConfigForm(data.config, readOnly, widgets);
         } else if (data.type === SwitchConfigForm.TYPE) {
             configForm = new SwitchConfigForm(data.config, readOnly, widgets);
+        } else if (data.type === ScheduleConfigForm.TYPE) {
+            configForm = new ScheduleConfigForm(data.config, readOnly, widgets);
         } else if (data.type === StartConfigForm.TYPE) {
             configForm = new StartConfigForm(data.config, readOnly);
         } else {
@@ -158,6 +167,14 @@ export class EntryForm {
         }
 
         paramTab.body.append(configForm.getElement());
+
+        if (TriggerInfo.TYPES.includes(data.type)) {
+            const trigger = new TriggerInfo(data.type, context.workflowId, (): Record<string, unknown> => configForm.getValue());
+
+            configForm.getElement().on('input change', (): void => trigger.changed());
+            configForm.getElement().on('click', 'button', (): void => trigger.changed());
+            paramTab.body.append(trigger.getElement());
+        }
 
         // available values ---------------------------------------------------------------------------------------
         if (context.params !== undefined) {

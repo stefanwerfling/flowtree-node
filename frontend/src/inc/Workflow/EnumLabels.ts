@@ -5,8 +5,10 @@ import {
     JoinMerge,
     JoinMode,
     JoinRest,
+    ScheduleUnit,
     TaskPriority
 } from '@stefanwerfling/flowtree/schemas';
+import {WebhookAuth, WebhookResponse} from 'flowtree-node-schemas';
 import {I18n} from '../I18n/I18n';
 import {ConditionConfigForm} from './Config/ConditionConfigForm';
 
@@ -96,6 +98,25 @@ export class EnumLabels {
                 [FormFieldType.user]: I18n.t('User'),
                 [FormFieldType.info]: I18n.t('Info text'),
                 [FormFieldType.file]: I18n.t('File')
+            },
+            {
+                [ScheduleUnit.seconds]: I18n.t('every N seconds'),
+                [ScheduleUnit.minutes]: I18n.t('every N minutes'),
+                [ScheduleUnit.hours]: I18n.t('every N hours'),
+                [ScheduleUnit.days]: I18n.t('every N days'),
+                [ScheduleUnit.weeks]: I18n.t('weekly (weekdays)'),
+                [ScheduleUnit.months]: I18n.t('every N months'),
+                [ScheduleUnit.cron]: I18n.t('cron expression')
+            },
+            {
+                [WebhookAuth.none]: I18n.t('none'),
+                [WebhookAuth.header]: I18n.t('header token (credential)'),
+                [WebhookAuth.basic]: I18n.t('basic auth (credential)')
+            },
+            {
+                [WebhookResponse.immediately]: I18n.t('immediately (202 with the process id)'),
+                [WebhookResponse.end]: I18n.t('when the process ends or waits'),
+                [WebhookResponse.respond]: I18n.t('by a RespondWebhook entry')
             }
         ];
 

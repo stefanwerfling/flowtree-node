@@ -2,6 +2,16 @@ import {SchemaCompileIssueData, SchemaConfigFieldHint, SchemaParamSpec, SchemaRe
 import {SchemaDefaultReturn} from 'figtree-schemas';
 import {type ExtractSchemaResultType, Vts} from 'vts';
 
+export const SchemaWorkflowTrigger = Vts.object({
+    entry: Vts.string({description: 'Entry id'}),
+    type: Vts.string({description: 'Entry type: Schedule, Webhook, ErrorTrigger'}),
+    next: Vts.optional(Vts.or([Vts.number(), Vts.null()], {description: 'Schedule: next run, Unix ms'})),
+    method: Vts.optional(Vts.string({description: 'Webhook: HTTP method'})),
+    path: Vts.optional(Vts.string({description: 'Webhook: path below /hook/<workflow>/'}))
+}, {description: 'A trigger of the latest version'});
+
+export type WorkflowTrigger = ExtractSchemaResultType<typeof SchemaWorkflowTrigger>;
+
 export const SchemaWorkflowSummary = Vts.object({
     id: Vts.string({description: 'Workflow id'}),
     version: Vts.number({description: 'Latest version'}),
@@ -12,7 +22,8 @@ export const SchemaWorkflowSummary = Vts.object({
     processes: Vts.number({description: 'Processes not ended'}),
     failed: Vts.number({description: 'Failed processes'}),
     lastRun: Vts.or([Vts.number(), Vts.null()], {description: 'Start of the latest process, Unix ms'}),
-    updated: Vts.number({description: 'Unix ms of the latest version'})
+    updated: Vts.number({description: 'Unix ms of the latest version'}),
+    triggers: Vts.optional(Vts.array(SchemaWorkflowTrigger, {description: 'Triggers of the latest version (Schedule, Webhook, ErrorTrigger)'}))
 }, {description: 'Workflow in the list'});
 
 export type WorkflowSummary = ExtractSchemaResultType<typeof SchemaWorkflowSummary>;
@@ -96,9 +107,17 @@ export const SchemaEntryTypeInfo = Vts.object({
 
 export type EntryTypeInfo = ExtractSchemaResultType<typeof SchemaEntryTypeInfo>;
 
+export const SchemaEntryCategoryInfo = Vts.object({
+    key: Vts.string({description: 'Category key (EntryHandler.category)'}),
+    label: Vts.string({description: 'English label'})
+}, {description: 'A group of entry types'});
+
+export type EntryCategoryInfo = ExtractSchemaResultType<typeof SchemaEntryCategoryInfo>;
+
 export const SchemaEntryTypeListResponse = SchemaDefaultReturn.extend({
-    list: Vts.array(SchemaEntryTypeInfo)
-}, {description: 'Entry types'});
+    list: Vts.array(SchemaEntryTypeInfo),
+    categories: Vts.optional(Vts.array(SchemaEntryCategoryInfo))
+}, {description: 'Entry types and the groups in display order'});
 
 export type EntryTypeListResponse = ExtractSchemaResultType<typeof SchemaEntryTypeListResponse>;
 
@@ -227,3 +246,16 @@ export const SchemaLatestRunResponse = SchemaDefaultReturn.extend({
 }, {description: 'The run (null: no run with run data)'});
 
 export type LatestRunResponse = ExtractSchemaResultType<typeof SchemaLatestRunResponse>;
+export const SchemaSchedulePreviewRequest = Vts.object({
+    config: Vts.unknown({description: 'Config of a Schedule entry'}),
+    count: Vts.optional(Vts.number({description: 'Runs (default 5, max 20)'}))
+}, {description: 'Next runs of a Schedule config'});
+
+export type SchedulePreviewRequest = ExtractSchemaResultType<typeof SchemaSchedulePreviewRequest>;
+
+export const SchemaSchedulePreviewResponse = SchemaDefaultReturn.extend({
+    runs: Vts.array(Vts.number(), {description: 'Next runs, Unix ms'}),
+    errors: Vts.array(Vts.string(), {description: 'Problems of the config'})
+}, {description: 'Next runs of a Schedule config'});
+
+export type SchedulePreviewResponse = ExtractSchemaResultType<typeof SchemaSchedulePreviewResponse>;

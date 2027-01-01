@@ -10,8 +10,11 @@ import {
     SchemaLatestRunResponse,
     type EntryPortsResponse,
     type EntryTypeInfo,
+    type EntryTypeListResponse,
     SchemaEntryPortsResponse,
     SchemaEntryTypeListResponse,
+    type SchedulePreviewResponse,
+    SchemaSchedulePreviewResponse,
     SchemaWorkflowGetResponse,
     SchemaWorkflowListResponse,
     SchemaWorkflowParamsResponse,
@@ -64,7 +67,25 @@ export class Workflow {
      * @returns {Promise<EntryTypeInfo[]>}
      */
     public static async entryTypes(): Promise<EntryTypeInfo[]> {
-        return (await ApiCall.get('workflow/entrytypes', SchemaEntryTypeListResponse)).list;
+        return (await Workflow.entryTypeList()).list;
+    }
+
+    /**
+     * Entry types and the groups in display order.
+     * @returns {Promise<EntryTypeListResponse>}
+     */
+    public static async entryTypeList(): Promise<EntryTypeListResponse> {
+        return ApiCall.get('workflow/entrytypes', SchemaEntryTypeListResponse);
+    }
+
+    /**
+     * Next runs of a Schedule config.
+     * @param {unknown} config
+     * @param {number} count
+     * @returns {Promise<SchedulePreviewResponse>}
+     */
+    public static async schedulePreview(config: unknown, count: number = 5): Promise<SchedulePreviewResponse> {
+        return ApiCall.post('workflow/schedule', {config: config, count: count}, SchemaSchedulePreviewResponse);
     }
 
     /**

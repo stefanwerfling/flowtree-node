@@ -28,18 +28,51 @@ export class EntryTypeCatalog {
     protected _portsCache: Map<string, EntryPorts> = new Map<string, EntryPorts>();
 
     /**
+     * Group keys in display order.
+     * @protected
+     */
+    protected _categories: string[] = [];
+
+    /**
      * Load the entry types.
      * @returns {Promise<EntryTypeCatalog>}
      */
     public static async load(): Promise<EntryTypeCatalog> {
         const catalog = new EntryTypeCatalog();
-        const list = await WorkflowApi.entryTypes();
+        const response = await WorkflowApi.entryTypeList();
 
-        for (const info of list) {
+        for (const info of response.list) {
             catalog._types.set(info.type, info);
         }
 
+        catalog._categories = (response.categories ?? []).map((c): string => c.key);
+
         return catalog;
+    }
+
+    /**
+     * Sort groups: the order of the node (flowtree EntryCategories), then the others alphabetically.
+     * @param {string} a
+     * @param {string} b
+     * @returns {number}
+     */
+    public compareCategories(a: string, b: string): number {
+        const order = (key: string): number => {
+            const at = this._categories.indexOf(key);
+
+            return at === -1 ? this._categories.length : at;
+        };
+
+        return order(a) - order(b) || a.localeCompare(b);
+    }
+
+    /**
+     * Group of an entry type in the palette: start entries under trigger.
+     * @param {EntryTypeInfo} info
+     * @returns {string}
+     */
+    public static groupOf(info: EntryTypeInfo): string {
+        return info.start ? 'trigger' : info.category ?? 'other';
     }
 
     /**
@@ -205,7 +238,13 @@ export class EntryTypeCatalog {
             SubWorkflow: 'fa-sitemap',
             NoOp: 'fa-circle-dot',
             Equal: 'fa-equals',
-            FieldTo: 'fa-right-left'
+            FieldTo: 'fa-right-left',
+            UserTask: 'fa-user-check',
+            Schedule: 'fa-clock',
+            Webhook: 'fa-globe',
+            ErrorTrigger: 'fa-triangle-exclamation',
+            RespondWebhook: 'fa-reply',
+            HttpRequest: 'fa-cloud-arrow-up'
         };
 
         if (byType[type] !== undefined) {
@@ -242,10 +281,17 @@ export class EntryTypeCatalog {
         }
 
         const colors: Record<string, string> = {
+            trigger: '#f39c12',
             flow: '#3c8dbc',
             data: '#00a65a',
-            trigger: '#f39c12',
-            integration: '#605ca8'
+            list: '#20a8a8',
+            text: '#6c757d',
+            date: '#d81b60',
+            math: '#8a6d3b',
+            human: '#1f4e9c',
+            message: '#e67e22',
+            integration: '#605ca8',
+            code: '#343a40'
         };
 
         if (colors[category] !== undefined) {

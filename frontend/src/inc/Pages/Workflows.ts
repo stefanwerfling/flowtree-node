@@ -1,6 +1,6 @@
 import {ButtonClass2, ButtonDefault2, ButtonMenu2, ButtonMenuPosition2, Card2, CardBodyType2, Input2, ModalDialogType2} from 'bambooo';
 import {ProcessStatus, type WorkflowDefinition} from '@stefanwerfling/flowtree/schemas';
-import {Right, type WorkflowSummary} from 'flowtree-node-schemas';
+import {Right, type WorkflowSummary, type WorkflowTrigger} from 'flowtree-node-schemas';
 import {Workflow as WorkflowApi} from '../Api/Workflow';
 import {FormDialog} from '../Dialogs/FormDialog';
 import {Nav} from '../Nav';
@@ -149,6 +149,17 @@ export class Workflows extends BasePage {
             document.createTextNode(` · v${wf.version}${wf.versions > 1 ? ` (${I18n.t('%d versions', wf.versions)})` : ''}${wf.tenant === null ? '' : ` · ${wf.tenant}`}`)
         ));
 
+        // triggers of the latest version
+        if (wf.triggers !== undefined && wf.triggers.length > 0) {
+            const badges = jQuery('<div class="d-flex flex-wrap gap-1 mt-1"/>');
+
+            for (const trigger of wf.triggers) {
+                badges.append(Workflows._triggerBadge(trigger));
+            }
+
+            name.append(badges);
+        }
+
         // active / failed processes, linked to the filtered process list
         const processes = jQuery('<div class="ft-cell small"/>');
         const canRead = Session.hasRight(Right.process_read);
@@ -205,6 +216,32 @@ export class Workflows extends BasePage {
                 open();
             }
         });
+    }
+
+    /**
+     * Badge of a trigger: schedule with the next run, webhook with method and path, error trigger.
+     * @param {WorkflowTrigger} trigger
+     * @returns {JQuery}
+     * @protected
+     */
+    protected static _triggerBadge(trigger: WorkflowTrigger): JQuery {
+        const badge = jQuery('<span class="badge text-bg-warning fw-normal"/>');
+
+        switch (trigger.type) {
+            case 'Schedule':
+                badge.append(Html.icon('fa-clock'), ' ', trigger.next === null || trigger.next === undefined ?
+                    I18n.t('schedule without run') : I18n.t('next %s', Format.dateTime(trigger.next)));
+                break;
+
+            case 'Webhook':
+                badge.append(Html.icon('fa-globe'), ' ', `${trigger.method ?? 'POST'} /${trigger.path ?? ''}`);
+                break;
+
+            default:
+                badge.append(Html.icon('fa-triangle-exclamation'), ' ', I18n.t('on errors'));
+        }
+
+        return badge;
     }
 
     /**

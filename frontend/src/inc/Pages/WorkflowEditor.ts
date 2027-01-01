@@ -910,6 +910,7 @@ export class WorkflowEditor extends BasePage {
 
         const data = GraphMapper.entryOf(node) ?? this._defaultEntry(node.type.split(EntryTypeCatalog.SEP)[0]);
         const context: EntryDialogContext = {
+            workflowId: this._workflowId,
             params: WorkflowApi.params(this._mapDefinition().definition, id),
             // values of the latest run with run data (process data: process_read only)
             sample: Session.hasRight(Right.process_read) ? WorkflowApi.sample(this._workflowId, id).catch((): null => null) : Promise.resolve(null),

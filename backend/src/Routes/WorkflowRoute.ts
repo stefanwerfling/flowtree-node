@@ -1,4 +1,5 @@
 import {DefaultRoute, DefaultRouteCheckUserIsLoginACL} from '@stefanwerfling/figtree';
+import {EntryCategories} from '@stefanwerfling/flowtree';
 import type {Router} from 'express';
 import {type DefaultReturn, SchemaDefaultReturn, SchemaSessionData, StatusCodes} from 'figtree-schemas';
 import {
@@ -19,6 +20,9 @@ import {
     SchemaWorkflowParamsRequest,
     SchemaWorkflowParamsResponse,
     SchemaEntryTypeListResponse,
+    type SchedulePreviewResponse,
+    SchemaSchedulePreviewRequest,
+    SchemaSchedulePreviewResponse,
     SchemaIdRequest,
     SchemaWorkflowGetRequest,
     SchemaWorkflowGetResponse,
@@ -91,7 +95,8 @@ export class WorkflowRoute extends DefaultRoute {
 
         this._get(this._getUrl('v1', WorkflowRoute.BASE, 'entrytypes'), DefaultRouteCheckUserIsLoginACL, async(): Promise<EntryTypeListResponse> => ({
             statusCode: StatusCodes.OK,
-            list: WorkflowService.entryTypes()
+            list: WorkflowService.entryTypes(),
+            categories: EntryCategories.ALL.map((c): {key: string; label: string;} => ({key: c.key, label: c.label}))
         }), {
             description: 'Entry types of this node (palette, config forms)',
             tags: ['workflow'],
@@ -143,6 +148,18 @@ export class WorkflowRoute extends DefaultRoute {
             bodySchema: SchemaLatestRunRequest,
             responseBodySchema: SchemaLatestRunResponse,
             aclRight: Right.process_read
+        });
+
+        this._post(this._getUrl('v1', WorkflowRoute.BASE, 'schedule'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<SchedulePreviewResponse> => {
+            const body = need(data.body);
+
+            return WorkflowService.schedulePreview(body.config, body.count);
+        }, {
+            description: 'Next runs of a Schedule config',
+            tags: ['workflow'],
+            bodySchema: SchemaSchedulePreviewRequest,
+            responseBodySchema: SchemaSchedulePreviewResponse,
+            aclRight: Right.workflow_read
         });
 
         this._post(this._getUrl('v1', WorkflowRoute.BASE, 'ports'), DefaultRouteCheckUserIsLoginACL, async(_req, _res, data): Promise<EntryPortsResponse> => {
