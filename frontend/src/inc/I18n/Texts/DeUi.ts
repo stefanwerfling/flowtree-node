@@ -975,5 +975,14 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Bcc': 'Blindkopie an',
     'Sender': 'Absender',
     'Reply to': 'Antwort an',
-    'HTML': 'HTML'
+    'HTML': 'HTML',
+    'Body of an async function (params, console): change params or return new params. No modules, files, network or timers.': 'Rumpf einer async-Funktion (params, console): params ändern oder neue params zurückgeben. Keine Module, Dateien, Netzwerk oder Timer.',
+    'empty: the code returns the params': 'leer: der Code liefert die params',
+    'With a path any returned value (also a list) goes there.': 'Mit einem Pfad landet jeder zurückgegebene Wert (auch eine Liste) dort.',
+    'Time limit (ms)': 'Zeitlimit (ms)',
+    'Memory (MB)': 'Speicher (MB)',
+    'Query': 'Abfrage',
+    'Read only': 'Nur lesen',
+    'Max. rows': 'Max. Zeilen',
+    'Error on more rows': 'Fehler bei mehr Zeilen'
 };

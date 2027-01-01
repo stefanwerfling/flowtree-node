@@ -227,7 +227,10 @@ export class EntryRunsPanel {
         }
 
         if (run.message !== undefined) {
-            detail.append(Html.text(run.message, 'div', run.kind === 'stop' || run.kind === 'retry' ? 'alert alert-warning py-1 px-2 ft-small' : 'ft-small mb-2'));
+            // several lines (e.g. console output of a Code entry) keep their line breaks
+            const lines = run.message.includes('\n') ? ' ft-mono ft-pre' : '';
+
+            detail.append(Html.text(run.message, 'div', run.kind === 'stop' || run.kind === 'retry' ? `alert alert-warning py-1 px-2 ft-small${lines}` : `ft-small mb-2${lines}`));
         }
 
         if (run.params === undefined) {

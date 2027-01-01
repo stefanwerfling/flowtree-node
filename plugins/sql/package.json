@@ -1,0 +1,39 @@
+{
+  "name": "flowtree-plugin-sql",
+  "version": "0.1.0",
+  "description": "FlowTree entry plugin: SQL queries on MariaDB / MySQL",
+  "type": "module",
+  "private": true,
+  "author": "Stefan Werfling",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "flowtree": {
+    "name": "flowtree-plugin-sql",
+    "description": "Sql entry: parameterised queries on MariaDB / MySQL (credential type mysql)",
+    "version": "0.1.0",
+    "author": "Stefan Werfling",
+    "url": "https://github.com/stefanwerfling/flowtree-node",
+    "main": "dist/index.js"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc --project tsconfig.json",
+    "compile": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "vitest run tests"
+  },
+  "peerDependencies": {
+    "@stefanwerfling/flowtree": "*"
+  },
+  "dependencies": {
+    "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663",
+    "mysql2": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.18",
+    "vitest": "^5.1.2"
+  },
+  "flowtree-node": {
+    "isolated": true
+  }
+}

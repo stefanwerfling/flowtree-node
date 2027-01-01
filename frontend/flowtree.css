@@ -126,3 +126,5 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+.ft-pre { white-space: pre-wrap; }

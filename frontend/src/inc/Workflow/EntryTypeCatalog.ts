@@ -258,7 +258,9 @@ export class EntryTypeCatalog {
             Counter: 'fa-arrow-up-1-9',
             SharedCounter: 'fa-hashtag',
             Notify: 'fa-bell',
-            SendEmail: 'fa-envelope'
+            SendEmail: 'fa-envelope',
+            Sql: 'fa-database',
+            Code: 'fa-code'
         };
 
         if (byType[type] !== undefined) {

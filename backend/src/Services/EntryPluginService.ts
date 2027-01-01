@@ -1,4 +1,4 @@
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {DBHelper, Logger, PluginManager, ServiceAbstract} from '@stefanwerfling/figtree';
@@ -88,7 +88,7 @@ export class EntryPluginService extends ServiceAbstract {
                 isolate: (plugin: FoundPlugin): EntryPluginWorkers | null => {
                     const name = plugin.definition.name;
 
-                    if (!(decisions.get(name)?.isolated ?? isolatedFromConfig.has(name))) {
+                    if (!(decisions.get(name)?.isolated ?? (isolatedFromConfig.has(name) || EntryPluginService.isolatedByDefault(plugin)))) {
                         return null;
                     }
 
@@ -162,7 +162,8 @@ export class EntryPluginService extends ServiceAbstract {
 
         row.name = name;
         row.enabled = enabled;
-        row.isolated = isolated ?? row.isolated ?? record.isolated;
+        // without an earlier decision: as it runs now, or isolated when the plugin asks for it
+        row.isolated = isolated ?? row.isolated ?? (record.isolated || EntryPluginService.isolatedByDefault(record));
         row.updated = Date.now();
         await repository.save(row);
     }
@@ -192,6 +193,23 @@ export class EntryPluginService extends ServiceAbstract {
         const file = candidates.find((c: string): boolean => existsSync(c)) ?? candidates[candidates.length - 1];
 
         return pathToFileURL(file).href;
+    }
+
+    /**
+     * The plugin asks to be isolated until an admin decides: `"flowtree-node": {"isolated": true}` in its package.json
+     * (next to the "flowtree" manifest, whose schema allows no extra keys), e.g. plugins running foreign code or
+     * database drivers.
+     * @param {{path: string}} plugin package directory
+     * @returns {boolean}
+     */
+    public static isolatedByDefault(plugin: {path: string;}): boolean {
+        try {
+            const pkg = JSON.parse(readFileSync(path.join(plugin.path, 'package.json'), 'utf8')) as {'flowtree-node'?: {isolated?: unknown;};};
+
+            return pkg['flowtree-node']?.isolated === true;
+        } catch {
+            return false;
+        }
     }
 
     /**

@@ -1,0 +1,38 @@
+{
+  "name": "flowtree-plugin-code",
+  "version": "0.1.0",
+  "description": "FlowTree entry plugin: JavaScript on the params in a sandbox process",
+  "type": "module",
+  "private": true,
+  "author": "Stefan Werfling",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "flowtree": {
+    "name": "flowtree-plugin-code",
+    "description": "Code entry: JavaScript on the params in its own sandbox process per run",
+    "version": "0.1.0",
+    "author": "Stefan Werfling",
+    "url": "https://github.com/stefanwerfling/flowtree-node",
+    "main": "dist/index.js"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc --project tsconfig.json",
+    "compile": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "vitest run tests"
+  },
+  "peerDependencies": {
+    "@stefanwerfling/flowtree": "*"
+  },
+  "dependencies": {
+    "vts": "git+https://github.com/OpenSourcePKG/vts.git#72533496f3904a1c40c319aaa15b68d626e88663"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.18",
+    "vitest": "^5.1.2"
+  },
+  "flowtree-node": {
+    "isolated": true
+  }
+}
