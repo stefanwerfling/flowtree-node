@@ -17,11 +17,11 @@
     "frontend"
   ],
   "scripts": {
-    "compile": "npm run compile -w schemas && npm run compile -w plugins/http && npm run compile -w backend && npm run build -w frontend",
-    "build": "npm run build -w schemas && npm run build -w plugins/http && npm run build -w backend && npm run build -w frontend",
+    "compile": "npm run compile -w schemas && npm run compile -w plugins/http && npm run compile -w plugins/email && npm run compile -w backend && npm run build -w frontend",
+    "build": "npm run build -w schemas && npm run build -w plugins/http && npm run build -w plugins/email && npm run build -w backend && npm run build -w frontend",
     "lint": "eslint 'schemas/src/**/*.ts' 'plugins/*/src/**/*.ts' 'plugins/*/tests/**/*.ts' 'backend/src/**/*.ts' 'backend/tests/**/*.ts' 'frontend/src/**/*.ts'",
-    "typecheck": "npm run typecheck -w plugins/http && npm run typecheck -w backend && npm run typecheck -w frontend",
-    "test": "npm test -w plugins/http && npm test -w backend",
+    "typecheck": "npm run typecheck -w plugins/http && npm run typecheck -w plugins/email && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm test -w plugins/http && npm test -w plugins/email && npm test -w backend",
     "test:integration": "npm run test:integration -w backend",
     "start": "npm start -w backend"
   },

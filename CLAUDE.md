@@ -8,7 +8,8 @@ say "the PHP original" / "format 1".
 ## Structure
 
 npm workspaces: `schemas/` (API contract, vts — shared by backend and frontend, browser safe), `plugins/*` (entry
-plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template), `backend/` (figtree
+plugins shipped with the repo, e.g. `plugins/http` = `flowtree-plugin-http`, also the template; `plugins/email` =
+`flowtree-plugin-email`, SendEmail with an own SMTP client on Node built-ins, credential type `smtp`), `backend/` (figtree
 app), `frontend/` (webpack + gulp, bambooo pages, jsNGraph editor; `inc/Task/` = inbox parts: one shared
 `TaskEvents` stream, `TaskBell` (bambooo NotificationBell), `TaskPanel`, `ProcessTaskCard`; `Workflow/Config/UserTaskConfigForm` and
 `StartConfigForm` = config forms of `UserTask` / `Start` with the bambooo FormDesigner; all other entry configs use

@@ -257,7 +257,8 @@ export class EntryTypeCatalog {
             StopError: 'fa-circle-stop',
             Counter: 'fa-arrow-up-1-9',
             SharedCounter: 'fa-hashtag',
-            Notify: 'fa-envelope'
+            Notify: 'fa-bell',
+            SendEmail: 'fa-envelope'
         };
 
         if (byType[type] !== undefined) {

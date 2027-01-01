@@ -969,5 +969,11 @@ export const DE_UI: Readonly<Record<string, string>> = {
     'Link to the process': 'Link zum Prozess',
     'Recipients': 'Empfänger',
     'Every enabled user named here gets the message once.': 'Jeder hier genannte aktive Benutzer bekommt die Nachricht einmal.',
-    'A click on the message opens the process': 'Ein Klick auf die Nachricht öffnet den Prozess'
+    'A click on the message opens the process': 'Ein Klick auf die Nachricht öffnet den Prozess',
+    'To': 'An',
+    'Cc': 'Kopie an',
+    'Bcc': 'Blindkopie an',
+    'Sender': 'Absender',
+    'Reply to': 'Antwort an',
+    'HTML': 'HTML'
 };
