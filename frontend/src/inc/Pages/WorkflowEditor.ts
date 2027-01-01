@@ -939,6 +939,7 @@ export class WorkflowEditor extends BasePage {
             editor.updateNode(id, {
                 label: label === '' ? undefined : label,
                 note: newData.ui?.note,
+                sublabel: GraphMapper.sublabel(newData.type, newData.config),
                 type: typeName,
                 meta: meta
             });

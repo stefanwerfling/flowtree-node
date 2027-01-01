@@ -90,6 +90,43 @@ export class GraphMapper {
     }
 
     /**
+     * Subtitle of a node: the entry type, for some types with the key config (Jump / Anchor name, child workflow,
+     * outcome, max tries), so jumps and outcomes can be read off the graph.
+     * @param {string} type
+     * @param {unknown} config
+     * @returns {string}
+     */
+    public static sublabel(type: string, config: unknown): string {
+        const c = config !== null && typeof config === 'object' ? config as Record<string, unknown> : {};
+        const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+        let detail = '';
+
+        switch (type) {
+            case 'Jump':
+                detail = text(c.anchor) === '' ? '' : `→ ${text(c.anchor)}`;
+                break;
+
+            case 'Anchor':
+                detail = text(c.name) === '' ? '' : `⚓ ${text(c.name)}`;
+                break;
+
+            case 'SubWorkflow':
+                detail = text(c.workflow);
+                break;
+
+            case 'End':
+                detail = text(c.outcome);
+                break;
+
+            case 'MaxTry':
+                detail = typeof c.max === 'number' ? `× ${c.max}` : '';
+                break;
+        }
+
+        return detail === '' ? type : `${type} ${type === 'Jump' || type === 'Anchor' || type === 'MaxTry' ? '' : '· '}${detail}`;
+    }
+
+    /**
      * Entry data from an entry definition.
      * @param {EntryDefinition} entry
      * @returns {EntryNodeData}
@@ -207,7 +244,7 @@ export class GraphMapper {
                 type: typeName,
                 x: entry.ui?.x ?? 0,
                 y: entry.ui?.y ?? 0,
-                sublabel: entry.type,
+                sublabel: GraphMapper.sublabel(entry.type, entry.config),
                 meta: meta
             };
 
